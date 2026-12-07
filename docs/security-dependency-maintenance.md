@@ -55,5 +55,6 @@ the original 3.4.14 editor bundle reproduced the reassembled template marker.
 No template engine or attacker-controlled JavaScript is executed.
 
 Run the full Node/Python suite, sidebar build, package checks and clean
-DSH host install tests before merging. The plugin version remains 0.6.16;
-this maintenance change does not publish a Release or npm package.
+DSH host install tests before merging. The fix initially merged without a version bump or publication (PR #31).
+The subsequently authorized v0.6.17 release includes this maintenance; see
+[the release acceptance record](release-acceptance-v0.6.17.md).
