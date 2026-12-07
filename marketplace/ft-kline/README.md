@@ -10,7 +10,7 @@
 
 [绘图清单](#支持哪些绘图) · [ABC 与通道实测](#自然语言绘图实测) · [绘图工作台](#绘图工作台与价格形态) · [大盘与对比](#大盘与主图对比) · [安装](#安装) · [社群](#交流与反馈) · [文档](#文档)
 
-当前 GitHub 发布版本 **v0.6.17**，npm 包名 **`@ftshare-lab/dsh-kline`**。图形直接显示，关闭工具面板后保留；用户可切换候选、继续修改或清除。
+当前 GitHub 发布版本 **v0.6.18**，npm 包名 **`@ftshare-lab/dsh-kline`**。图形直接显示，关闭工具面板后保留；用户可切换候选、继续修改或清除。
 
 [安装入口与下载](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-zh) · 支持 DSH 与 Codex。
 
@@ -134,7 +134,7 @@ DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插�
 先安装可用的 DSH Web 和 **Python 3.11+**，然后执行：
 
 ```bash
-dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.17
+dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.18
 ```
 
 GitHub 版本使用下方入口安装；npm 当前版本见上方徽章：
@@ -168,7 +168,7 @@ codex plugin add ft-kline@ftshare
 | Codex 桌面版 | 在应用卡片内使用 | 支持 | 支持 |
 | Codex CLI | 不提供画布 | 不落图 | 支持 |
 
-固定版本归档、更新、旧安装迁移与启动排障见[完整指南](docs/guide.md)。
+固定版本归档、更新、旧安装迁移与启动排障见[完整指南](docs/guide.md)。更新时报锁文件缺依赖或 pnpm 策略错误，可用[只读日志诊断与恢复指南](docs/installation-troubleshooting.md)定位；工具不会自动改动 profile。
 
 ## 数据与适用范围
 
@@ -198,6 +198,6 @@ codex plugin add ft-kline@ftshare
 | 宿主与数据源接入 | [面板嵌入](docs/embedding.md) · [数据适配](docs/provider-adaptation.md) |
 | DSH 入口认证与旧版兼容 | [宿主认证说明](docs/host-route-authentication.md) |
 | 官网入口与渠道统计 | [UTM 说明](docs/utm-attribution.md) |
-| 版本与验收 | [更新日志](CHANGELOG.md) · [v0.6.17 发布说明](docs/release-notes-v0.6.17.md) · [验收记录](docs/release-acceptance-v0.6.17.md) |
+| 版本与验收 | [更新日志](CHANGELOG.md) · [v0.6.18 发布说明](docs/release-notes-v0.6.18.md) · [验收记录](docs/release-acceptance-v0.6.18.md) |
 
 [MIT License](LICENSE) · [前端来源](PROVENANCE.md) · [GitHub Releases](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-zh)

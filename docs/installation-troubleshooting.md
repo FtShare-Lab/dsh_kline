@@ -1,0 +1,48 @@
+# 插件安装与更新排障
+
+[English](installation-troubleshooting.en.md)
+
+## 先确认发生在哪一层
+
+插件市场负责调用宿主安装器。安装器在同一 profile 中处理多个插件的依赖；更新 K-Line 时，也可能因另一个插件的锁文件记录损坏而失败。`ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY` 或 `Broken lockfile: no entry for ...` 表示依赖记录缺失。后面出现 `ERR_PNPM_RESOLUTION_POLICY_VIOLATIONS_UNHANDLED`，不应覆盖前面的锁文件错误，也不能仅凭这个策略错误断定等待 24 小时就会恢复。
+
+K-Line 新版不能直接修复宿主 profile 的锁文件。不要反复卸载插件、删除整个 profile，或全局关闭供应链安全检查。
+
+## 离线分析本次安装日志
+
+使用 Node.js 22.19+，将 `--log` 指向市场导出的本次失败日志，或实际 profile 下 `.plugin-manager/logs/<operation>/pnpm.log`。下面的命令在独立 npm 执行环境下载诊断工具，不向故障 profile 添加插件：
+
+```sh
+npx --yes --package @ftshare-lab/dsh-kline@0.6.18 dsh-kline-doctor --log "/path/to/pnpm.log"
+```
+
+也可在已解压的安装包目录运行 `node scripts/dsh-kline-doctor.mjs --log "/path/to/pnpm.log"`。加 `--language en` 切换英文，`--json` 返回结构化结果。诊断工具只读这一个文件，不上传日志、不打印原文、凭据或路径，不调用安装器，也不修改 profile 或策略。输入上限为 2 MiB；超出时请导出单次失败操作的日志。
+
+退出码：`1` 表示识别到支持的安装错误，`0` 表示未分类，`2` 表示输入无效。`0` 不代表安装成功；历史日志也不能证明当前 profile 仍损坏或已经修复。
+
+## 锁文件缺少依赖条目时
+
+1. 确认失败操作的实际 profile 目录与宿主使用的 pnpm 版本。不要在 K-Line 源码仓库中执行 profile 修复，也不要默认全局 pnpm 与桌面内置版本相同。
+2. 关闭会同时写入该 profile 的安装操作，备份其中的 `package.json`、`pnpm-lock.yaml` 和 `pnpm-workspace.yaml`（若存在）。保留其他插件声明、配置和数据。
+3. 在实际 profile 目录中，使用宿主同版 pnpm 尝试以下修复。`--ignore-scripts` 用于这一步锁文件修复；之后仍需通过宿主正常更新和启动插件。
+
+```sh
+pnpm install --no-frozen-lockfile --lockfile-only --fix-lockfile --ignore-scripts
+```
+
+4. 检查前后差异：缺失的 `packages`／`snapshots` 应补齐，插件版本应符合原来的声明；若出现无关升级或策略变化，应先核对。pnpm 某些版本可能自动写入 `minimumReleaseAgeExclude`，不要将其视为必然安全，也不要为了通过安装而全局放开策略。
+5. 再验证依赖图，并回到市场重试更新。退出码成功但锁文件仍缺条目，不算修复成功。
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+```
+
+若上述方法在实际宿主版本仍失败，可在备份上验证针对性重建：只移除锁文件 `importers` 中已确认损坏的依赖记录，保留 `package.json` 中该插件的版本声明，再重新生成锁文件并复核差异。这是人工恢复步骤，诊断工具不会代做。不要将其理解为删除该插件或任意三行文本。
+
+## 已验证范围与限制
+
+2026-12-07 在隔离目录中，用 DSH Desktop 0.2.2-rc.3 自带 Node 24.21.0／pnpm 11.28.5，以及 npm 官方 pnpm 12.26.0，构造 `billion-context@0.1.219(@types/node@16.9.1)` 缺失条目的情况。两版的上述 `--fix-lockfile` 方法及针对性重建均通过后续冻结安装，并完成 K-Line 0.6.14 → 0.6.16 更新；保留 billion-context 与 Node 类型包的版本。
+
+单独运行 `--lockfile-only` 在 11.28.5 中可能成功退出但保留损坏记录。不能据此认定修复成功，也不能笼统声称所有 12.x 的 `--fix-lockfile` 都无效。此测试没有完整复现反馈日志末尾的策略异常；没有修改用户日常 profile，也没有完成原反馈环境的桌面市场按钮验收。
+
+参考：[pnpm install 选项](https://pnpm.io/cli/install)、[市场维护者记录的同类锁文件／策略错误问题](https://github.com/dsh-market/dsh-market/issues/1075)。

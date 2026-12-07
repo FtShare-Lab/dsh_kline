@@ -39,6 +39,8 @@ for (const forbidden of ['chart_service.py', 'server.py', 'cordis.patch.yml', 'c
 }
 if ([...names].some(name => name.endsWith('.app.json') || name.startsWith('hooks/'))) throw new Error('Codex package contains forbidden host hooks')
 const packageManifest = JSON.parse(readStoredEntry('package.json'))
+if (packageManifest.bin?.['dsh-kline-doctor'] !== './scripts/dsh-kline-doctor.mjs') throw new Error('Missing install diagnostic entry')
+readStoredEntry('scripts/dsh-kline-doctor.mjs')
 readStoredEntry('codex_runtime/desktop-instructions.txt')
 for (const mode of ['desktop', 'cli']) {
   const catalog = JSON.parse(readStoredEntry(`codex_runtime/catalog-${mode}.json`))

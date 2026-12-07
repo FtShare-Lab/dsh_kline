@@ -10,7 +10,7 @@ Free data covers selected A-share, Hong Kong and US historical daily charts and 
 
 [Drawing tools](#supported-drawing-tools) · [ABC and channel examples](#natural-language-drawing-in-action) · [Drawing workbench](#drawing-workbench-and-price-patterns) · [Market and comparison](#market-overview-and-chart-comparison) · [Install](#install) · [Community](#community-and-feedback) · [Documentation](#documentation)
 
-Current GitHub release: **v0.6.17**. npm package: **`@ftshare-lab/dsh-kline`**. Drawings appear directly and remain when the controls are closed. Switch candidates, continue editing, or clear them yourself.
+Current GitHub release: **v0.6.18**. npm package: **`@ftshare-lab/dsh-kline`**. Drawings appear directly and remain when the controls are closed. Switch candidates, continue editing, or clear them yourself.
 
 [Installation and downloads](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-en) · For DSH and Codex.
 
@@ -134,7 +134,7 @@ Supports macOS, Linux, and native Windows. First launch downloads dependencies a
 Install a working DSH Web host and **Python 3.11+**, then run:
 
 ```bash
-dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.17
+dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.18
 ```
 
 GitHub installation is also available:
@@ -168,7 +168,7 @@ Reopen Codex and ask “Open China Merchants Bank's daily chart.” FTShare is t
 | Codex Desktop | Inside an App card | Yes | Yes |
 | Codex CLI | No canvas | No chart writes | Yes |
 
-See the [complete guide](docs/guide.en.md) for pinned archives, updates, migration, and startup troubleshooting.
+See the [complete guide](docs/guide.en.md) for pinned archives, updates, migration, and startup troubleshooting. For missing lockfile entries or pnpm policy errors, use the [read-only log diagnostic and recovery guide](docs/installation-troubleshooting.en.md); it does not modify profiles.
 
 ## Data and scope
 
@@ -198,6 +198,6 @@ According to the contributor, this invitation is valid until **2026-12-14**; WeC
 | Host and provider integration | [Embedding](docs/embedding.md) · [Provider adaptation](docs/provider-adaptation.md) |
 | DSH route authentication and older hosts | [Host authentication](docs/host-route-authentication.md) |
 | Website links and attribution | [UTM details](docs/utm-attribution.md) |
-| Releases and acceptance | [Changelog](CHANGELOG.md) · [v0.6.17 release notes](docs/release-notes-v0.6.17.md) · [Acceptance](docs/release-acceptance-v0.6.17.md) |
+| Releases and acceptance | [Changelog](CHANGELOG.md) · [v0.6.18 release notes](docs/release-notes-v0.6.18.md) · [Acceptance](docs/release-acceptance-v0.6.18.md) |
 
 [MIT License](LICENSE) · [Frontend provenance](PROVENANCE.md) · [GitHub Releases](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-en)

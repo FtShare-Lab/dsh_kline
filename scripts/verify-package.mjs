@@ -11,6 +11,8 @@ const requiredFiles = [
   'lib/index.js',
   'lib/chart-service-status.js',
   'scripts/dsh-bootstrap.mjs',
+  'scripts/dsh-kline-doctor.mjs',
+  'docs/installation-troubleshooting.md',
   'config/dsh-tool-catalog.json',
   'lib/chart-context.js',
   'lib/chart-observation.js',
