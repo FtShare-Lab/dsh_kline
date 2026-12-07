@@ -217,6 +217,10 @@ Ordinary installs default to `DSH_KLINE_RUNTIME_MODE=auto`, preserving existing 
 
 In `external` mode, the host owns the interpreter, dependency search paths, and isolation settings (such as `PYTHONPATH`, `PYTHONNOUSERSITE`, or Windows embedded Python's `._pth`); no other interpreter is discovered. `auto` mode uses the bounded discovery and repair described above. Set `DSH_KLINE_CHART_PORT=0` for a dynamic port. The MCP patch explicitly forwards runtime variables without changes to DSH core.
 
+## Plugin update failures
+
+For `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY`, `Broken lockfile`, or a subsequent pnpm policy error, see the [installation log diagnostic and lockfile recovery guide](installation-troubleshooting.en.md). Run `dsh-kline-doctor` in an independent npm execution environment without updating the broken profile first.
+
 ## Updates and license
 
 See [Releases](https://github.com/FTShare-Lab/dsh_kline/releases) for version history. This project is released under the [MIT License](../LICENSE); frontend provenance is in [PROVENANCE.md](../PROVENANCE.md).

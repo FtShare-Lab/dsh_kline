@@ -1,9 +1,9 @@
 // Run after pnpm pack: node scripts/smoke-packed-install.mjs /absolute/package.tgz
 // Does not use the developer's venv, FTShare key, or active Harness profile.
 import assert from 'node:assert/strict'
-import { spawn, execFileSync } from 'node:child_process'
+import { spawn, spawnSync, execFileSync } from 'node:child_process'
 import { createWriteStream } from 'node:fs'
-import { mkdtemp, mkdir, readFile, rename } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -19,6 +19,20 @@ assert.ok(entries.every(path => !/( 2\.|\.runtime\/|\.venv\/|node_modules\/|cred
 execFileSync('tar', ['-xzf', archive, '-C', extracted, '--strip-components=1'])
 await mkdir(join(root, '..'), {recursive:true})
 await rename(extracted, root)
+const packageManifest=JSON.parse(await readFile(join(root,'package.json'),'utf8'))
+assert.equal(packageManifest.bin?.['dsh-kline-doctor'],'./scripts/dsh-kline-doctor.mjs')
+const installLog=join(scratch,'安装失败.log')
+const failedLog="Broken lockfile: no entry for 'billion-context@0.1.219(@types/node@16.9.1)' in pnpm-lock.yaml\n[ERR_PNPM_RESOLUTION_POLICY_VIOLATIONS_UNHANDLED]\nFTSHARE_API_KEY=never-echo-this"
+await writeFile(installLog,failedLog)
+const diagnosed=spawnSync(process.execPath,[join(root,'scripts/dsh-kline-doctor.mjs'),'--log',installLog,'--json'],{encoding:'utf8',windowsHide:true})
+assert.equal(diagnosed.status,1,'the packed diagnostic must identify the failure')
+const diagnosis=JSON.parse(diagnosed.stdout)
+assert.equal(diagnosis.diagnosis,'profile_lockfile_broken')
+assert.deepEqual(diagnosis.secondary,['resolution_policy_handler_error'])
+assert.equal(diagnosis.repair_performed,false)
+assert.equal(await readFile(installLog,'utf8'),failedLog)
+assert.ok(!diagnosed.stdout.includes('never-echo-this'),'the diagnostic must not echo private log lines')
+console.log('PASS packed read-only install-log diagnostic + private output filtering')
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('FTSHARE_') && !key.startsWith('DSH_KLINE_')))
 const runtime = join(scratch, '运行 runtime')
 Object.assign(env, {DSH_KLINE_HOST_PID:String(process.pid), DSH_KLINE_CHART_PORT:'0',
