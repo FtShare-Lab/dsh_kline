@@ -4,9 +4,29 @@
 
 ## 未发布
 
+## 0.6.17 - 2026-12-07
+
+### 安全修复
+
+- DOMPurify 统一锁定至 3.5.1，并通过可重复生成的 pnpm 补丁替换开发用侧栏编辑器与 Mermaid 文件中内嵌的 3.4.14；保留侧栏 0.19.1 的旧 DSH 兼容性。修复 GHSA-qm7q-q8h9-jg8q、GHSA-hrxw-jjj6-2g2j，Dependabot #30／#31 已自动标记为 fixed。
+- cross-spawn 更新至 7.1.1，继续修复 Windows 命令解析绕过 GHSA-w3gc-668g-rf8f；测试工具使用 jsdom 31.0.1，undici 锁定至 8.12.3。新增两类模板重解析漏洞回归，覆盖解析依赖及两处实际内嵌清洗器。
+- 以上侧栏依赖仅用于开发，K-Line 发行包不包含侧栏或 DOMPurify；不替其他 DSH 应用更新其独立安装的侧栏。
+
+### 仓库、安装与文档
+
 - 仓库统一使用 `test` 开发验收、`main` 稳定发布；补充协作约定，CI 只跟踪两条长期分支，发布标签须来自已合入 main 的代码。
 - 同步 README 的 Codex 公开副本，修复文档修改后的快照检查失败；安装验收等待 sidecar 后端明确结束准备状态，保留鉴权和异常失败检查，避免服务启动时序引发误报。
-- 开发依赖 cross-spawn 锁定至 7.1.0，修复 Windows 批处理参数注入告警 GHSA-ghv9-86vm-4v8m；ws 8.x 升级至 8.23.0，修复自动 Pong 响应导致的内存耗尽告警 GHSA-37g9-w4hg-h9qr。
+- 开发依赖 ws 8.x 升级至 8.23.0，修复自动 Pong 响应导致的内存耗尽告警 GHSA-37g9-w4hg-h9qr；cross-spawn 在此前 7.1.0 修复基础上继续更新至上述 7.1.1。
+- 清理旧任务分支和额外工作区，本地及远端仅保留 `main`、`test`；两条分支对齐至已合并的维护提交，今后复用 `test` 开发验收。
+
+### 维护验收记录 · 2026-12-02
+
+- 上述仓库修复通过 [PR #30](https://github.com/FTShare-Lab/dsh_kline/pull/30) 合入 `main`；提交 `c4a8e49` 的 [main CI](https://github.com/FTShare-Lab/dsh_kline/actions/runs/46833083744) 共 11 组全部通过，覆盖 Windows、macOS、Linux、Python 3.11／3.12／3.13 及两个真实 DSH 版本。相同提交的 `test` 重复 CI 被手动取消，不计作通过；合并前的 PR CI 也已通过。
+- 本地验证：484 项 Node 测试通过；Python 为 681 passed、1 skipped、361 subtests passed。构建、DSH 普通与嵌套安装、Codex 安装包验收通过，npm 依赖审计为零告警。
+- 安全状态复核：当日锁文件使用 cross-spawn 7.1.0、ws 8.23.0（本版随后将 cross-spawn 更新至 7.1.1）。[Dependabot #29](https://github.com/FTShare-Lab/dsh_kline/security/dependabot/29) 已于 2026-12-02 16:07:13（北京时间）自动标记为 `fixed`；此前未提交记录中的 `dismissed / fix_started` 状态已过时，本次依据 GitHub API 纠正。
+- 12 月 2 日维护时未修改版本号、未创建 Release 或发布 npm；这批此前未发布的变更随 v0.6.17 一并发行。
+
+### 文档与推广入口
 
 - 中英文 README 补充 FT 金融工作台的组合安装入口与微信群，说明 K-Line 已由组合包依赖安装；保留原始二维码分辨率、标注有效期和失效反馈方式，并将社群图片纳入 Codex 安装包与公开快照。
 
