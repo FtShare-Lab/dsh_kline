@@ -183,7 +183,9 @@
     "react-dom": "18.3.1",
     "tsdown": "0.22.2",
     "typescript": "6.0.3",
-    "unrun": "^0.3.1"
+    "unrun": "^0.3.1",
+    "dompurify": "3.5.1",
+    "jsdom": "31.0.1"
   },
   "publishConfig": {
     "access": "public",
