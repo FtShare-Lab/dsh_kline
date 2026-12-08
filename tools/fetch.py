@@ -112,14 +112,14 @@ _FTSHARE_TRANSPORT_STATE: dict[str, dict[str, Any]] = {}
 # new URL or execute code in this process.
 FT_CONTRACTS: dict[str, dict[str, Any]] = {
     "daily_candles": {
-        "doc": "https://market.ft.tech/gateway/doc/p/owq0364i",
+        "doc": "https://ftai.chat/ftshare-gateway/doc/p/owq0364i",
         "tier": "free",
         "verified_sdk_version": "1.0.7",
         "candidates": ["http_get", "sdk"],
         "candidate_verification": {"http_get": True, "sdk": True},
     },
     "history_minute_candles": {
-        "doc": "https://market.ft.tech/gateway/doc/p/z9lsvrvu",
+        "doc": "https://ftai.chat/ftshare-gateway/doc/p/z9lsvrvu",
         "tier": "base+",
         "verified_sdk_version": "1.0.7",
         "candidates": ["http_get", "sdk"],
@@ -137,14 +137,14 @@ FT_CONTRACTS: dict[str, dict[str, Any]] = {
         "candidate_verification": {"sdk": True},
     },
     "index_daily_candles": {
-        "doc": "https://market.ft.tech/gateway/doc/p/gr2q0bjx",
+        "doc": "https://ftai.chat/ftshare-gateway/doc/p/gr2q0bjx",
         "tier": "free",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],
         "candidate_verification": {"sdk": True},
     },
     "index_history_minute_candles": {
-        "doc": "https://market.ft.tech/gateway/doc/p/ls85mq5n",
+        "doc": "https://ftai.chat/ftshare-gateway/doc/p/ls85mq5n",
         "tier": "base+",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],
@@ -153,7 +153,7 @@ FT_CONTRACTS: dict[str, dict[str, Any]] = {
     # 全球指数日K线（FTShare 免费版套餐内含，覆盖 100.HSI/100.NDX 等）。
     # 该端点只回日K，周/月/季/年在 fetch.py 本地聚合。
     "global_index_daily": {
-        "doc": "https://market.ft.tech/gateway/doc/p/pb8eizu3",
+        "doc": "https://ftai.chat/ftshare-gateway/doc/p/pb8eizu3",
         "tier": "free",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],
@@ -163,14 +163,14 @@ FT_CONTRACTS: dict[str, dict[str, Any]] = {
     # separate from stock history: an ETF is a tradable instrument, but not a
     # company and must never be routed through company-information APIs.
     "etf_candles": {
-        "doc": "https://market.ft.tech/gateway/doc/p/etf-candlesticks",
+        "doc": "https://ftai.chat/ftshare-gateway/doc/p/etf-candlesticks",
         "tier": "free",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],
         "candidate_verification": {"sdk": True},
     },
     "etf_minutes": {
-        "doc": "https://market.ft.tech/gateway/doc/p/etf-minutes",
+        "doc": "https://ftai.chat/ftshare-gateway/doc/p/etf-minutes",
         "tier": "base+",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],

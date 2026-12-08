@@ -140,7 +140,7 @@ For safety, the plugin never scans `.env` files, shell configuration, keychains,
 
 Theme and language follow the DSH host by default. **Settings → Theme/Language** also offers manual choices and a way back to **Follow host (default)**.
 
-[FTShare's free-plan endpoints](https://market.ft.tech/gateway/doc/p/pb8eizu3?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=guide-en-docs) still require a registered API key. Without a key, some historical daily A-share bars can use BaoStock, HK/US daily bars can use Tencent, and selected broad-market indices have separate free fallbacks. Intraday bars, news and other capabilities still depend on source coverage and permissions. Existing valid OHLCV data, including rows supplied by the host, can still drive local indicators and drawing. The UI reports the applicable source or error when data is rate-limited, unavailable, or outside the account's entitlement.
+[FTShare's free-plan endpoints](https://ftai.chat/ftshare-gateway/doc/p/pb8eizu3?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=guide-en-docs) still require a registered API key. Without a key, some historical daily A-share bars can use BaoStock, HK/US daily bars can use Tencent, and selected broad-market indices have separate free fallbacks. Intraday bars, news and other capabilities still depend on source coverage and permissions. Existing valid OHLCV data, including rows supplied by the host, can still drive local indicators and drawing. The UI reports the applicable source or error when data is rate-limited, unavailable, or outside the account's entitlement.
 
 ## Frequently asked questions
 
@@ -239,7 +239,7 @@ Dependency logs remain in `bootstrap.log`; backend stderr is persisted to `logs/
 
 ## FTShare referral links
 
-The free-key link points to `https://ftai.chat/ftshare`, following the FT financial-workbench UTM convention with `utm_source=dsh_kline` and `utm_medium=AI`. DSH uses `utm_campaign=dsh`; the Codex App uses `utm_campaign=codex`. `utm_content` identifies `settings`, `help`, `readme-zh`, or `readme-en`. README links retain the `dsh` campaign as the DSH product entry.
+The free-key link points to `https://ftai.chat/`, following the FT financial-workbench UTM convention with `utm_source=dsh_kline` and `utm_medium=AI`. DSH uses `utm_campaign=dsh`; the Codex App uses `utm_campaign=codex`. `utm_content` identifies `settings`, `help`, `readme-zh`, or `readme-en`. README links retain the `dsh` campaign as the DSH product entry.
 
 Parameters travel only when a user opens the website link. They contain no API key, symbol, conversation, or user identifier, and add no background analytics requests. Access/signup attribution depends on FTShare's website analytics and report permissions. These links do not measure npm install sources or unique installations.
 

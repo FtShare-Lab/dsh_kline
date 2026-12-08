@@ -37,7 +37,7 @@ test('both hosts tag website, login return, docs, SDK/MCP and static fallback en
       assert.equal(profile.searchParams.get('utm_content'), entry)
     }
     for (const u of [a.FTSHARE_SDK_URL, a.FTSHARE_MCP_URL, a.FTSHARE_DOCS_URL]) verify(u, host)
-    const replaced = verify(a.ftshareReferralUrl('https://ftai.chat/ftshare?utm_source=github&utm_source=old&keep=1#plans', 'help'), host)
+    const replaced = verify(a.ftshareReferralUrl('https://ftai.chat/?utm_source=github&utm_source=old&keep=1#plans', 'help'), host)
     assert.equal(replaced.searchParams.get('keep'), '1'); assert.equal(replaced.hash, '#plans')
   }
 })
@@ -48,7 +48,7 @@ test('dynamic source links are tagged without altering other providers or data A
   const render = runInNewContext(source + ';marketDataSourceMarkup', {
     ...a, URL, viewLanguage: 'en', t: x => x, escapeHtml: x => String(x).replaceAll('&', '&amp;'),
   })
-  const markup = render('user-feed', 'https://ftai.chat/ftshare?utm_source=wrong')
+  const markup = render('user-feed', 'https://ftai.chat/?utm_source=wrong')
   verify(markup.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&'), 'codex')
   for (const raw of ['https://market.ft.tech/gateway/api/v4/market/data/stock-realtime-minute-kline',
     'https://market.ft.tech/gateway/', 'https://gu.qq.com/', 'https://ftai.chat.evil.test/ftshare',
@@ -58,14 +58,14 @@ test('dynamic source links are tagged without altering other providers or data A
 })
 
 test('build-time guard rejects missing, duplicate or foreign source labels across human-facing links', async () => {
-  for (const raw of ['https://ftai.chat/ftshare', 'https://market.ft.tech/gateway/doc/p/pb8eizu3',
+  for (const raw of ['https://ftai.chat/', 'https://ftai.chat/ftshare-gateway/doc/p/pb8eizu3',
     'https://github.com/FTShare-Lab/FTShare-MCP?utm_source=other&utm_medium=AI&utm_campaign=dsh&utm_content=help']) {
     assert.equal(referralLinkIssues(`[FtShare](${raw})`).issues.length, 1)
   }
   const valid = api('dsh').ftshareWebsiteUrl('help')
   assert.equal(referralLinkIssues(`[FtShare](${valid})`).issues.length, 0)
   assert.equal(referralLinkIssues(`<a href="${valid}&utm_source=other">Key</a>`, 'html').issues.length, 1)
-  assert.equal(referralLinkIssues('<script>window.open("https://ftai.chat/ftshare")</script>', 'html').issues.length, 1)
+  assert.equal(referralLinkIssues('<script>window.open("https://ftai.chat/")</script>', 'html').issues.length, 1)
   const result = await checkFtshareLinks()
   assert.ok(result.links >= 10)
 })

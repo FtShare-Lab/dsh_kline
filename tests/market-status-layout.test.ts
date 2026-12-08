@@ -60,7 +60,7 @@ test('market footer deduplicates a shared provider and links FtShare with placem
     marketDataSourcePresentation: (name: string) => ({ label: name.toLowerCase() === 'ftshare' ? 'FTShare' : name }),
     escapeHtml: (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;'),
     t: () => 'Source',
-    ftshareWebsiteUrl: (entry: string) => `https://ftai.chat/ftshare?utm_source=dsh_kline&utm_content=${entry}`,
+    ftshareWebsiteUrl: (entry: string) => `https://ftai.chat/?utm_source=dsh_kline&utm_content=${entry}`,
   }
   const render = runInNewContext(source + '; marketIndexSourceFooter', context)
   const shared = render({ source: { name: 'FTShare', updated_at: '2026-11-19 08:23 UTC' } })

@@ -7,7 +7,7 @@ from tools.fetch import FT_CONTRACTS, ftshare_contract_status
 
 def test_referral_labels_preserve_queries_and_leave_api_requests_unchanged():
     for campaign in ["dsh", "codex"]:
-        url = urlsplit(ftshare_referral_url("https://ftai.chat/ftshare?keep=1&utm_source=old&utm_source=other#plans", campaign=campaign))
+        url = urlsplit(ftshare_referral_url("https://ftai.chat/?keep=1&utm_source=old&utm_source=other#plans", campaign=campaign))
         query = parse_qs(url.query)
         assert query["utm_source"] == ["dsh_kline"]
         assert query["utm_medium"] == ["AI"]

@@ -362,7 +362,7 @@ class ProviderNeutralTests(unittest.TestCase):
         self.assertEqual(FT_CONTRACTS["realtime_minute_candles"]["tier"], "api-key")
         self.assertEqual(
             FT_CONTRACTS["index_history_minute_candles"]["doc"],
-            "https://market.ft.tech/gateway/doc/p/ls85mq5n",
+            "https://ftai.chat/ftshare-gateway/doc/p/ls85mq5n",
         )
 
     def test_installed_ftshare_107_sdk_surface_matches_registered_contracts(self):
