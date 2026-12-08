@@ -1,8 +1,8 @@
 # 非凸 K 线助手 · FT K-Line
 
-**免费数据**起步，在 **DeepSeek Harness** 与 **Codex** 中查看行情，用自然语言分析、绘图和继续修改，也可以亲自在图上选点。
+**免费行情数据**起步，在 **DeepSeek Harness** 与 **Codex** 中查看行情，用自然语言分析、绘图和继续修改，也可以亲自在图上选点。
 
-免费数据覆盖部分 A 股、港美股历史日 K 和指数行情，具体取决于公开源。可在 [FtShare 官网免费申请 Key](https://ftai.chat/ftshare?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-zh) 并接入插件，数据范围、周期和额度以所用接口及账号权限为准。
+免费行情数据覆盖部分 A 股、港美股历史日 K 和指数行情，具体取决于公开源。可在 [FtShare 官网免费申请 Key](https://ftai.chat/ftshare?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-zh) 并接入插件，数据范围、周期和额度以所用接口及账号权限为准。
 
 简体中文 · [English](README.en.md)
 
@@ -131,7 +131,11 @@ DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插�
 
 ### DeepSeek Harness
 
-先安装可用的 DSH Web 和 **Python 3.11+**，然后执行：
+支持 DSH `>=0.1.5-rc.2 <0.3.0-0`，需要 **Node.js 22.19+** 和 **Python 3.11+**。持续安装验收覆盖 `0.1.5-rc.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.3`；范围内其他版本不代表逐一实测。
+
+**桌面版：** 在 DeepSeek Harness 应用内打开 **插件 → 插件市场**，搜索 `dsh_kline` 安装或更新；也可通过 **添加插件** 输入 `@ftshare-lab/dsh-kline`。桌面配置由应用管理，下面的 `--profile web` 命令不会安装到桌面配置。
+
+**独立 DSH Web：** 安装 DSH Web 后执行：
 
 ```bash
 dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.18

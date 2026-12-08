@@ -1,7 +1,7 @@
 {
   "name": "@ftshare-lab/dsh-kline",
   "version": "0.6.18",
-  "description": "免费数据 / Free data for supported daily charts. K-line analysis and natural-language drawing for DeepSeek Harness: A-share, Hong Kong and US stocks and indices, ABC waves, trend channels, indicators, comparisons, news and fundamentals.",
+  "description": "免费行情数据 / Free market data for supported daily charts. K-line analysis and natural-language drawing for DeepSeek Harness: A-share, Hong Kong and US stocks and indices, ABC waves, trend channels, indicators, comparisons, news and fundamentals.",
   "license": "MIT",
   "type": "module",
   "files": [
@@ -150,11 +150,15 @@
     "股票",
     "K线",
     "自然语言绘图",
-    "画线"
+    "画线",
+    "免费行情",
+    "免费行情数据",
+    "free-market-data"
   ],
   "packageManager": "pnpm@11.7.0",
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0",
+    "dsh": ">=0.1.5-rc.2 <0.3.0-0"
   },
   "scripts": {
     "bootstrap": "node ./scripts/run-dsh-kline.mjs --prepare-project",
