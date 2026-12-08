@@ -105,6 +105,7 @@ _CANDLE_CACHE_TTL_SECONDS = 15 * 60.0
 _candle_cache: dict[tuple[str, str, int, int, int, str, str], tuple[float, dict[str, Any]]] = {}
 _LAST_FTSHARE_CAPABILITIES: dict[str, str] = {}
 _FTSHARE_TRANSPORT_STATE: dict[str, dict[str, Any]] = {}
+FTSHARE_GATEWAY_BASE_URL = "https://ftai.chat/ftshare-gateway/"
 
 # This is deliberately a small, explicit registry rather than a runtime
 # discovery mechanism.  Only paths verified against the FTShare gateway docs
@@ -116,7 +117,7 @@ FT_CONTRACTS: dict[str, dict[str, Any]] = {
         "tier": "free",
         "verified_sdk_version": "1.0.7",
         "candidates": ["http_get", "sdk"],
-        "candidate_verification": {"http_get": True, "sdk": True},
+        "candidate_verification": {"http_get": False, "sdk": False},
     },
     "history_minute_candles": {
         "doc": "https://ftai.chat/ftshare-gateway/doc/p/z9lsvrvu",
@@ -130,18 +131,18 @@ FT_CONTRACTS: dict[str, dict[str, Any]] = {
     # does not accept a historical date window.  The chart uses it for the
     # latest complete A-share session, then pages v2 for older sessions.
     "realtime_minute_candles": {
-        "doc": "https://market.ft.tech/gateway/api/v4/market/data/stock-realtime-minute-kline",
+        "doc": "https://ftai.chat/ftshare-gateway/api/v4/market/data/stock-realtime-minute-kline",
         "tier": "api-key",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],
-        "candidate_verification": {"sdk": True},
+        "candidate_verification": {"sdk": False},
     },
     "index_daily_candles": {
         "doc": "https://ftai.chat/ftshare-gateway/doc/p/gr2q0bjx",
         "tier": "free",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],
-        "candidate_verification": {"sdk": True},
+        "candidate_verification": {"sdk": False},
     },
     "index_history_minute_candles": {
         "doc": "https://ftai.chat/ftshare-gateway/doc/p/ls85mq5n",
@@ -157,7 +158,7 @@ FT_CONTRACTS: dict[str, dict[str, Any]] = {
         "tier": "free",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],
-        "candidate_verification": {"sdk": True},
+        "candidate_verification": {"sdk": False},
     },
     # ETF uses its own documented endpoints.  It is intentionally kept
     # separate from stock history: an ETF is a tradable instrument, but not a
@@ -167,14 +168,14 @@ FT_CONTRACTS: dict[str, dict[str, Any]] = {
         "tier": "free",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],
-        "candidate_verification": {"sdk": True},
+        "candidate_verification": {"sdk": False},
     },
     "etf_minutes": {
         "doc": "https://ftai.chat/ftshare-gateway/doc/p/etf-minutes",
         "tier": "base+",
         "verified_sdk_version": "1.0.7",
         "candidates": ["sdk"],
-        "candidate_verification": {"sdk": True},
+        "candidate_verification": {"sdk": False},
     },
 }
 SYMBOL_DIRECTORY_VERSION = 5
@@ -538,7 +539,15 @@ def _ftshare_market_api(timeout: float) -> Any:
         # otherwise be sent as a malformed key instead of anonymous access.
         os.environ.pop("FTSHARE_API_KEY", None)
     headers = {"FTSHARE_API_KEY": key} if key else None
-    return ft.market_api(timeout=timeout, headers=headers)
+    # SDK 1.0.7 still defaults to the retired official gateway. Override only
+    # that official default per client; preserve configured/custom gateways
+    # and do not mutate the SDK's process-wide configuration.
+    get_base_url = getattr(ft, "get_base_url", None)
+    base_url = get_base_url() if callable(get_base_url) else os.environ.get("FTSHARE_BASE_URL")
+    base_url = base_url or FTSHARE_GATEWAY_BASE_URL
+    if base_url.rstrip("/") == "https://market.ft.tech/gateway":
+        base_url = FTSHARE_GATEWAY_BASE_URL
+    return ft.market_api(base_url=base_url, timeout=timeout, headers=headers)
 
 
 def _ftshare_contract_status() -> dict[str, dict[str, Any]]:

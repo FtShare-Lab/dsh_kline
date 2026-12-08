@@ -1186,7 +1186,7 @@
           <div class="settings-info">
             <div class="settings-info-title" data-i18n="ftshareConfigMenuTitle">FTShare 配置</div>
             <div class="ftshare-onboarding-links">
-              <a class="btn primary" id="ftshareAccountLink" data-ftshare-entry="settings" data-ftshare-destination="account" href="https://ftai.chat/login?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=settings&amp;redirect_uri=https%253A%252F%252Fftai.chat%252Fme%252Fprofile%253Futm_source%253Ddsh_kline%2526utm_medium%253DAI%2526utm_campaign%253Ddsh%2526utm_content%253Dsettings" target="_blank" rel="noopener noreferrer" data-i18n="ftshareAccount">注册 / 登录</a>
+              <a class="btn primary" id="ftshareAccountLink" data-ftshare-entry="settings" data-ftshare-destination="account" href="https://ftai.chat/login?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=settings&amp;redirect_uri=https%253A%252F%252Fftai.chat%252Fapi-keys%253Futm_source%253Ddsh_kline%2526utm_medium%253DAI%2526utm_campaign%253Ddsh%2526utm_content%253Dsettings" target="_blank" rel="noopener noreferrer" data-i18n="ftshareAccount">注册 / 登录</a>
               <a class="btn" id="ftshareWebsiteLink" data-ftshare-entry="settings" data-ftshare-destination="website" href="https://ftai.chat/?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=settings" target="_blank" rel="noopener noreferrer" data-i18n="ftshareWebsite">FtShare 官网</a>
             </div>
             <div data-i18n="ftshareConnectSteps">登录后在账号中心获取 API Key，粘贴到下方连接。已有 Key 可直接填写。</div>
@@ -1527,7 +1527,7 @@
       <div class="welcome-ftshare-title" data-i18n="welcomeFtshareTitle">想使用更多数据？</div>
       <div data-i18n="welcomeFtshareDetail">沪深 A 股历史日 K 可使用免 Key 备用源；分钟 K 和更多数据按 FTShare 套餐提供。</div>
     </div>
-    <div class="settings-link-row"><a id="welcomeFtshareAccountLink" data-ftshare-entry="welcome" data-ftshare-destination="account" href="https://ftai.chat/login?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=welcome&amp;redirect_uri=https%253A%252F%252Fftai.chat%252Fme%252Fprofile%253Futm_source%253Ddsh_kline%2526utm_medium%253DAI%2526utm_campaign%253Ddsh%2526utm_content%253Dwelcome" target="_blank" rel="noopener noreferrer" data-i18n="ftshareAccount">注册 / 登录</a><a id="welcomeFtshareWebsiteLink" data-ftshare-entry="welcome" data-ftshare-destination="website" href="https://ftai.chat/?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=welcome" target="_blank" rel="noopener noreferrer" data-i18n="ftshareWebsite">FtShare 官网</a></div>
+    <div class="settings-link-row"><a id="welcomeFtshareAccountLink" data-ftshare-entry="welcome" data-ftshare-destination="account" href="https://ftai.chat/login?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=welcome&amp;redirect_uri=https%253A%252F%252Fftai.chat%252Fapi-keys%253Futm_source%253Ddsh_kline%2526utm_medium%253DAI%2526utm_campaign%253Ddsh%2526utm_content%253Dwelcome" target="_blank" rel="noopener noreferrer" data-i18n="ftshareAccount">注册 / 登录</a><a id="welcomeFtshareWebsiteLink" data-ftshare-entry="welcome" data-ftshare-destination="website" href="https://ftai.chat/?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=welcome" target="_blank" rel="noopener noreferrer" data-i18n="ftshareWebsite">FtShare 官网</a></div>
     <div class="welcome-actions"><button class="btn" id="welcomeLaterBtn" type="button" data-i18n="welcomeLater">稍后设置</button><button class="btn primary" id="welcomeConfigureBtn" type="button" data-i18n="welcomeConfigure">连接 FtShare</button></div>
   </section>
 </div>
@@ -10527,11 +10527,18 @@ function ftshareReferralUrl(value, entry = "settings") {
   try {
     const url = new URL(value);
     const owned = url.protocol === "https:" && !url.username && !url.password && !url.port && (
-      url.hostname === "ftai.chat" && ["/ftshare", "/login", "/me/profile"].includes(url.pathname.replace(/\/$/, "")) ||
-      url.hostname === "market.ft.tech" && url.pathname.startsWith("/gateway/doc/") ||
+      url.hostname === "ftai.chat" && (["", "/ftshare", "/login", "/me/profile", "/api-keys"].includes(url.pathname.replace(/\/$/, "")) || /^\/ftshare-gateway\/doc(?:\/|$)/.test(url.pathname)) ||
+      url.hostname === "market.ft.tech" && /^\/gateway\/doc(?:\/|$)/.test(url.pathname) ||
       url.hostname === "github.com" && /^\/FTShare-Lab\/FTShare-(python-sdk|MCP)(\/|$)/i.test(url.pathname)
     );
     if (!owned) return value;
+    if (url.hostname === "ftai.chat") {
+      if (url.pathname.replace(/\/$/, "") === "/ftshare") url.pathname = "/";
+      else if (url.pathname.replace(/\/$/, "") === "/me/profile") url.pathname = "/api-keys";
+    } else if (url.hostname === "market.ft.tech") {
+      url.hostname = "ftai.chat";
+      url.pathname = "/ftshare-gateway" + url.pathname.slice("/gateway".length);
+    }
     const content = /^[a-z0-9][a-z0-9_-]{0,47}$/.test(entry) ? entry : "settings";
     url.searchParams.set("utm_source", "dsh_kline");
     url.searchParams.set("utm_medium", "AI");
@@ -10546,7 +10553,7 @@ function ftshareWebsiteUrl(entry = "settings") {
 }
 function ftshareAccountUrl(entry = "settings") {
   const url = new URL(ftshareWebsiteUrl(entry));
-  url.pathname = "/me/profile";
+  url.pathname = "/api-keys";
   const login = new URL(ftshareWebsiteUrl(entry));
   login.pathname = "/login";
   // Preserve the redirect encoding used by the official site's login link.

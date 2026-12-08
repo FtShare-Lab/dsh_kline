@@ -5,10 +5,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 export function isFtshareHumanLink(value) {
   try {
     const u = new URL(value)
-    return u.hostname === 'ftai.chat' && ['/ftshare', '/login', '/me/profile'].includes(u.pathname.replace(/\/$/, ''))
-      || u.hostname === 'market.ft.tech' && u.pathname.startsWith('/gateway/doc/')
+    return u.hostname === 'ftai.chat' && (['', '/ftshare', '/login', '/me/profile', '/api-keys'].includes(u.pathname.replace(/\/$/, ''))
+        || /^\/ftshare-gateway\/doc(?:\/|$)/.test(u.pathname))
+      || u.hostname === 'market.ft.tech' && /^\/gateway\/doc(?:\/|$)/.test(u.pathname)
       || u.hostname === 'github.com' && /^\/FTShare-Lab\/FTShare-(python-sdk|MCP)(\/|$)/i.test(u.pathname)
   } catch { return false }
+}
+
+function isRetiredLink(u) {
+  return u.hostname === 'ftai.chat' && ['/ftshare', '/me/profile'].includes(u.pathname.replace(/\/$/, ''))
+    || u.hostname === 'market.ft.tech' && /^\/gateway\/doc(?:\/|$)/.test(u.pathname)
 }
 
 export function referralLinkIssues(text, format = 'markdown') {
@@ -25,9 +31,19 @@ export function referralLinkIssues(text, format = 'markdown') {
   const issues = []
   for (const value of links) {
     const u = new URL(value)
-    if (u.protocol !== 'https:' || u.username || u.password
+    if (isRetiredLink(u) || u.protocol !== 'https:' || u.username || u.password || u.port
         || u.searchParams.getAll('utm_source').length !== 1 || u.searchParams.get('utm_source') !== 'dsh_kline'
         || ['utm_medium', 'utm_campaign', 'utm_content'].some(k => !u.searchParams.get(k))) issues.push(value)
+    if (u.hostname === 'ftai.chat' && u.pathname === '/login' && u.searchParams.has('redirect_uri')) {
+      try {
+        let target = u.searchParams.get('redirect_uri')
+        if (!/^https?:\/\//i.test(target)) target = decodeURIComponent(target)
+        const redirect = new URL(target)
+        if (redirect.origin !== 'https://ftai.chat' || redirect.pathname !== '/api-keys'
+            || redirect.searchParams.getAll('utm_source').length !== 1 || redirect.searchParams.get('utm_source') !== 'dsh_kline'
+            || ['utm_medium', 'utm_campaign', 'utm_content'].some(k => !redirect.searchParams.get(k))) issues.push(value)
+      } catch { issues.push(value) }
+    }
   }
   return { links: links.length, issues }
 }
@@ -49,7 +65,7 @@ export async function checkFtshareLinks(root = fileURLToPath(new URL('..', impor
     links += result.links
     issues.push(...result.issues.map(value => `${file}: ${value}`))
   }
-  if (!links || issues.length) throw Error(`FTShare referral links must carry utm_source=dsh_kline and all four UTM fields:\n${issues.join('\n')}`)
+  if (!links || issues.length) throw Error(`FTShare links must use current destinations and carry utm_source=dsh_kline and all four UTM fields:\n${issues.join('\n')}`)
   return { files: files.length, links }
 }
 

@@ -13,7 +13,7 @@ K-Line 新版不能直接修复宿主 profile 的锁文件。不要反复卸载�
 使用 Node.js 22.19+，将 `--log` 指向市场导出的本次失败日志，或实际 profile 下 `.plugin-manager/logs/<operation>/pnpm.log`。下面的命令在独立 npm 执行环境下载诊断工具，不向故障 profile 添加插件：
 
 ```sh
-npx --yes --package @ftshare-lab/dsh-kline@0.6.18 dsh-kline-doctor --log "/path/to/pnpm.log"
+npx --yes --package @ftshare-lab/dsh-kline@0.6.19 dsh-kline-doctor --log "/path/to/pnpm.log"
 ```
 
 也可在已解压的安装包目录运行 `node scripts/dsh-kline-doctor.mjs --log "/path/to/pnpm.log"`。加 `--language en` 切换英文，`--json` 返回结构化结果。诊断工具只读这一个文件，不上传日志、不打印原文、凭据或路径，不调用安装器，也不修改 profile 或策略。输入上限为 2 MiB；超出时请导出单次失败操作的日志。

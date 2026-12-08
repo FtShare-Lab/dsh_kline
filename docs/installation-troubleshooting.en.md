@@ -13,7 +13,7 @@ A K-Line release cannot directly repair the host profile. Avoid repeated uninsta
 With Node.js 22.19+, select the exported log for the failed operation, or `.plugin-manager/logs/<operation>/pnpm.log` inside its actual profile. This command downloads the diagnostic in an independent npm execution environment rather than adding it to the broken profile:
 
 ```sh
-npx --yes --package @ftshare-lab/dsh-kline@0.6.18 dsh-kline-doctor --log "/path/to/pnpm.log" --language en
+npx --yes --package @ftshare-lab/dsh-kline@0.6.19 dsh-kline-doctor --log "/path/to/pnpm.log" --language en
 ```
 
 Alternatively, run `node scripts/dsh-kline-doctor.mjs --log "/path/to/pnpm.log" --language en` inside an extracted package. Add `--json` for structured output. The tool reads only that file. It does not upload logs, echo raw lines, credentials or paths, invoke installers, or modify profiles or policies. The input limit is 2 MiB; export a single operation log for larger files.

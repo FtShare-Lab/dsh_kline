@@ -190,7 +190,9 @@ def test_release_packer_ignores_files_outside_the_allowlist(tmp_path):
         cwd=ROOT,
         capture_output=True,
         text=True,
-        timeout=30,
+        # Hosted Windows runners can spend over 30s on the allowlist/archive
+        # filesystem work. Keep a finite deadline without weakening checks.
+        timeout=90 if os.name == "nt" else 30,
     )
 
     assert result.returncode == 0, result.stderr

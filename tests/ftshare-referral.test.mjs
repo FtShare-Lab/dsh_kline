@@ -30,15 +30,43 @@ test('both hosts tag website, login return, docs, SDK/MCP and static fallback en
     a.syncFtshareReferralLink()
     for (const l of links) verify(l.href, host)
     for (const entry of ['header', 'settings', 'welcome', 'help', 'market_footer']) {
-      verify(a.ftshareWebsiteUrl(entry), host)
+      assert.equal(verify(a.ftshareWebsiteUrl(entry), host).pathname, '/')
       const login = verify(a.ftshareAccountUrl(entry), host)
       const profile = verify(decodeURIComponent(login.searchParams.get('redirect_uri')), host)
-      assert.equal(profile.pathname, '/me/profile')
+      assert.equal(profile.pathname, '/api-keys')
       assert.equal(profile.searchParams.get('utm_content'), entry)
     }
     for (const u of [a.FTSHARE_SDK_URL, a.FTSHARE_MCP_URL, a.FTSHARE_DOCS_URL]) verify(u, host)
     const replaced = verify(a.ftshareReferralUrl('https://ftai.chat/?utm_source=github&utm_source=old&keep=1#plans', 'help'), host)
     assert.equal(replaced.searchParams.get('keep'), '1'); assert.equal(replaced.hash, '#plans')
+  }
+})
+
+test('new and legacy human destinations share canonical URLs without touching data requests', () => {
+  const a = api('dsh')
+  for (const [input, expected] of [
+    ['https://ftai.chat/', 'https://ftai.chat/'],
+    ['https://ftai.chat/ftshare/', 'https://ftai.chat/'],
+    ['https://ftai.chat/api-keys', 'https://ftai.chat/api-keys'],
+    ['https://ftai.chat/me/profile', 'https://ftai.chat/api-keys'],
+    ['https://ftai.chat/ftshare-gateway/doc/p/pb8eizu3', 'https://ftai.chat/ftshare-gateway/doc/p/pb8eizu3'],
+    ['https://market.ft.tech/gateway/doc/p/pb8eizu3', 'https://ftai.chat/ftshare-gateway/doc/p/pb8eizu3'],
+  ]) {
+    const result = verify(a.ftshareReferralUrl(`${input}?keep=1#section`, 'help'), 'dsh')
+    assert.equal(result.origin + result.pathname, expected)
+    assert.equal(result.searchParams.get('keep'), '1')
+    assert.equal(result.hash, '#section')
+  }
+})
+
+test('static onboarding links preserve UTM and return to API keys before runtime sync', () => {
+  for (const match of html.matchAll(/<a\b[^>]*data-ftshare-entry="[^"]+"[^>]*>/g)) {
+    const href = match[0].match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&')
+    const u = verify(href, 'dsh')
+    assert.equal(u.hostname, 'ftai.chat')
+    if (u.pathname === '/login') {
+      assert.equal(verify(decodeURIComponent(u.searchParams.get('redirect_uri')), 'dsh').pathname, '/api-keys')
+    }
   }
 })
 
@@ -51,10 +79,22 @@ test('dynamic source links are tagged without altering other providers or data A
   const markup = render('user-feed', 'https://ftai.chat/?utm_source=wrong')
   verify(markup.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&'), 'codex')
   for (const raw of ['https://market.ft.tech/gateway/api/v4/market/data/stock-realtime-minute-kline',
+    'https://ftai.chat/ftshare-gateway/api/v1/market/data/stock-candlesticks', 'https://ftai.chat/ftshare-gateway/mcp',
     'https://market.ft.tech/gateway/', 'https://gu.qq.com/', 'https://ftai.chat.evil.test/ftshare',
     'https://ftai.chat@evil.test/ftshare', 'https://github.com/FTShare-Lab/FTShare-MCP-other']) {
     assert.equal(a.ftshareReferralUrl(raw, 'help'), raw)
   }
+})
+
+test('build guard rejects tagged retired destinations and nested old login returns', () => {
+  const tags = 'utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=help'
+  for (const old of ['https://ftai.chat/ftshare', 'https://ftai.chat/me/profile', 'https://market.ft.tech/gateway/doc/p/pb8eizu3']) {
+    assert.equal(referralLinkIssues(`[old](${old}?${tags})`).issues.length, 1)
+  }
+  const login = new URL(api('dsh').ftshareAccountUrl('help'))
+  login.searchParams.set('redirect_uri', encodeURIComponent(`https://ftai.chat/me/profile?${tags}`))
+  assert.equal(referralLinkIssues(`<a href="${login}">Key</a>`, 'html').issues.length, 1)
+  assert.equal(referralLinkIssues(`<a href="${api('dsh').ftshareAccountUrl('help')}">Key</a>`, 'html').issues.length, 0)
 })
 
 test('build-time guard rejects missing, duplicate or foreign source labels across human-facing links', async () => {
