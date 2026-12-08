@@ -2,7 +2,7 @@
 
 **Free market data** to get started in **DeepSeek Harness** and **Codex**. Analyze, draw, and revise charts through natural language, or pick anchors on the chart yourself.
 
-Free market data covers selected A-share, Hong Kong and US historical daily charts and index quotes, depending on the public source. [Get a free FtShare key](https://ftai.chat/?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-en) to connect the plugin; coverage, periods and quotas depend on the API and account permissions.
+Free market data covers selected A-share, Hong Kong and US historical daily charts and index quotes, depending on the public source. [Get a free FtShare key](https://ftai.chat/api-keys?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-en) to connect the plugin; coverage, periods and quotas depend on the API and account permissions.
 
 [简体中文](README.md) · English
 
@@ -10,13 +10,13 @@ Free market data covers selected A-share, Hong Kong and US historical daily char
 
 [Drawing tools](#supported-drawing-tools) · [ABC and channel examples](#natural-language-drawing-in-action) · [Drawing workbench](#drawing-workbench-and-price-patterns) · [Market and comparison](#market-overview-and-chart-comparison) · [Install](#install) · [Community](#community-and-feedback) · [Documentation](#documentation)
 
-Current GitHub release: **v0.6.18**. npm package: **`@ftshare-lab/dsh-kline`**. Drawings appear directly and remain when the controls are closed. Switch candidates, continue editing, or clear them yourself.
+Current GitHub release: **v0.6.19**. npm package: **`@ftshare-lab/dsh-kline`**. Drawings appear directly and remain when the controls are closed. Switch candidates, continue editing, or clear them yourself.
 
 [Installation and downloads](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-en) · For DSH and Codex.
 
-## This update: website access and channel attribution
+## This update: FTShare destinations and host requirements
 
-Open FtShare from the chart header, or sign in/register from connection settings to obtain an API key. The market page shows one source footer, with FtShare linked to its website. Website and promotion links carry channel and placement tags; counts do not represent installations. See [attribution details](docs/utm-attribution.md).
+Website, API key management, and documentation links now use FTShare's current destinations. Login returns to API key management, and dynamic and fallback links retain their UTM fields. The official API gateway is overridden per SDK client; custom gateways remain configured as before. This release also publishes the DSH host requirement and free market data summaries. See [URL migration](docs/ftshare-url-migration.md) and [UTM attribution](docs/utm-attribution.md).
 
 ## Drawing interactions (since v0.6.12)
 
@@ -138,7 +138,7 @@ Supports DSH `>=0.1.5-rc.2 <0.3.0-0`, with **Node.js 22.19+** and **Python 3.11+
 **Standalone DSH Web:** Install DSH Web, then run:
 
 ```bash
-dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.18
+dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.19
 ```
 
 GitHub installation is also available:
@@ -176,7 +176,7 @@ See the [complete guide](docs/guide.en.md) for pinned archives, updates, migrati
 
 ## Data and scope
 
-- **Sources:** [Get a free FTShare key](https://ftai.chat/?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-en), or open the website from “FtShare” in the chart header. Under Settings → FTShare configuration, sign in or register, obtain a key, then paste it and test the connection. Without a key, selected A-share, Hong Kong, US, and index historical daily sources may be available; coverage depends on the public provider.
+- **Sources:** [Get a free FTShare key](https://ftai.chat/api-keys?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-en), or open the website from “FtShare” in the chart header. Under Settings → FTShare configuration, sign in or register, obtain a key, then paste it and test the connection. Without a key, selected A-share, Hong Kong, US, and index historical daily sources may be available; coverage depends on the public provider.
 - **Permissions and periods:** minute bars, news, and company information depend on the source and permissions. Automatic drawing, patterns, and Nine Count currently use loaded, closed daily bars for A-share, Hong Kong, and US stocks.
 - **Editing:** drawings use real candles in the current chart. Unknown sources, expired results, or ambiguous active views stop edits with an explanation. Ordinary geometry supports selection, dragging, and undo. Recognized patterns, Nine Count, and calculated series retain their computed structure and do not expose arbitrary anchor dragging.
 - **Retention:** DSH watchlists and groups persist across conversations. Codex charts, watchlists, and temporary App keys remain in the current connection's memory and do not inherit DSH settings. Drawing recovery across service restarts is not guaranteed.
@@ -202,6 +202,6 @@ According to the contributor, this invitation is valid until **2026-12-14**; WeC
 | Host and provider integration | [Embedding](docs/embedding.md) · [Provider adaptation](docs/provider-adaptation.md) |
 | DSH route authentication and older hosts | [Host authentication](docs/host-route-authentication.md) |
 | Website links and attribution | [UTM details](docs/utm-attribution.md) |
-| Releases and acceptance | [Changelog](CHANGELOG.md) · [v0.6.18 release notes](docs/release-notes-v0.6.18.md) · [Acceptance](docs/release-acceptance-v0.6.18.md) |
+| Releases and acceptance | [Changelog](CHANGELOG.md) · [v0.6.19 release notes](docs/release-notes-v0.6.19.md) · [Acceptance](docs/release-acceptance-v0.6.19.md) |
 
 [MIT License](LICENSE) · [Frontend provenance](PROVENANCE.md) · [GitHub Releases](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-en)

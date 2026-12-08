@@ -18,13 +18,13 @@ The official gateway documentation is the source of truth; the SDK is an impleme
 | Index daily candles | [index-candlesticks](https://ftai.chat/ftshare-gateway/doc/p/gr2q0bjx?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=provider-docs) | Free | `sdk` |
 | Index historical minute candles | [index-minutes](https://ftai.chat/ftshare-gateway/doc/p/ls85mq5n?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=provider-docs) | Base | `sdk` |
 
-The pinned SDK is 1.0.7 and defaults to `https://market.ft.tech/gateway/`. The official [four-tier capability table](https://ftai.chat/ftshare-gateway/doc/p/pb8eizu3?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=provider-docs) is used for entitlement labels. Free endpoints are live-checked without paid credentials; paid endpoints are checked against official method names, paths, parameters, and symbol formats, but remain marked unverified until a permitted live request succeeds.
+The pinned SDK is 1.0.7 and still defaults to `https://market.ft.tech/gateway/`. K-Line overrides that legacy official default per client with `https://ftai.chat/ftshare-gateway/`, preserving custom SDK base URLs and without changing the SDK global configuration. Requests keep their existing endpoint paths and API-key headers; no UTM parameters or second-gateway retry are added. The official [four-tier capability table](https://ftai.chat/ftshare-gateway/doc/p/pb8eizu3?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=provider-docs) is used for entitlement labels. Free endpoints are live-checked without paid credentials; paid endpoints are checked against official method names, paths, parameters, and symbol formats, but remain marked unverified until a permitted live request succeeds.
 
 The registry in `tools/fetch.py` is intentionally small. Do not add a URL because an upstream response suggests it. Add a candidate only after checking its official documentation and testing its method, path, parameters, symbol format, authentication behavior, and response fields.
 
 Each contract also carries `candidate_verification`. `true` means the candidate has passed a real request in the current verification cycle; `false` means it is documented but still requires a permitted live check. The status API exposes these flags so “registered” is not confused with “production-verified”.
 
-A verification cycle ends when a release is published or the pinned SDK is upgraded. Re-run the upgrade checklist and refresh these flags in the same change; they are not permanent compatibility guarantees.
+The v0.6.19 gateway migration resets these live-verification flags to false: a reachable route or mocked SDK request does not verify account entitlements or returned market data. A verification cycle ends when a release is published or the pinned SDK is upgraded. Re-run the upgrade checklist and refresh these flags in the same change; they are not permanent compatibility guarantees.
 
 ## Controlled fallback rules
 

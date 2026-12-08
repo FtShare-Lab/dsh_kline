@@ -2,7 +2,7 @@
 
 **免费行情数据**起步，在 **DeepSeek Harness** 与 **Codex** 中查看行情，用自然语言分析、绘图和继续修改，也可以亲自在图上选点。
 
-免费行情数据覆盖部分 A 股、港美股历史日 K 和指数行情，具体取决于公开源。可在 [FtShare 官网免费申请 Key](https://ftai.chat/?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-zh) 并接入插件，数据范围、周期和额度以所用接口及账号权限为准。
+免费行情数据覆盖部分 A 股、港美股历史日 K 和指数行情，具体取决于公开源。可在 [FtShare 官网免费申请 Key](https://ftai.chat/api-keys?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-zh) 并接入插件，数据范围、周期和额度以所用接口及账号权限为准。
 
 简体中文 · [English](README.en.md)
 
@@ -10,13 +10,13 @@
 
 [绘图清单](#支持哪些绘图) · [ABC 与通道实测](#自然语言绘图实测) · [绘图工作台](#绘图工作台与价格形态) · [大盘与对比](#大盘与主图对比) · [安装](#安装) · [社群](#交流与反馈) · [文档](#文档)
 
-当前 GitHub 发布版本 **v0.6.18**，npm 包名 **`@ftshare-lab/dsh-kline`**。图形直接显示，关闭工具面板后保留；用户可切换候选、继续修改或清除。
+当前 GitHub 发布版本 **v0.6.19**，npm 包名 **`@ftshare-lab/dsh-kline`**。图形直接显示，关闭工具面板后保留；用户可切换候选、继续修改或清除。
 
 [安装入口与下载](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-zh) · 支持 DSH 与 Codex。
 
-## 本次更新：官网入口与渠道归因
+## 本次更新：FTShare 新地址与宿主声明
 
-顶部直接访问 FtShare，连接页可注册／登录并获取 Key。市场页底部仅保留一处来源，FtShare 名称可点击。官网链接与独立推广入口按渠道和位置归因，次数不代表安装人数。详见 [UTM 说明](docs/utm-attribution.md)。
+官网、API Key 管理与文档入口迁往 FTShare 新地址，登录后返回 Key 管理页；动态链接与静态备用入口保留 UTM。官方行情网关通过 SDK 客户端参数迁移，自定义网关保持原配置。本版同时发布宿主兼容声明及“免费行情数据”简介。详见[地址迁移说明](docs/ftshare-url-migration.md)与 [UTM 说明](docs/utm-attribution.md)。
 
 ## 绘图交互（v0.6.12 起）
 
@@ -138,7 +138,7 @@ DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插�
 **独立 DSH Web：** 安装 DSH Web 后执行：
 
 ```bash
-dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.18
+dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.19
 ```
 
 GitHub 版本使用下方入口安装；npm 当前版本见上方徽章：
@@ -176,7 +176,7 @@ codex plugin add ft-kline@ftshare
 
 ## 数据与适用范围
 
-- **行情来源：** 可在 [FTShare 官网免费申请 Key](https://ftai.chat/?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-zh)，也可点击图表顶部「FtShare」进入官网；在「设置 → FTShare 配置」注册／登录、获取 Key，再粘贴并测试连接。无 Key 时可尝试部分 A 股、港美股历史日 K 和指数备用行情，覆盖与可用性取决于公开源。
+- **行情来源：** 可在 [FTShare 官网免费申请 Key](https://ftai.chat/api-keys?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-zh)，也可点击图表顶部「FtShare」进入官网；在「设置 → FTShare 配置」注册／登录、获取 Key，再粘贴并测试连接。无 Key 时可尝试部分 A 股、港美股历史日 K 和指数备用行情，覆盖与可用性取决于公开源。
 - **权限与周期：** 分钟线、新闻和公司资料取决于来源与权限。自动绘图、价格形态与九转当前使用已加载的 A／港／美股已收盘日线。
 - **修改边界：** 绘图使用当前图真实 K 线。数据来源不明、结果过期或活动视图存在歧义时，会停止修改并说明原因；普通几何图形支持选中、拖动和撤销；价格形态、九转及计算序列保留其计算结构，不提供任意拖改锚点。
 - **保存范围：** DSH 自选与分组跨对话保留。Codex 图表、自选及应用内临时 Key 保存在当前连接内存中，不继承 DSH 配置；绘图不保证跨服务重启恢复。
@@ -202,6 +202,6 @@ codex plugin add ft-kline@ftshare
 | 宿主与数据源接入 | [面板嵌入](docs/embedding.md) · [数据适配](docs/provider-adaptation.md) |
 | DSH 入口认证与旧版兼容 | [宿主认证说明](docs/host-route-authentication.md) |
 | 官网入口与渠道统计 | [UTM 说明](docs/utm-attribution.md) |
-| 版本与验收 | [更新日志](CHANGELOG.md) · [v0.6.18 发布说明](docs/release-notes-v0.6.18.md) · [验收记录](docs/release-acceptance-v0.6.18.md) |
+| 版本与验收 | [更新日志](CHANGELOG.md) · [v0.6.19 发布说明](docs/release-notes-v0.6.19.md) · [验收记录](docs/release-acceptance-v0.6.19.md) |
 
 [MIT License](LICENSE) · [前端来源](PROVENANCE.md) · [GitHub Releases](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-zh)
