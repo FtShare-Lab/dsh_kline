@@ -8,6 +8,8 @@
 
 - 新增只读安装日志诊断命令 `dsh-kline-doctor`，支持中英文和 JSON；锁文件缺条目优先于后续策略错误，未知结果不伪装为安装成功。只读取指定日志，不上传原文、不回显凭据，不修改 profile、运行安装器或自动放宽策略。
 - 中英文 README 和指南增加共享 profile 锁文件排障入口，说明按实际宿主 pnpm 版本备份、修复和复核；记录 11.28.5／12.26.0 的隔离测试及原现场尚未验收的限制。诊断脚本和说明同时进入 npm 与 Codex 包。
+- 已正式发布 [GitHub v0.6.18](https://github.com/FtShare-Lab/dsh_kline/releases/tag/v0.6.18) 与 [npm 0.6.18](https://www.npmjs.com/package/@ftshare-lab/dsh-kline/v/0.6.18)。npm 官方源及国内镜像均可下载，实际安装包 SHA-512 与已核验的 GitHub TGZ 一致。
+- PR、合并后的 main 与 test 各 11 组 CI 全部通过，标签发行流水线通过；公开 npm 诊断命令及全新 DSH Web profile 按包名安装、启动和鉴权验收通过。发布时 main、test 与 v0.6.18 标签对齐至 `e555139`；完整证据见[本版发布验收](docs/release-acceptance-v0.6.18.md)。
 
 ## 0.6.17 - 2026-12-07
 
