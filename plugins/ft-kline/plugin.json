@@ -6,7 +6,7 @@
   "extensions": {
     "com.openai": {
       "mcpApps": {
-        "resourceUri": "ui://ft-kline/chart-v4",
+        "resourceUri": "ui://ft-kline/chart-v5",
         "mimeType": "text/html;profile=mcp-app",
         "displayModes": [
           "inline",
