@@ -24,3 +24,19 @@
 - 构建、生成目录、FTShare 链接与公开快照校验通过，依赖审计为零告警。
 - 安装包中的只读诊断、Unicode／空格路径、原始日志不变及输出脱敏验收通过；普通安装包首次启动、真实 DSH 直接／嵌套安装、Codex 安装包启动通过。
 - npm 发布 dry-run 通过，只是预演，不计作正式上传或镜像验收。
+
+## 正式发布结果 · 2026-12-07
+
+- [PR #34](https://github.com/FtShare-Lab/dsh_kline/pull/34) 使用 merge commit 合入 main；发布时 main、test 与 v0.6.18 标签均指向 `e55513947cf08026dd94e3af5be9e6b093148e59`。
+- [PR CI](https://github.com/FtShare-Lab/dsh_kline/actions/runs/47786063906)、[main CI](https://github.com/FtShare-Lab/dsh_kline/actions/runs/47787738743)、[test CI](https://github.com/FtShare-Lab/dsh_kline/actions/runs/47787749759) 各 11 组全部通过。较早的重复 push 任务被取消，不计作通过。
+- [标签发行流水线](https://github.com/FtShare-Lab/dsh_kline/actions/runs/47787757562) 通过，正式 TGZ／Codex ZIP 已下载核对版本、命令入口、脚本内容与 SHA-256，随后公开 [GitHub Release](https://github.com/FtShare-Lab/dsh_kline/releases/tag/v0.6.18)。
+- [npm 0.6.18](https://www.npmjs.com/package/@ftshare-lab/dsh-kline/v/0.6.18) 已正式上传，使用同一份 GitHub TGZ；官方源与 npmmirror 的版本目录、实际下载均通过验收，10,867,025 字节的 TGZ 在两侧的 SHA-512 与本地发行附件一致。
+- 已从公开 npm 在独立执行环境运行 `dsh-kline-doctor`，验证 Unicode 路径、JSON 诊断及输出脱敏；另在全新隔离 DSH Web profile 中按 npm 包名安装准确版本 0.6.18，完成 MCP／图表启动、登录会话与未认证／跨站拒绝验收。
+- 这批文档补记不改写已经发布的标签或发行附件。原反馈环境的共享锁文件仍需就地修复；上述验收不等于原桌面市场更新按钮故障已解决。
+
+正式附件 SHA-256：
+
+| 附件 | SHA-256 |
+| --- | --- |
+| `dsh-kline-v0.6.18.tgz` | `4d01661ac34e55116a956ab5d63d9e8ad2315ad4f7f2bb062784bd5d50b4a7b1` |
+| `ft-kline-v0.6.18.zip` | `5c44a0378f2ffa017a59ef4db4faa10b95f19e3f11d71516526ccbc35d0a683a` |
