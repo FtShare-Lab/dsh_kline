@@ -1,8 +1,8 @@
 # FT K-Line · 非凸 K 线助手
 
-**Free data** to get started in **DeepSeek Harness** and **Codex**. Analyze, draw, and revise charts through natural language, or pick anchors on the chart yourself.
+**Free market data** to get started in **DeepSeek Harness** and **Codex**. Analyze, draw, and revise charts through natural language, or pick anchors on the chart yourself.
 
-Free data covers selected A-share, Hong Kong and US historical daily charts and index quotes, depending on the public source. [Get a free FtShare key](https://ftai.chat/ftshare?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-en) to connect the plugin; coverage, periods and quotas depend on the API and account permissions.
+Free market data covers selected A-share, Hong Kong and US historical daily charts and index quotes, depending on the public source. [Get a free FtShare key](https://ftai.chat/ftshare?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-en) to connect the plugin; coverage, periods and quotas depend on the API and account permissions.
 
 [简体中文](README.md) · English
 
@@ -131,7 +131,11 @@ Supports macOS, Linux, and native Windows. First launch downloads dependencies a
 
 ### DeepSeek Harness
 
-Install a working DSH Web host and **Python 3.11+**, then run:
+Supports DSH `>=0.1.5-rc.2 <0.3.0-0`, with **Node.js 22.19+** and **Python 3.11+**. Continuous installation checks cover `0.1.5-rc.2`, `0.2.2-rc.5`, and `0.2.3-alpha.3`; other versions within the range have not each been tested.
+
+**Desktop:** Open **Plugins → Plugin Market** inside DeepSeek Harness and search for `dsh_kline` to install or update. Alternatively, enter `@ftshare-lab/dsh-kline` through **Add plugin**. The app manages its Desktop profile; the `--profile web` commands below install into a separate Web profile.
+
+**Standalone DSH Web:** Install DSH Web, then run:
 
 ```bash
 dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.18
