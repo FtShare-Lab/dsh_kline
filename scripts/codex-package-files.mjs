@@ -6,6 +6,7 @@ import { resolve, sep } from 'node:path'
 // A Codex archive must not accidentally inherit a loopback server, DSH client,
 // Cordis patch, or DSH credential bridge as the project grows.
 const allowlist = [
+  'locale', 'assets/dsh-kline-icon.svg',
   'CHANGELOG.md', 'LICENSE', 'README.md', 'README.en.md', 'package.json', 'requirements.txt',
   'docs/release-notes-v0.6.0.md', 'docs/release-acceptance-v0.6.0.md',
   'docs/release-notes-v0.6.1.md', 'docs/release-acceptance-v0.6.1.md',
@@ -27,6 +28,7 @@ const allowlist = [
   'docs/release-notes-v0.6.17.md', 'docs/release-acceptance-v0.6.17.md', 'docs/security-dependency-maintenance.md',
   'docs/release-notes-v0.6.18.md', 'docs/release-acceptance-v0.6.18.md',
   'docs/release-notes-v0.6.19.md', 'docs/release-acceptance-v0.6.19.md', 'docs/ftshare-url-migration.md',
+  'docs/release-notes-v0.7.0.md', 'docs/release-acceptance-v0.7.0.md', 'docs/runtime-desktop-acceptance-2026-12-09.md',
   'docs/installation-troubleshooting.md', 'docs/installation-troubleshooting.en.md',
   'scripts/dsh-kline-doctor.mjs',
   'docs/images/news-refresh-loading-v0.6.14.jpg', 'docs/images/news-service-error-v0.6.14.jpg',

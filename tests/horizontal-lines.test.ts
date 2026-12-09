@@ -86,7 +86,7 @@ test('standalone theme observation does not retrigger itself for an unchanged th
   const dataset = Object.defineProperty({}, 'theme', {get:()=>theme,set:value=>{ writes++; theme=value }})
   const source = html.slice(html.indexOf('function applyTheme('),html.indexOf('async function setTheme('))
   const apply = runInNewContext(source + '; applyTheme', {
-    document:{documentElement:{dataset}},currentTheme:()=> 'light',refreshChartTheme(){},syncThemeToggle(){},
+    hostThemeOverride:null,userThemeOverride:null,document:{documentElement:{dataset}},currentTheme:()=> 'light',refreshChartTheme(){},syncThemeToggle(){},
   })
   apply(); apply()
   assert.equal(writes,0)

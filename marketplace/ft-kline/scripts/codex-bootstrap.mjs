@@ -27,8 +27,8 @@ export function chartResource() {
   let html = readText('view/kline.html')
   const vendor = readText('view/vendor/klinecharts.min.js').replaceAll('</script>', '<\\/script>')
   html = html.replace('<script id="klinecharts-vendor" src="./vendor/klinecharts.min.js"></script>', `<script id="klinecharts-vendor">${vendor}</script>`)
-  const logo = new URL('view/ft-logo.jpg', root)
-  if (existsSync(logo)) html = html.replaceAll('__FTV_LOGO_DATA__', `data:image/jpeg;base64,${readFileSync(logo).toString('base64')}`)
+  const logo = new URL('assets/dsh-kline-icon.svg', root)
+  if (existsSync(logo)) html = html.replaceAll('__KLINE_ICON_DATA__', `data:image/svg+xml;base64,${readFileSync(logo).toString('base64')}`)
   const version = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).version
   const bridge = catalogs.desktop.bridge.replaceAll('__FT_KLINE_VERSION__', version)
   const marker = 'init().catch((error) => {'

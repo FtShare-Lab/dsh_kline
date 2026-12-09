@@ -2,7 +2,7 @@ name: Release packages
 
 on:
   push:
-    tags: ['v0.6.*']
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:

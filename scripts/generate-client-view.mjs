@@ -15,18 +15,19 @@ const runtime = scripts.at(-1)?.[1]?.replaceAll('__DSH_KLINE_VERSION__', String(
 if (!style || !body || !runtime) throw new Error('view/kline.html does not contain the expected style, body, and runtime script')
 
 const scopedStyle = style
-  .replaceAll('html[data-theme="dark"][data-market="foreign"]', ':host([data-theme="dark"][data-market="foreign"])')
-  .replaceAll('html[data-theme="dark"]', ':host([data-theme="dark"])')
-  .replaceAll('html[data-market="foreign"]', ':host([data-market="foreign"])')
+  // Keep compound attributes inside :host(...); :host[attribute] does not
+  // match the shadow host and silently drops palette/color-mode rules.
+  .replace(/html((?:\[[^\]]+\])+)/g, ':host($1)')
   .replaceAll('html, body', '__DSH_KLINE_DOCUMENT_ROOTS__')
   .replaceAll(':root', ':host')
   .replace(/\bbody\b/g, '.dsh-kline-view-body')
   .replace(/\bhtml\b/g, ':host')
   .replaceAll('__DSH_KLINE_DOCUMENT_ROOTS__', ':host, .dsh-kline-view-body')
 
+const iconData = 'data:image/svg+xml;base64,' + (await readFile(`${root}/assets/dsh-kline-icon.svg`)).toString('base64')
 const markup = body
   .replace(/<script[^>]*>[\s\S]*?<\/script>/g, '')
-  .replaceAll('__FTV_LOGO_DATA__', '/dsh-kline/logo.jpg')
+  .replaceAll('__KLINE_ICON_DATA__', iconData)
 
 const generated = `// @ts-nocheck
 // Generated from view/kline.html by scripts/generate-client-view.mjs.

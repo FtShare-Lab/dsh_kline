@@ -38,6 +38,23 @@
     --success: #20c997;
     --shadow: 0 1px 2px rgba(0,0,0,0.2);
   }
+  /* Host design tokens cross the shadow boundary. Only follow them when the
+     user has chosen Host; standalone and explicitly pinned palettes retain
+     their own defaults when these tokens are unavailable. */
+  html[data-theme-source="host"] {
+    --bg: var(--dsw-alias-bg-base, #ffffff);
+    --bg-soft: var(--dsw-alias-bg-layer-2, #f7f9fb);
+    --border: var(--dsw-alias-border-l2, #e7ebef);
+    --text: var(--dsw-alias-label-primary, #20242b);
+    --text-soft: var(--dsw-alias-label-secondary, #7a828c);
+  }
+  html[data-theme="dark"][data-theme-source="host"] {
+    --bg: var(--dsw-alias-bg-base, #141414);
+    --bg-soft: var(--dsw-alias-bg-layer-2, #1c1c1c);
+    --border: var(--dsw-alias-border-l2, #333333);
+    --text: var(--dsw-alias-label-primary, #f5f5f5);
+    --text-soft: var(--dsw-alias-label-secondary, #b0b0b0);
+  }
   html[data-market="foreign"] {
     --up: #00b578;
     --down: #f04462;
@@ -1001,6 +1018,69 @@
   .welcome-ftshare-title { color: var(--text); font-weight: 700; }
   .welcome-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 16px; }
   .welcome-actions .btn { min-height: 29px; }
+
+  /* First-use card follows the approved standalone preview; upgrade dialogs keep their compact layout. */
+  #welcomeDialog .welcome-dialog { width: min(640px, 100%); padding: 32px 36px 0; border-radius: 20px; color: var(--text); box-shadow: 0 28px 70px rgba(15,25,40,.16); }
+  #welcomeDialog .welcome-close { top: 22px; right: 20px; width: 30px; height: 30px; border-radius: 7px; }
+  .welcome-identity { display: flex; align-items: center; gap: 10px; margin-bottom: 31px; padding-right: 24px; }
+  .welcome-logo { width: 30px; height: 30px; object-fit: contain; border-radius: 4px; }
+  .welcome-product { font-size: 15px; font-weight: 650; letter-spacing: .1px; }
+  .welcome-free { padding: 4px 8px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 11%, var(--bg)); color: var(--text); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  #welcomeDialog .welcome-title { font-size: 30px; font-weight: 650; line-height: 1.35; letter-spacing: -.7px; margin: 0 0 12px; }
+  #welcomeDialog .welcome-lead { color: var(--text-soft); font-size: 14px; line-height: 1.7; margin: 0; max-width: 39em; }
+  .welcome-capabilities { display: flex; align-items: center; gap: 22px; margin-top: 22px; color: var(--text-soft); font-size: 12px; }
+  .welcome-capability { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .welcome-capability svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .welcome-icon-fill { fill: var(--bg); }
+  .welcome-chart { position: relative; height: 126px; margin: 22px -36px 0; overflow: hidden; background: linear-gradient(180deg,var(--bg),var(--bg-soft)); }
+  .welcome-chart > svg { display: block; width: 100%; height: 126px; }
+  .welcome-chart-grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 4; }
+  .welcome-chart-wick { stroke-width: 1.2; }
+  .welcome-chart-wave { stroke: #e58a51; stroke-width: 1.7; fill: none; stroke-linejoin: round; }
+  .welcome-chart-label { position: absolute; right: 35px; bottom: 17px; color: var(--text-soft); font-size: 10px; }
+  .welcome-connect { padding-top: 27px; border-top: 1px solid var(--border); }
+  .welcome-connect h3 { font-size: 17px; font-weight: 650; letter-spacing: -.25px; margin: 0 0 8px; }
+  .welcome-connect p { margin: 0; color: var(--text-soft); font-size: 12px; line-height: 1.8; }
+  .welcome-entry-actions { display: flex; align-items: stretch; gap: 10px; margin-top: 20px; }
+  #welcomeDialog .welcome-entry-actions .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; height: auto; padding: 7px 17px; border-radius: 7px; font-size: 12px; font-weight: 550; line-height: 1.5; white-space: normal; text-decoration: none; }
+  .welcome-entry-actions svg { flex-shrink: 0; width: 13px; height: 13px; stroke: currentColor; stroke-width: 1.5; fill: none; }
+  .welcome-skip-row { display: flex; align-items: center; gap: 12px; margin: 17px 0 25px; }
+  .welcome-skip { border: 0; padding: 2px 0; background: transparent; color: var(--text-soft); cursor: pointer; font: inherit; font-size: 12px; }
+  .welcome-skip:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+  .welcome-skip-caption { padding-left: 12px; border-left: 1px solid var(--border); color: var(--text-soft); font-size: 11px; }
+  .welcome-environment { display: flex; align-items: center; gap: 8px; margin: 0 -36px; padding: 15px 36px; border-top: 1px solid var(--border); background: var(--bg-soft); color: var(--text-soft); font-size: 11px; line-height: 1.6; border-radius: 0 0 20px 20px; }
+  .welcome-environment svg { flex-shrink: 0; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .welcome-environment a { flex-shrink: 0; margin-left: auto; color: var(--text-soft); text-decoration: underline; text-underline-offset: 3px; }
+  .welcome-environment a:hover { color: var(--accent); }
+  #welcomeDialog button:focus-visible, #welcomeDialog a:focus-visible { outline: 2px solid var(--info); outline-offset: 4px; }
+  @media (max-width: 560px) {
+    #welcomeDialog .welcome-dialog { padding: 26px 24px 0; border-radius: 16px; }
+    .welcome-identity { gap: 8px; margin-bottom: 25px; }
+    .welcome-product { font-size: 14px; }
+    .welcome-free { font-size: 10px; }
+    #welcomeDialog .welcome-close { top: 15px; right: 13px; }
+    #welcomeDialog .welcome-title { font-size: 26px; }
+    #welcomeDialog .welcome-lead { font-size: 13px; }
+    .welcome-capabilities { gap: 14px; justify-content: space-between; font-size: 11px; }
+    .welcome-capability { gap: 5px; }
+    .welcome-capability svg { width: 14px; height: 14px; }
+    .welcome-chart { margin-left: -24px; margin-right: -24px; height: 111px; }
+    .welcome-chart > svg { height: 111px; }
+    .welcome-chart-label { right: 24px; }
+    .welcome-connect { padding-top: 23px; }
+    .welcome-entry-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    #welcomeDialog .welcome-entry-actions .btn { padding: 7px 10px; font-size: 11px; }
+    .welcome-environment { margin-left: -24px; margin-right: -24px; padding: 14px 24px; font-size: 10px; border-radius: 0 0 16px 16px; }
+    .welcome-skip { font-size: 11px; }
+    .welcome-skip-caption { font-size: 10px; }
+  }
+  @media (max-width: 380px) {
+    .welcome-capabilities { flex-wrap: wrap; justify-content: flex-start; gap: 10px 14px; }
+    .welcome-environment { flex-wrap: wrap; }
+    .welcome-environment span { flex: 1; min-width: 160px; }
+    .welcome-skip-row { flex-wrap: wrap; gap: 7px; }
+    .welcome-skip-caption { padding-left: 0; border-left: 0; }
+  }
   /* Embedded hosts (a free-canvas panel, the paper-trading rail) ask for less
      chrome than the sidebar workspace, and anchor their dialogs to themselves:
      a viewport-anchored backdrop would cover the whole application. */
@@ -1115,7 +1195,7 @@
 <div id="viewScroll">
 <div id="viewContent">
 <div class="workspace-bar">
-  <div class="brand" id="productBrand" aria-label="FtAI K-Line"><img class="brand-logo" src="__FTV_LOGO_DATA__" alt="" /><span class="brand-product" id="brandProduct">FtAI K-Line</span></div>
+  <div class="brand" id="productBrand" aria-label="FtAI K-Line"><img class="brand-logo" src="__KLINE_ICON_DATA__" alt="" /><span class="brand-product" id="brandProduct">FtAI K-Line</span></div>
   <div class="symbol-search" id="symbolSearch">
     <form class="symbol-search-form" id="symbolSearchForm" role="search">
       <input id="symbolSearchInput" type="text" inputmode="text" lang="zh-CN" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="搜索代码或名称" aria-label="搜索股票" aria-describedby="symbolSearchEnterHint" />
@@ -1148,6 +1228,7 @@
           <button class="settings-menu-item" type="button" data-settings-section="language" data-i18n="language" aria-expanded="false">语言</button>
         </div>
         <section class="settings-section" id="settingsSectionOverview" hidden>
+          <div class="settings-provider-actions"><button class="btn" id="welcomeTourBtn" type="button" data-i18n="welcomeReopen">重新查看欢迎页</button></div>
           <div class="settings-info">
             <div class="settings-info-title" data-i18n="overviewRoleTitle">插件如何工作</div>
             <div data-i18n="overviewIntro">非凸 K 线助手是 dsh 的行情分析插件。dsh 负责理解你的需求，插件负责取数、计算和展示；分析结果会回到对话中。</div>
@@ -1531,23 +1612,35 @@
 </div>
 <div class="welcome-backdrop" id="welcomeDialog" hidden>
   <section class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-    <button class="welcome-close" id="welcomeCloseBtn" type="button" aria-label="关闭">&times;</button>
-    <h2 class="welcome-title" id="welcomeTitle" data-i18n="welcomeTitle">欢迎使用非凸 K 线助手</h2>
-    <p class="welcome-lead" data-i18n="welcomeLead">用自然语言查看行情、K 线、指标和标的信息。</p>
-    <p id="interfaceWelcomeCurrent" hidden></p>
-    <ul class="welcome-list">
-      <li data-i18n="welcomeItemChart">先选择标的，再按需加载数据和分析图表。</li>
-      <li data-i18n="welcomeItemLevels">需要时点击“关键点位”，查看支撑位和压力位分析。</li>
-      <li data-i18n="welcomeItemSource">支持 FTShare，也支持其他数据源提供标准化 OHLCV 数据。</li>
-      <li data-i18n="welcomeItemWatchlist">自选和分组保存在当前浏览器中。</li>
-    </ul>
-    <p class="welcome-lead"><span data-i18n="welcomePythonRequirement">需要 Python 3.11 或更新版本；已有 3.12、3.13 无需重复安装。</span> <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer" data-i18n="welcomePythonDownload">安装 Python</a></p>
-    <div class="welcome-ftshare">
-      <div class="welcome-ftshare-title" data-i18n="welcomeFtshareTitle">免费注册 FTShare，获取 API Key</div>
-      <div data-i18n="welcomeFtshareDetail">免费注册后，在 API Key 管理页获取 Key 并粘贴连接。免费行情数据覆盖依接口与账号权限而定；也可先使用免 Key 的基础日 K。</div>
+    <button class="welcome-close" id="welcomeCloseBtn" type="button" aria-label="关闭 / Close">&times;</button>
+    <div class="welcome-identity"><img class="welcome-logo" src="__KLINE_ICON_DATA__" alt="" /><span class="welcome-product" data-i18n="productName">非凸 K 线助手</span><span class="welcome-free" data-i18n="welcomeFreeData">免费行情数据</span></div>
+    <h2 class="welcome-title" id="welcomeTitle" data-i18n="welcomeHero">看行情，也能直接画出来。</h2>
+    <p class="welcome-lead" data-i18n="welcomeDrawingLead">从一张 K 线开始，用自然语言分析走势、绘制图形，再继续选中、修改和撤销。</p>
+    <div class="welcome-capabilities">
+      <span class="welcome-capability"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3v14M10 5v10M16 2v16"/><path class="welcome-icon-fill" d="M2 6h4v6H2zM8 8h4v4H8zM14 5h4v8h-4z"/></svg><span data-i18n="welcomeFeatureMarket">多市场行情</span></span>
+      <span class="welcome-capability"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 14 6 8l4 3 4-7 4 3M2 18h16"/></svg><span data-i18n="welcomeFeatureIndicators">技术指标</span></span>
+      <span class="welcome-capability"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 15 5-8 5 5 4-9"/><circle class="welcome-icon-fill" cx="3" cy="15" r="1.3"/><circle class="welcome-icon-fill" cx="8" cy="7" r="1.3"/><circle class="welcome-icon-fill" cx="13" cy="12" r="1.3"/><circle class="welcome-icon-fill" cx="17" cy="3" r="1.3"/></svg><span data-i18n="welcomeFeatureDrawing">自然语言绘图</span></span>
     </div>
-    <div class="settings-link-row"><a class="btn primary" id="welcomeFtshareAccountLink" data-ftshare-entry="welcome" data-ftshare-destination="account" href="https://ftai.chat/login?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=welcome&amp;redirect_uri=https%253A%252F%252Fftai.chat%252Fapi-keys%253Futm_source%253Ddsh_kline%2526utm_medium%253DAI%2526utm_campaign%253Ddsh%2526utm_content%253Dwelcome" target="_blank" rel="noopener noreferrer" data-i18n="ftshareAccount">免费注册 / 登录</a><a class="btn" id="welcomeFtshareWebsiteLink" data-ftshare-entry="welcome" data-ftshare-destination="website" href="https://ftai.chat/?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=welcome" target="_blank" rel="noopener noreferrer" data-i18n="ftshareWebsite">FtShare 官网</a></div>
-    <div class="welcome-actions"><button class="btn" id="welcomeLaterBtn" type="button" data-i18n="welcomeLater">先使用基础行情</button><button class="btn" id="welcomeConfigureBtn" type="button" data-i18n="welcomeConfigure">已有 Key，去配置</button></div>
+    <div class="welcome-chart" aria-hidden="true">
+   <svg viewBox="0 0 640 126" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="welcomeChartFade" x1="0" x2="1"><stop stop-color="var(--bg)" stop-opacity=".85"/><stop offset=".2" stop-color="var(--bg)" stop-opacity="0"/><stop offset=".8" stop-color="var(--bg)" stop-opacity="0"/><stop offset="1" stop-color="var(--bg)" stop-opacity=".85"/></linearGradient></defs>
+    <path class="welcome-chart-grid" d="M0 35h640M0 75h640M80 8v110M160 8v110M240 8v110M320 8v110M400 8v110M480 8v110M560 8v110"/>
+    <g class="welcome-chart-wick" stroke="#00aa82" fill="#00aa82"><path d="M24 77v29M67 70v31M131 37v37M196 37v34M261 58v33M326 72v35M391 53v34M456 20v35M521 38v32M586 60v34"/><path d="M19 85h10v12H19zM62 78h10v15H62zM126 45h10v20h-10zM191 44h10v18h-10zM256 65h10v17h-10zM321 80h10v19h-10zM386 62h10v18h-10zM451 26h10v22h-10zM516 45h10v17h-10zM581 70h10v14h-10z"/></g>
+    <g class="welcome-chart-wick" stroke="#f04462" fill="#f04462"><path d="M45 66v29M88 46v36M109 33v28M153 30v30M174 19v32M218 43v37M239 47v42M283 66v30M304 76v35M348 70v35M369 57v36M413 37v35M434 25v30M478 23v29M499 28v31M543 49v34M564 59v34M608 65v31"/><path d="M40 73h10v16H40zM83 53h10v22H83zM104 39h10v17h-10zM148 35h10v18h-10zM169 25h10v17h-10zM213 50h10v22h-10zM234 53h10v25h-10zM278 73h10v18h-10zM299 85h10v18h-10zM343 77h10v18h-10zM364 64h10v23h-10zM408 45h10v20h-10zM429 32h10v17h-10zM473 29h10v16h-10zM494 35h10v17h-10zM538 56h10v20h-10zM559 66h10v18h-10zM603 72h10v17h-10z"/></g>
+    <path class="welcome-chart-wave" d="m174 19 130 92 152-91 130 74"/>
+    <g fill="#fff" stroke="#e58a51" stroke-width="1.4"><circle cx="174" cy="19" r="3"/><circle cx="304" cy="111" r="3"/><circle cx="456" cy="20" r="3"/><circle cx="586" cy="94" r="3"/></g>
+    <path d="M0 0h640v126H0z" fill="url(#welcomeChartFade)"/>
+   </svg>
+      <span class="welcome-chart-label" data-i18n="welcomeIllustration">绘图功能示意</span>
+    </div>
+    <div class="welcome-connect">
+      <h3 data-i18n="welcomeConnectTitle">免费注册 FTShare，连接行情数据</h3>
+      <p data-i18n="welcomeConnectDetail">注册后获取 API Key，即可在插件中连接。</p>
+      <p data-i18n="welcomeCoverage">免费数据覆盖依公开源、接口及账号权限而定。</p>
+      <div class="welcome-entry-actions"><a class="btn primary" id="welcomeFtshareAccountLink" data-ftshare-entry="welcome" data-ftshare-destination="account" href="https://ftai.chat/login?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=welcome&amp;redirect_uri=https%253A%252F%252Fftai.chat%252Fapi-keys%253Futm_source%253Ddsh_kline%2526utm_medium%253DAI%2526utm_campaign%253Ddsh%2526utm_content%253Dwelcome" target="_blank" rel="noopener noreferrer"><span data-i18n="ftshareAccount">免费注册 / 登录</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3h5v5M13 3 6 10M6 4H3v9h9v-3"/></svg></a><button class="btn" id="welcomeConfigureBtn" type="button" data-i18n="welcomeConfigure">已有 Key，去配置</button></div>
+      <div class="welcome-skip-row"><button class="welcome-skip" id="welcomeLaterBtn" type="button" data-i18n="welcomeLater">先使用基础行情</button><span class="welcome-skip-caption" data-i18n="welcomeSkipHint">无需填写 Key，也可先体验</span></div>
+    </div>
+    <div class="welcome-environment"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="9" rx="2"/><path d="M5 14h6M8 11.5V14M5 6l2 1.5L5 9M9 9h2"/></svg><span data-i18n="welcomeRuntimeRequirement">运行需要 Python 3.11+，已有 3.12 / 3.13 无需重装</span><a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer" data-i18n="welcomeRuntimeHelp">安装指引</a></div>
   </section>
 </div>
 <div class="market-ticker" id="marketTicker" aria-live="polite"><div class="market-ticker-flow"><div class="market-ticker-track" id="marketTickerTrack"></div></div><div class="market-ticker-meta" id="marketTickerMeta"></div></div>
@@ -2203,6 +2296,39 @@ const RANGE_COPY = {
   en: { statistics: "Range statistics", startTime: "Start time", endTime: "End time", volume: "Volume", detail: "Range details", return: "Period return", amplitude: "Amplitude", drawdown: "Max drawdown", bars: "Bars", days: "Calendar days", upDown: "Up/down", start: "Start", end: "End", openClose: "Open/close", highLow: "High/low", streak: "Up/down streak", averageVolume: "Average volume", pickNext: " (click the end point)", calculating: "Calculating range…", failed: "Range calculation failed", updating: "Updating indicators…", redrawFailed: "Redraw failed" },
 };
 function rt(key) { return RANGE_COPY[viewLanguage]?.[key] || RANGE_COPY.zh[key] || key; }
+Object.assign(UI_COPY.zh, {
+  "welcomeHero": "看行情，也能直接画出来。",
+  "welcomeDrawingLead": "从一张 K 线开始，用自然语言分析走势、绘制图形，再继续选中、修改和撤销。",
+  "welcomeFreeData": "免费行情数据",
+  "welcomeFeatureMarket": "多市场行情",
+  "welcomeFeatureIndicators": "技术指标",
+  "welcomeFeatureDrawing": "自然语言绘图",
+  "welcomeConnectTitle": "免费注册 FTShare，连接行情数据",
+  "welcomeConnectDetail": "注册后获取 API Key，即可在插件中连接。",
+  "welcomeCoverage": "免费数据覆盖依公开源、接口及账号权限而定。",
+  "welcomeSkipHint": "无需填写 Key，也可先体验",
+  "welcomeRuntimeRequirement": "运行需要 Python 3.11+，已有 3.12 / 3.13 无需重装",
+  "welcomeRuntimeHelp": "安装指引",
+  "welcomeIllustration": "绘图功能示意",
+  "welcomeReopen": "重新查看欢迎页"
+});
+Object.assign(UI_COPY.en, {
+  "welcomeHero": "Explore charts. Draw your analysis.",
+  "welcomeDrawingLead": "Start with a K-line chart. Analyze and draw in natural language, then select, edit or undo.",
+  "welcomeFreeData": "Free market data",
+  "welcomeFeatureMarket": "Multiple markets",
+  "welcomeFeatureIndicators": "Indicators",
+  "welcomeFeatureDrawing": "Natural-language drawing",
+  "welcomeConnectTitle": "Register free to connect FTShare",
+  "welcomeConnectDetail": "Get an API key after registration, then connect it in the plugin.",
+  "welcomeCoverage": "Free coverage depends on public sources, endpoints and account access.",
+  "welcomeSkipHint": "Try available charts without a key",
+  "welcomeRuntimeRequirement": "Requires Python 3.11+. Existing 3.12 / 3.13 works.",
+  "welcomeRuntimeHelp": "Install Python",
+  "welcomeIllustration": "Drawing illustration",
+  "welcomeReopen": "View welcome page",
+  "welcomeConfigure": "Use my API key"
+});
 const COMPANY_LABELS = {
   "代码": "Symbol", "名称": "Name", "所属行业": "Industry", "上市市场": "Market", "上市日期": "Listed", "员工人数": "Employees", "官网": "Website",
   "历史财务": "Historical financials", "单位": "Unit", "报告期": "Period", "营业收入": "Revenue", "净利润": "Net income", "毛利率": "Gross margin", "经营现金流": "Operating cash flow",
@@ -2420,6 +2546,7 @@ function hostTheme() {
   if (/light/.test(appearance)) return "light";
   const colorScheme = globalThis.getComputedStyle?.(host || globalThis.document?.body)?.colorScheme || "";
   if (/dark/.test(colorScheme)) return "dark";
+  if (/light/.test(colorScheme)) return "light";
   return globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 function currentTheme() {
@@ -2432,6 +2559,8 @@ function applyTheme() {
   // In standalone preview the observed host is this same document element.
   // Rewriting an unchanged attribute retriggers its MutationObserver forever.
   if (document.documentElement.dataset.theme !== theme) document.documentElement.dataset.theme = theme;
+  const source = !hostThemeOverride && !userThemeOverride ? "host" : "explicit";
+  if (document.documentElement.dataset.themeSource !== source) document.documentElement.dataset.themeSource = source;
   refreshChartTheme();
   syncThemeToggle();
 }
@@ -2466,7 +2595,7 @@ function observeHostPreferences() {
   if (!host || !globalThis.MutationObserver) return;
   hostPreferenceObserver?.disconnect();
   hostPreferenceObserver = new globalThis.MutationObserver(syncHostPreferences);
-  hostPreferenceObserver.observe(host, { attributes: true, attributeFilter: ["class", "lang", "data-theme", "data-color-scheme", "data-locale", "data-language"] });
+  hostPreferenceObserver.observe(host, { attributes: true, attributeFilter: ["class", "style", "lang", "data-theme", "data-color-scheme", "data-locale", "data-language"] });
   hostThemeMediaQuery = globalThis.matchMedia?.("(prefers-color-scheme: dark)") || null;
   hostThemeMediaQuery?.addEventListener?.("change", syncHostPreferences);
 }
@@ -10787,10 +10916,10 @@ function closeWelcome() {
   acknowledgeInterface();
   document.getElementById("interfaceBtn")?.focus();
 }
-function showWelcomeIfFirstRun() {
+function showWelcomeIfFirstRun({ force = false } = {}) {
   if (!window.__FT_KLINE_APP__ && runtimeHealth?.ok !== true) return;
   const bridge = window.__DSH_KLINE_INTERFACE__;
-  if (bridge) {
+  if (bridge && !force) {
     const kind = bridge.onboardingKind();
     if (kind === "none") return;
     if (kind === "upgrade") {
@@ -10799,13 +10928,10 @@ function showWelcomeIfFirstRun() {
       document.getElementById("uiUpgradeKeep").focus();
       return;
     }
-    const hint = document.getElementById("interfaceWelcomeCurrent");
-    hint.hidden = false;
-    hint.textContent = interfaceCurrentText() + ". " + t("interfaceWelcomeHint");
   }
   let seen = false;
   try { seen = window.localStorage?.getItem(WELCOME_STORAGE_KEY) === "1"; } catch {}
-  if (seen) return;
+  if (seen && !force) return;
   const dialog = document.getElementById("welcomeDialog");
   if (!dialog) return;
   dialog.hidden = false;
@@ -12640,6 +12766,11 @@ document.getElementById("ftshareApiKeyInput").addEventListener("keydown", (event
 });
 document.getElementById("runtimeCheckBtn").addEventListener("click", monitorRuntimeEnvironment);
 document.getElementById("runtimeNoticeBtn").addEventListener("click", showRuntimeEnvironment);
+document.getElementById("welcomeTourBtn").addEventListener("click", () => {
+  setSettingsOpen(false);
+  if (!window.__FT_KLINE_APP__ && runtimeHealth?.ok !== true) showRuntimeEnvironment();
+  else showWelcomeIfFirstRun({ force: true });
+});
 document.getElementById("welcomeCloseBtn").addEventListener("click", closeWelcome);
 document.getElementById("welcomeLaterBtn").addEventListener("click", closeWelcome);
 document.getElementById("welcomeConfigureBtn").addEventListener("click", openSettingsFromWelcome);
