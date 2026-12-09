@@ -17,6 +17,33 @@ export interface ServiceLocator extends Record<string, unknown> {
   instance_id?: string
 }
 
+export interface RuntimeDiagnostic {
+  stage: string
+  python: { status: string; minimum: '3.11'; version?: string }
+  dependencies: string
+  failure_code?: string
+}
+
+const runtimeStages = new Set(['checking', 'environment', 'installing', 'verifying', 'starting', 'blocked', 'recovering', 'ready'])
+const pythonStates = new Set(['checking', 'available', 'missing', 'too_old', 'venv_unavailable', 'store_alias', 'unusable'])
+const failureCodes = new Set(['PYTHON_NOT_FOUND', 'PYTHON_VERSION_TOO_OLD', 'PYTHON_VENV_UNAVAILABLE',
+  'PYTHON_STORE_ALIAS', 'PYTHON_EXECUTION_FAILED', 'PYTHON_DEPENDENCY_INSTALL_FAILED', 'PYTHON_IMPORT_CHECK_FAILED', 'BOOTSTRAP_FAILED'])
+
+/** A diagnostic is advisory and only belongs to a live launcher of this host. */
+export async function readRuntimeDiagnostic(path: string, hostPid: number): Promise<RuntimeDiagnostic | undefined> {
+  try {
+    const saved = JSON.parse(await readFile(path, 'utf8'))
+    if (saved?.host_process_id !== hostPid || !Number.isSafeInteger(saved.launcher_process_id) || saved.launcher_process_id <= 0) return
+    process.kill(saved.launcher_process_id, 0)
+    const value = saved.runtime
+    if (!value || !runtimeStages.has(value.stage) || !pythonStates.has(value.python?.status)
+      || !['pending', 'installing', 'ready', 'failed'].includes(value.dependencies)) return
+    const version = typeof value.python.version === 'string' && /^\d{1,2}\.\d{1,2}(?:\.\d{1,3})?$/.test(value.python.version) ? value.python.version : undefined
+    return { stage: value.stage, python: { status: value.python.status, minimum: '3.11', ...(version ? { version } : {}) },
+      dependencies: value.dependencies, ...(failureCodes.has(value.failure_code) ? { failure_code: value.failure_code } : {}) }
+  } catch { /* Stale or unreadable diagnostics cannot prove a missing Python. */ }
+}
+
 export async function readServiceLocator(path: string, hostPid: number): Promise<ServiceLocator> {
   let saved: unknown
   try { saved = JSON.parse(await readFile(path, 'utf8')) }

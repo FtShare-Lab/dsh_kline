@@ -19,7 +19,7 @@ def test_early_node_resource_is_identical_to_python_resource(monkeypatch, tmp_pa
     from codex_runtime.mcp_app import mcp_app_html
     expected = hashlib.sha256(mcp_app_html().encode()).hexdigest()
     # Reproduce checkout line endings without changing the shared working tree.
-    for name in ('scripts/codex-bootstrap.mjs', 'codex_runtime/catalog-desktop.json',
+    for name in ('scripts/runtime-progress.mjs', 'scripts/codex-bootstrap.mjs', 'codex_runtime/catalog-desktop.json',
                  'codex_runtime/catalog-cli.json', 'package.json', 'view/ft-logo.jpg'):
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)

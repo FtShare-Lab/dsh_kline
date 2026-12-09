@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { readFileSync, mkdirSync, writeFileSync, renameSync, appendFileSync, statSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { runtimeProgress, runtimeGuidance } from './runtime-progress.mjs'
 import { defaultStateDirectory } from './run-dsh-kline.mjs'
 
 const catalog = JSON.parse(readFileSync(new URL('../config/dsh-tool-catalog.json', import.meta.url), 'utf8'))
@@ -18,13 +19,14 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
   const logPath = join(directory, `backend-${hostPid}.log`)
   const statusPath = join(directory, `backend-${hostPid}.json`)
   let child, lines, init, retryTimer, handshakeTimer, closed = false, ready = false, failures = 0, lastError
+  const progress = runtimeProgress()
   const queued = new Map(), inFlight = new Map()
   const send = value => { if (!closed) output.write(`${JSON.stringify(value)}\n`) }
   const reply = (id, result) => send({ jsonrpc: '2.0', id, result })
   const protocolError = (id, code, message) => send({ jsonrpc: '2.0', id, error: { code, message } })
   const status = () => ({ ok: ready, phase: ready ? 'ready' : lastError ? 'recovering' : 'preparing',
     error: ready ? undefined : lastError || 'runtime_preparing', retryable: !closed,
-    host_process_id: Number(hostPid), launcher_process_id: process.pid, log_path: logPath })
+    runtime: progress.snapshot(), message: ready ? '运行环境已就绪。' : runtimeGuidance(progress.snapshot(), 'zh'), host_process_id: Number(hostPid), launcher_process_id: process.pid, log_path: logPath })
   const persist = () => {
     try {
       mkdirSync(directory, { recursive: true, mode: 0o700 })
@@ -44,7 +46,7 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
   const unavailable = (id, dispatched = false) => reply(id, {
     content: [{ type: 'text', text: dispatched
       ? '后端连接中断，操作结果未知。请先核对当前状态，不要自动重放操作。'
-      : ready ? '后端已恢复，请重新发起操作。' : 'Python 正在准备或恢复。此操作尚未执行，请就绪后重试。' }],
+      : ready ? '后端已恢复，请重新发起操作。' : runtimeGuidance(progress.snapshot(), 'zh') }],
     structuredContent: { ...status(), ok: false, error: dispatched ? 'runtime_connection_lost' : lastError || 'runtime_preparing',
       operation_dispatched: dispatched, outcome_unknown: dispatched }, isError: true,
   })
@@ -71,7 +73,7 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
   }
   const down = (generation, reason) => {
     if (closed || child !== generation) return
-    ready = false; child = undefined; lastError = reason
+    ready = false; child = undefined; lastError = reason; progress.recovering()
     clearTimeout(handshakeTimer)
     lines?.close()
     terminate(generation)
@@ -101,8 +103,11 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
       retryTimer = setTimeout(() => { retryTimer = undefined; start() }, Math.min(maxRetryDelayMs, retryDelayMs * 2 ** Math.min(failures - 1, 10)))
       return
     }
-    child = generation; persist()
-    generation.stderr.on('data', log)
+    child = generation; progress.restart(); persist()
+    generation.stderr.on('data', chunk => {
+      log(chunk)
+      if (child === generation && progress.consume(chunk)) persist()
+    })
     generation.stdin.on('error', () => down(generation, 'backend_pipe_failed'))
     generation.on('error', () => down(generation, 'backend_spawn_failed'))
     generation.on('exit', (code, signal) => {
@@ -121,7 +126,7 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
         if (value.error || !value.result) { down(generation, 'backend_initialize_failed'); return }
         clearTimeout(handshakeTimer)
         forward({ jsonrpc: '2.0', method: 'notifications/initialized' })
-        ready = true; lastError = undefined; failures = 0; persist()
+        ready = true; lastError = undefined; failures = 0; progress.ready(); persist()
         for (const [id, request] of queued) { cancelQueued(id); forward(request.message) }
       } else if (!['notifications/tools/list_changed', 'notifications/resources/list_changed'].includes(value.method)) {
         if (!value.method) inFlight.delete(value.id)

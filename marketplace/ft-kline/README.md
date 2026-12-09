@@ -129,6 +129,8 @@ DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插�
 
 支持 macOS、Linux 和原生 Windows。首次启动需要联网准备依赖，可能耗时数分钟。
 
+**Python 不是随插件自动安装的。** 已有可用的 Python 3.11+（如 3.12、3.13）即可，无需再装一个 3.11。插件会创建独立虚拟环境并安装依赖；Windows 也会尝试宿主自带、支持 `venv/ensurepip` 的标准 Python。若完全找不到可用环境，插件包可能安装成功，但行情、指标和绘图后端无法启动，注册 FTShare 或填写 Key 不能解决此问题。请先安装 [Python 3.11+](https://www.python.org/downloads/)，再重启 Desktop；详见[启动排障](docs/installation-troubleshooting.md#python-运行环境)。
+
 ### DeepSeek Harness
 
 支持 DSH `>=0.1.5-rc.2 <0.3.0-0`，需要 **Node.js 22.19+** 和 **Python 3.11+**。持续安装验收覆盖 `0.1.5-rc.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.3`；范围内其他版本不代表逐一实测。

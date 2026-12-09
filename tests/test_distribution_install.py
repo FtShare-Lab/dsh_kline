@@ -263,6 +263,7 @@ def test_incomplete_install_is_repaired_on_next_launch(tmp_path):
 def test_dsh_host_preparation_retains_mcp_connection(tmp_path):
     project, venv, env = _prepare_launcher_fixture(tmp_path)
     shutil.copyfile(ROOT / "scripts/dsh-bootstrap.mjs", project / "scripts/dsh-bootstrap.mjs")
+    shutil.copyfile(ROOT / "scripts/runtime-progress.mjs", project / "scripts/runtime-progress.mjs")
     (project / 'config').mkdir()
     shutil.copyfile(ROOT / 'config/dsh-tool-catalog.json', project / 'config/dsh-tool-catalog.json')
     env["DSH_KLINE_DEFER_BOOTSTRAP"] = "1"

@@ -96,7 +96,8 @@
     "docs/release-acceptance-v0.6.18.md",
     "docs/release-notes-v0.6.19.md",
     "docs/release-acceptance-v0.6.19.md",
-    "docs/ftshare-url-migration.md"
+    "docs/ftshare-url-migration.md",
+    "scripts/runtime-progress.mjs"
   ],
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
