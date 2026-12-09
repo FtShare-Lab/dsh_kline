@@ -2,6 +2,16 @@
 
 [中文](installation-troubleshooting.md)
 
+## Read runtime status in the interface
+
+In DSH charts, Settings → Runtime shows Python (including the detected version), dependencies and chart-service status. A status entry appears below the header when unavailable; resolve runtime issues before configuring an FTShare key. Dependency installation, verification and service startup are distinct, and completed installation does not prove the chart service is ready.
+
+Missing or old Python and missing environment components link to the official installer. For dependency failures, check network access and the installation log. Check again only reads status: it does not install Python, modify configuration, save keys or replay drawings. Follow the restart/reload guidance after changing the environment; this button does not force reinstall anything.
+
+Only the current host's live launcher can supply diagnostics. Missing, foreign or unreadable records stay unconfirmed rather than proving Python is absent. The interface shows safe versions, stages and fixed error codes, not environment variables, keys, interpreter paths or installer output. The Codex startup-status tool also returns these stages; the chart Runtime panel currently targets DSH.
+
+FTShare errors provide separate actions: edit and test invalid keys, inspect endpoint access for permission failures, wait before checking rate limits, or test again after network recovery. Read-only tests never re-save credentials. Host-managed keys must be changed in host settings.
+
 ## Python runtime
 
 Installing the package does not prove that its Python backend is ready. The plugin does not download or install the interpreter. It creates a virtual environment and installs dependencies after finding a working Python 3.11+. Python 3.12 or 3.13 does not require a separate 3.11 installation. On Windows, the launcher also tries Desktop's standard Python; trimmed distributions without `venv/ensurepip` cannot be used. macOS does not automatically select the app's private signed Python runtime.

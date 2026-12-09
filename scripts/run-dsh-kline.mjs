@@ -25,6 +25,10 @@ const BACKGROUND_BOOTSTRAP_STALE_MS = 10 * 60 * 1000
 // pip, but let a later launch repair the environment by itself.
 const BOOTSTRAP_FAILURE_RETRY_MS = 5 * 60 * 1000
 
+function reportRuntime(event, details = {}) {
+  process.stderr.write(`[dsh_kline:runtime] ${JSON.stringify({ event, ...details })}\n`)
+}
+
 function runtimeError(code, message) {
   return Object.assign(new Error(message), { code })
 }
@@ -313,6 +317,7 @@ async function findBootstrapPython(venvDirectory, logPath, preferred = '') {
   const candidates = await bootstrapCandidates(venvDirectory, preferred)
   const seen = new Set()
   const outcomes = new Set()
+  let oldVersion
   for (const candidate of candidates) {
     const key = `${candidate.command}\u0000${candidate.args.join('\u0000')}`
     if (seen.has(key)) continue
@@ -329,7 +334,8 @@ async function findBootstrapPython(venvDirectory, logPath, preferred = '') {
     const diagnostic = `[dsh_kline] Python candidate: ${JSON.stringify({ command: candidate.command, args: candidate.args, ...outcome })}\n`
     await appendFile(logPath, diagnostic, 'utf8')
     process.stderr.write(diagnostic)
-    if (outcome.code === 'PYTHON_READY') return candidate
+    if (outcome.code === 'PYTHON_VERSION_TOO_OLD') oldVersion ||= outcome.version
+    if (outcome.code === 'PYTHON_READY') { reportRuntime('python_available', { version: outcome.version }); return candidate }
     outcomes.add(outcome.code)
   }
   const hint = process.platform === 'win32'
@@ -344,7 +350,7 @@ async function findBootstrapPython(venvDirectory, logPath, preferred = '') {
     PYTHON_EXECUTION_FAILED: 'A Python candidate could not execute or report its version.',
     PYTHON_NOT_FOUND: 'No usable Python interpreter was found; dsh_kline requires Python 3.11 or newer.',
   }[code]
-  throw runtimeError(code, `${message} ${hint}`)
+  throw Object.assign(runtimeError(code, `${message} ${hint}`), { pythonVersion: oldVersion })
 }
 
 async function runLogged(command, args, logPath) {
@@ -390,11 +396,13 @@ async function prepareRuntime(venvDirectory, fingerprint, logPath, preferredPyth
     && commandPasses(runtimePython, [], VERSION_CHECK) && await venvInterpreterMatches(venvDirectory, runtimePython)
     && (commandPasses(runtimePython, [], 'import pip') || commandPasses(runtimePython, [], 'import ensurepip'))
   if (reusable) {
+    reportRuntime('python_available', { version: commandOutput(runtimePython, [], RUNTIME_VERSION_CHECK) })
     process.stderr.write('[dsh_kline] Reusing the existing Python environment.\n')
     if (!commandPasses(runtimePython, [], 'import pip')) await bootstrapStep('PYTHON_VENV_UNAVAILABLE',
       'Cannot prepare pip in the existing environment', runtimePython, ['-m', 'ensurepip', '--upgrade'], logPath)
   } else {
     const base = await findBootstrapPython(venvDirectory, logPath, preferredPython)
+    reportRuntime('environment')
     process.stderr.write('[dsh_kline] Creating or repairing the Python environment…\n')
     // Python -m venv does not replace an existing interpreter when upgrading
     // across Python versions. Clear any unusable venv before creating it again.
@@ -403,12 +411,14 @@ async function prepareRuntime(venvDirectory, fingerprint, logPath, preferredPyth
     const venvMs = await bootstrapStep('PYTHON_VENV_UNAVAILABLE', 'Cannot create or repair the virtual environment', base.command, venvArgs, logPath)
     process.stderr.write(`[dsh_kline] Python environment ready in ${Math.ceil(venvMs / 1000)}s.\n`)
   }
+  reportRuntime('installing')
   process.stderr.write('[dsh_kline] Installing dependencies…\n')
   // Isolate pip from a user's config (notably `user = true`, which makes a
   // venv install fail before it can write the ready stamp).
   const dependenciesMs = await bootstrapStep('PYTHON_DEPENDENCY_INSTALL_FAILED', 'Dependency installation failed',
     runtimePython, ['-m', 'pip', '--isolated', 'install', '-r', REQUIREMENTS_FILE], logPath)
   process.stderr.write(`[dsh_kline] Dependencies ready in ${Math.ceil(dependenciesMs / 1000)}s.\n`)
+  reportRuntime('verifying')
   process.stderr.write('[dsh_kline] Verifying the runtime…\n')
   await bootstrapStep('PYTHON_IMPORT_CHECK_FAILED', 'Installed dependency verification failed',
     runtimePython, ['-c', await dependencyImportCheck()], logPath)
@@ -434,7 +444,7 @@ async function writeBootstrapFailure(venvDirectory, fingerprint, error) {
   await mkdir(venvDirectory, { recursive: true })
   const environment = await bootstrapEnvironmentFingerprint(venvDirectory)
   await writeFile(join(venvDirectory, BOOTSTRAP_FAILURE), JSON.stringify({ fingerprint, environment,
-    failureCode: error?.code || 'BOOTSTRAP_FAILED', at: new Date().toISOString(), error: String(error) }), { encoding: 'utf8', mode: 0o600 })
+    failureCode: error?.code || 'BOOTSTRAP_FAILED', pythonVersion: error?.pythonVersion, at: new Date().toISOString(), error: String(error) }), { encoding: 'utf8', mode: 0o600 })
 }
 
 function bootstrapFailureRetryAt(failure) {
@@ -552,6 +562,7 @@ async function launchServer(runtimePython, runtimeDirectory) {
 }
 
 export async function main(argv = process.argv.slice(2)) {
+  reportRuntime('checking')
   const prepareProject = argv.includes('--prepare-project')
   const bootstrapRuntime = argv.includes('--bootstrap-runtime')
   // The host must never spend its reconnect budget waiting for pip. A stable
@@ -575,14 +586,20 @@ export async function main(argv = process.argv.slice(2)) {
       throw new Error('External runtime cannot be combined with DSH_KLINE_VENV, --prepare-project or --bootstrap-runtime')
     }
     if (!configuredPython) {
+      reportRuntime('failed', { code: 'PYTHON_NOT_FOUND' })
       throw new Error('External runtime requires DSH_KLINE_PYTHON')
     }
+    const externalVersion = commandOutput(configuredPython, [], RUNTIME_VERSION_CHECK)
     if (!commandPasses(configuredPython, [], VERSION_CHECK)) {
+      reportRuntime('failed', { code: externalVersion ? 'PYTHON_VERSION_TOO_OLD' : 'PYTHON_EXECUTION_FAILED', version: externalVersion })
       throw new Error('External DSH_KLINE_PYTHON must be a working Python 3.11 or newer; automatic installation is disabled')
     }
+    reportRuntime('python_available', { version: externalVersion })
     if (!commandPasses(configuredPython, [], IMPORT_CHECK, IMPORT_PROBE_TIMEOUT_MS)) {
+      reportRuntime('failed', { code: 'PYTHON_IMPORT_CHECK_FAILED' })
       throw new Error('External DSH_KLINE_PYTHON is missing required dependencies; the host must provision them, automatic installation is disabled')
     }
+    reportRuntime('dependencies_ready')
     return await launchServer(configuredPython, runtimeDirectory)
   }
   const importCheck = await dependencyImportCheck()
@@ -605,6 +622,7 @@ export async function main(argv = process.argv.slice(2)) {
   const runtimeWorks = runtimeImportsWork && runtimeVenvMatches
   const previousFailure = managedRuntime ? await readBootstrapFailure(venvDirectory, fingerprint,
     await bootstrapEnvironmentFingerprint(venvDirectory)) : null
+  if (runtimeWorks) reportRuntime('python_available', { version: commandOutput(runtimePython, [], RUNTIME_VERSION_CHECK) })
   let requirementsMatch = !managedRuntime || await stampMatches(venvDirectory, fingerprint)
   let reason = ''
   if (!runtimeWorks) reason = runtimeImportsWork
@@ -614,12 +632,14 @@ export async function main(argv = process.argv.slice(2)) {
 
   if (reason) {
     if (!managedRuntime) {
+      reportRuntime('failed', { code: 'PYTHON_IMPORT_CHECK_FAILED' })
       throw new Error('The project .venv is incomplete. Run: pnpm bootstrap')
     }
     if (previousFailure && !prepareProject) {
       const logPath = join(stateDirectory, 'bootstrap.log')
       const retryAt = bootstrapFailureRetryAt(previousFailure)
       if (retryAt > Date.now()) {
+        reportRuntime('failed', { code: previousFailure.failureCode, version: previousFailure.pythonVersion })
         throw new Error(`Python runtime preparation recently failed [${previousFailure.failureCode || 'BOOTSTRAP_FAILED'}]; automatic retry will resume after ${new Date(retryAt).toISOString()}. Run: pnpm bootstrap to retry now. See ${logPath}.`)
       }
       await rm(join(venvDirectory, BOOTSTRAP_FAILURE), { force: true }).catch(() => {})
@@ -636,6 +656,7 @@ export async function main(argv = process.argv.slice(2)) {
         runtimeImportsWork && !runtimeVenvMatches,
       )
     } catch (error) {
+      reportRuntime('failed', { code: error?.code, version: error?.pythonVersion })
       await writeBootstrapFailure(venvDirectory, fingerprint, error).catch(() => {})
       throw runtimeError(error?.code || 'BOOTSTRAP_FAILED', `Runtime preparation failed [${error?.code || 'BOOTSTRAP_FAILED'}]. See ${logPath}. ${error instanceof Error ? error.message : String(error)}`)
     } finally {
@@ -643,6 +664,7 @@ export async function main(argv = process.argv.slice(2)) {
     }
   }
 
+  reportRuntime('dependencies_ready')
   if (prepareProject || bootstrapRuntime) {
     process.stderr.write(`[dsh_kline] Python runtime ready: ${venvDirectory}\n`)
     return 0

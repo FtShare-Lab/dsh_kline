@@ -203,3 +203,27 @@ test('sidebar resolves a custom cache directory exactly like the Python launcher
   const runtime=join(testRuntime,'explicit-runtime')
   assert.equal(runtimeDirectory({DSH_KLINE_CACHE_DIR:cache,DSH_KLINE_RUNTIME_DIR:runtime}),runtime)
 })
+
+test('runtime health exposes only owned, sanitized diagnostics and never confuses MCP with HTTP readiness', async()=>{
+  let handler:any
+  apply({effect:callback=>{callback()},webServer:{register:route=>{handler=route.handler;return()=>{}}}})
+  const server=createServer((request,response)=>{void handler(request,response)})
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve))
+  const url=`http://127.0.0.1:${(server.address() as any).port}/dsh-kline/healthz`
+  const directory=join(process.env.DSH_KLINE_CACHE_DIR!,'logs');await mkdir(directory,{recursive:true})
+  const path=join(directory,`backend-${process.pid}.json`)
+  const status={host_process_id:process.pid,launcher_process_id:process.pid,phase:'recovering',
+    runtime:{stage:'blocked',python:{status:'too_old',minimum:'3.11',version:'3.9'},dependencies:'pending',failure_code:'PYTHON_VERSION_TOO_OLD',api_key:'private-value',path:'/private/path'}}
+  try{
+    await writeFile(path,JSON.stringify(status))
+    let response=await fetch(url);assert.equal(response.status,503)
+    let data=await response.json();assert.equal(data.runtime.python.version,'3.9');assert.equal(data.runtime.failure_code,'PYTHON_VERSION_TOO_OLD')
+    assert.equal(JSON.stringify(data).includes('private-value'),false);assert.equal(data.runtime.path,undefined)
+    await writeFile(path,JSON.stringify({...status,host_process_id:process.pid+1}))
+    assert.equal((await(await fetch(url)).json()).runtime,undefined)
+    await writeFile(path,JSON.stringify({...status,launcher_process_id:-1}))
+    assert.equal((await(await fetch(url)).json()).runtime,undefined)
+    await writeFile(path,JSON.stringify({...status,runtime:{stage:'ready',python:{status:'available',version:'3.12'},dependencies:'ready'}}))
+    data=await(await fetch(url)).json();assert.equal(data.ok,false);assert.equal(data.runtime.stage,'recovering')
+  }finally{await unlink(path).catch(()=>{});server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()))}
+})

@@ -144,3 +144,26 @@ test('string request IDs cannot collide with the completed backend handshake', (
     assert.deepEqual(f.replies.at(-1),{jsonrpc:'2.0',id,result})
   } finally {f.close()}
 })
+
+test('blocked setup retains a safe, precise failure across reconnect attempts', async () => {
+  const f=fixture({retryDelayMs:50,maxRetryDelayMs:50})
+  try{
+    f.initialize()
+    const frame='[dsh_kline:runtime] '+JSON.stringify({event:'failed',code:'PYTHON_VERSION_TOO_OLD',version:'3.9',key:'must-not-be-public'})+'\n'
+    f.children[0].stderr.write(frame.slice(0,20));f.children[0].stderr.write(frame.slice(20));f.children[0].kill()
+    f.send({id:2,method:'tools/call',params:{name:'dsh_kline_runtime_status'}})
+    let result=f.replies.at(-1).result.structuredContent
+    assert.equal(result.runtime.stage,'blocked');assert.equal(result.runtime.python.version,'3.9')
+    assert.equal(JSON.stringify(result).includes('must-not-be-public'),false)
+    const saved=JSON.parse(readFileSync(join(f.directory,'logs',`backend-${process.pid}.json`),'utf8'))
+    assert.equal(saved.runtime.failure_code,'PYTHON_VERSION_TOO_OLD')
+    await delay(70)
+    f.children.at(-1).stderr.write('[dsh_kline:runtime] {"event":"checking"}\n')
+    f.send({id:3,method:'tools/call',params:{name:'dsh_kline_runtime_status'}})
+    assert.equal(f.replies.at(-1).result.structuredContent.runtime.stage,'blocked')
+    f.children.at(-1).stderr.write('[dsh_kline:runtime] {"event":"python_available","version":"3.12"}\n')
+    f.ready();f.send({id:4,method:'tools/call',params:{name:'dsh_kline_runtime_status'}})
+    result=f.replies.at(-1).result.structuredContent
+    assert.equal(result.runtime.stage,'ready');assert.equal(result.runtime.failure_code,undefined)
+  }finally{f.close()}
+})

@@ -1,3 +1,4 @@
+import { runtimeProgress, runtimeGuidance } from './runtime-progress.mjs'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { readFileSync, existsSync } from 'node:fs'
@@ -43,11 +44,10 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
   const send = value => output.write(`${JSON.stringify(value)}\n`)
   const reply = (id, result) => send({ jsonrpc: '2.0', id, result })
   let child, initialized = false, ready = false, failed = false, closed = false, mode = 'cli'
+  const progress = runtimeProgress()
   const pending = new Map()
   const status = () => ({ ok: !failed, phase: failed ? 'failed' : ready ? 'ready' : 'preparing', client: mode,
-    retryable: !failed, message: failed ? 'Runtime preparation failed. Check ft-kline/bootstrap.log. A working Python 3.11+ is required; if missing or only 3.9/3.10 is installed, install it from https://www.python.org/downloads/ alongside the existing Python, then restart the host and reconnect. Do not replace system Python.'
-      : ready ? 'Runtime ready. Call analyze_kline directly; no tool-list refresh is needed.'
-        : 'Preparing Python dependencies. The tool catalog is complete. Retry the requested tool after preparation; no chart operation has been dispatched.' })
+    runtime: progress.snapshot(), retryable: !failed, message: ready ? 'Runtime ready.' : runtimeGuidance(progress.snapshot()) })
   const unavailable = id => reply(id, { content: [{ type: 'text', text: status().message }],
     structuredContent: { ...status(), ok: false, error: failed ? 'runtime_unavailable' : 'runtime_preparing', operation_dispatched: false }, isError: true })
   const cancelPending = id => {
@@ -55,7 +55,7 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
     if (request) { clearTimeout(request.timer); pending.delete(id) }
   }
   const fail = () => {
-    failed = true; ready = false
+    failed = true; ready = false; progress.recovering()
     for (const id of pending.keys()) { cancelPending(id); unavailable(id) }
   }
   const forward = message => child.stdin.write(`${JSON.stringify(message)}\n`)
@@ -85,7 +85,7 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
         instructions: `The complete FT K-Line tool catalog is available from startup. If a call reports runtime_preparing, retry that tool once ready; never report chart success or replay an unknown edit. No tools/list refresh is needed. ${catalogs[mode].instructions}` })
       try { child = spawnServer(command, args, { env: { ...env, FT_KLINE_CLIENT: mode }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }) }
       catch { fail(); return }
-      child.stderr.on('data', chunk => error.write(chunk))
+      child.stderr.on('data', chunk => { error.write(chunk); progress.consume(chunk) })
       child.stdin.on('error', fail)
       child.on('error', fail)
       child.on('exit', fail)
@@ -95,7 +95,7 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
         if (value.id === 'ft-kline-bootstrap-initialize') {
           if (value.error) { fail(); return }
           forward({ jsonrpc: '2.0', method: 'notifications/initialized' })
-          ready = true
+          ready = true; progress.ready()
           for (const [id, request] of pending) { cancelPending(id); forward(request.message) }
         } else if (!['notifications/tools/list_changed', 'notifications/resources/list_changed'].includes(value.method)) send(value)
       })

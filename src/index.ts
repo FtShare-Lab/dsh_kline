@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { ChartHttpError, requestChartHttp } from './chart-http.ts'
-import { ChartServiceUnavailable, readServiceLocator, probeChartService, unavailableService, type ServiceLocator } from './chart-service-status.ts'
+import { ChartServiceUnavailable, readServiceLocator, probeChartService, unavailableService, readRuntimeDiagnostic, type ServiceLocator } from './chart-service-status.ts'
 import { ChartContextBroker } from './chart-context.ts'
 import { ChartApplications } from './chart-applications.ts'
 import { startFtshareSettingsBridge, type FtshareSettingsService } from './ftshare-settings-bridge.ts'
@@ -145,8 +145,10 @@ async function serveRuntimeSession(request: IncomingMessage, response: ServerRes
       try {
         const locator = await readServiceLocator(RUNTIME_FILE, process.pid)
         await probeChartService(locator)
+        const reported = await readRuntimeDiagnostic(join(STATE_DIR, 'logs', `backend-${process.pid}.json`), process.pid)
+        const python = reported?.python.status === 'available' ? reported.python : {status:'available', minimum:'3.11'}
         sendJson(response, 200, {ok:true, ...diagnostics, process_id:locator.process_id,
-          service_url:locator.service_url}, request.method === 'HEAD')
+          runtime: {stage:'ready', python, dependencies:'ready'}, service_url:locator.service_url}, request.method === 'HEAD')
       } catch (error) {
         let reason = error instanceof ChartServiceUnavailable ? error.reason : 'service_locator_invalid'
         if (reason === 'service_locator_missing') {
@@ -159,7 +161,10 @@ async function serveRuntimeSession(request: IncomingMessage, response: ServerRes
             }
           } catch { /* A missing or stale diagnostic cannot prove readiness. */ }
         }
-        sendJson(response, 503, {...unavailableService(reason), ...diagnostics}, request.method === 'HEAD')
+        const reported = await readRuntimeDiagnostic(join(STATE_DIR, 'logs', `backend-${process.pid}.json`), process.pid)
+        // MCP readiness cannot substitute for an HTTP service health check.
+        const runtime = reported?.stage === 'ready' ? {...reported, stage:'recovering'} : reported
+        sendJson(response, 503, {...unavailableService(reason), ...diagnostics, ...(runtime ? {runtime} : {})}, request.method === 'HEAD')
       }
       return
     }
