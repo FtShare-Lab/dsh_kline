@@ -232,7 +232,7 @@ test('classic cleanup contains optional service failures, including teardown', a
 })
 test('interface save validates preference, persists separate auto-open and reloads only on success', () => {
   const start = html.indexOf('function initInterfaceControls()')
-  const end = html.indexOf('\nfunction renderHelpPopover', start)
+  const end = html.indexOf('\nfunction settingsText', start)
   const handlers = new Map<string, Function>()
   const s = storage()
   let selection = 'better-sidebar', reloads = 0, acknowledged = 0

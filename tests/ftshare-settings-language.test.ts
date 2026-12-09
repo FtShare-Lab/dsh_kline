@@ -9,7 +9,7 @@ const source = html.slice(html.indexOf('function ftshareResultMessage('), html.i
 function message(data: unknown, language: 'zh' | 'en') {
   const copy: Record<string, Record<string, string>> = {
     zh: { ftshareProbeBoth: '日 K 和分钟 K 均可用。', ftshareProbeDailyPlan: '日 K 可用；当前套餐未开通分钟 K。', ftshareNoKeyConnection: 'FTShare 未配置 Key；沪深 A 股历史日 K 可尝试 BaoStock。' },
-    en: { ftshareProbeBoth: 'Daily and minute bars are available.', ftshareProbeDailyPlan: 'Daily bars are available; minute bars are not included in the current plan.', ftshareProbeInvalidKey: 'API key validation failed. Check the key and try again.', ftshareProbeAuthRequired: 'Configure a valid API key and try again.', ftshareConfiguredSaved: 'Configured and saved; it will be reused after restart', ftshareNoKeyConnection: 'No FTShare key is configured; historical daily A-share bars can use BaoStock.' },
+    en: { ftshareConfigInvalid: 'Enter an API key to continue.', ftshareProbeBoth: 'Daily and minute bars are available.', ftshareProbeDailyPlan: 'Daily bars are available; minute bars are not included in the current plan.', ftshareProbeInvalidKey: 'API key validation failed. Check the key and try again.', ftshareProbeAuthRequired: 'Configure a valid API key and try again.', ftshareConfiguredSaved: 'Configured and saved; it will be reused after restart', ftshareNoKeyConnection: 'No FTShare key is configured; historical daily A-share bars can use BaoStock.' },
   }
   const context: any = { viewLanguage: language, t: (key: string) => copy[language][key] || key }
   const render: any = runInNewContext(source + '; ftshareResultMessage', context)
@@ -29,6 +29,7 @@ test('English FTShare errors use error codes instead of exposing backend Chinese
   assert.equal(message(result, 'en'), 'API key validation failed. Check the key and try again.')
   assert.equal(message(result, 'zh'), result.message)
   assert.equal(message({ ok: false, error: 'auth_required', message: '未携带 API Key' }, 'en'), 'Configure a valid API key and try again.')
+  assert.equal(message({ ok: false, error: 'key_required' }, 'en'), 'Enter an API key to continue.')
   assert.match(html, /if \(ftshareTestResultForLocale\) setFtshareTestStatus\(ftshareResultMessage\(ftshareTestResultForLocale\)/)
 })
 

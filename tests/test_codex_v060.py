@@ -197,6 +197,7 @@ def test_codex_desktop_mcp_resource_app_visibility_and_cli_degradation():
                 assert "context_ref" in tools["analyze_kline"].inputSchema["properties"]
                 assert APP_RESOURCE_URI in {str(item.uri) for item in (await session.list_resources()).resources}
                 resource = await session.read_resource(APP_RESOURCE_URI)
+                assert "__DSH_KLINE_VERSION__" not in resource.contents[0].text
                 assert "ui/initialize" in resource.contents[0].text and "tools/call" in resource.contents[0].text
                 assert "await consumeDelivery(result);" in resource.contents[0].text
                 assert "configure_session_key" in resource.contents[0].text and "sessionOnlyPresentation" in resource.contents[0].text
