@@ -62,8 +62,12 @@ test('dependency errors, permission errors and transport failures give different
     assert.match(f.doc.getElementById('runtimeEnvironmentHint').textContent,/检查网络/)
     await f.api.checkRuntimeEnvironment()
     assert.match(f.doc.getElementById('runtimeEnvironmentTitle').textContent,/无法确认/)
-    for(const [error,action] of [['invalid_key','key'],['capability_limited','docs'],['rate_limited','test'],['upstream_error','test']])
+    for(const [error,action] of [['key_required','key'],['invalid_key','key'],['capability_limited','docs'],['rate_limited','test'],['upstream_error','test']])
       assert.equal(f.api.ftshareRecoveryPlan({error}).action,action)
+    f.api.renderFtshareRecovery('ftshareConfig','error',{error:'key_required'})
+    assert.match(f.doc.getElementById('ftshareConfigNextStep').textContent,/免费注册.*获取 Key/)
+    assert.doesNotMatch(f.doc.getElementById('ftshareConfigNextStep').textContent,/排障/)
+    assert.match(html,/setFtshareConfigStatus\(t\("ftshareConfigInvalid"\), "error", \{ok:false,error:"key_required"\}\)/)
     const input=f.doc.getElementById('ftshareApiKeyInput');input.value='test-only-key'
     f.api.renderFtshareRecovery('ftshareConfig','error',{error:'invalid_key'})
     f.doc.getElementById('ftshareConfigRecoveryActions').querySelector('button').click()
