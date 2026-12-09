@@ -2,6 +2,14 @@
 
 [English](installation-troubleshooting.en.md)
 
+## Python 运行环境
+
+插件包能安装，不代表 Python 后端已就绪。插件不会下载或安装 Python 解释器，只会在找到可用的 Python 3.11+ 后创建虚拟环境并安装依赖。已有 3.12、3.13 无需另装 3.11；Windows 还会尝试 Desktop 自带的标准 Python，但缺少 `venv/ensurepip` 的精简环境仍不能使用。macOS 不会自动选择应用私有的签名 Python 运行时。
+
+找不到解释器时，启动日志记录 `PYTHON_NOT_FOUND`；版本低于 3.11 为 `PYTHON_VERSION_TOO_OLD`，缺少虚拟环境模块为 `PYTHON_VENV_UNAVAILABLE`。此时行情、指标与绘图服务无法启动，界面可能仍提示正在准备或恢复。FTShare Key 与这个启动条件无关，不需要因此更换 Key 或反复卸载插件。
+
+macOS 上若 `python3 --version` 仍是 3.9，可以从 [Python 官网](https://www.python.org/downloads/)并行安装标准 Python 3.11+，保留原来的 Python，不覆盖或删除系统文件；无需为了安装 Python 先安装 Homebrew。插件会优先检测 `python3.13`、`python3.12`、`python3.11` 及常见安装路径。安装后重启 Desktop 再试。Windows 建议启用 Python Launcher；Linux 还需确认该 Python 提供 `venv`／`ensurepip`。高级用户可在启动宿主前通过 `DSH_KLINE_PYTHON` 指定解释器完整路径。现有可用虚拟环境可能被直接复用，不能只凭系统 `python` 命令缺失就判断插件不能启动。
+
 ## 先确认发生在哪一层
 
 插件市场负责调用宿主安装器。安装器在同一 profile 中处理多个插件的依赖；更新 K-Line 时，也可能因另一个插件的锁文件记录损坏而失败。`ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY` 或 `Broken lockfile: no entry for ...` 表示依赖记录缺失。后面出现 `ERR_PNPM_RESOLUTION_POLICY_VIOLATIONS_UNHANDLED`，不应覆盖前面的锁文件错误，也不能仅凭这个策略错误断定等待 24 小时就会恢复。
@@ -38,6 +46,20 @@ pnpm install --frozen-lockfile --ignore-scripts
 ```
 
 若上述方法在实际宿主版本仍失败，可在备份上验证针对性重建：只移除锁文件 `importers` 中已确认损坏的依赖记录，保留 `package.json` 中该插件的版本声明，再重新生成锁文件并复核差异。这是人工恢复步骤，诊断工具不会代做。不要将其理解为删除该插件或任意三行文本。
+
+## 为什么目前要求 Python 3.11+
+
+不能只放宽启动器的版本检查来声明兼容。2026-12-09 核对固定依赖并在隔离环境验证：
+
+| Python | 当前结论 |
+| --- | --- |
+| 3.9 | 固定的 MCP 1.30.0 和 pydantic-settings 2.14.2 均要求 Python 3.10+，不能直接安装当前依赖栈。 |
+| 3.10 | 依赖版本声明允许，但 TA-Lib 0.8.2 没有 cp310 wheel；在本机 macOS 全新 3.10 环境安装会转为源码编译，并因缺少 `ta-lib/ta_defs.h` 失败。不能视为普通用户可直接安装。 |
+| 3.11、3.12、3.13 | 已有跨平台安装及行为验收。其他环境仍受系统、网络和账号权限限制。 |
+
+依据：[MCP 1.30.0](https://pypi.org/project/mcp/1.30.0/)、[pydantic-settings 2.14.2](https://pypi.org/project/pydantic-settings/2.14.2/)、[TA-Lib 0.8.2 发行文件](https://pypi.org/project/TA-Lib/0.8.2/#files)。TA-Lib 的 Python 版本声明不代表每个版本都有预编译安装包。3.10 的这次失败不证明它无法经人工配置运行，但尚不满足插件现行的免原生编译安装要求。
+
+系统保留 3.9，同时给插件使用独立 3.11+，与“插件直接运行在 3.9 上”是两件事。插件自动下载独立解释器尚未实现，当前不能把它当成已支持的安装路径。
 
 ## 已验证范围与限制
 

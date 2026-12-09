@@ -61,7 +61,7 @@ Chart edits follow `get_chart_context → prepare_chart_edit → apply_chart_edi
 
 ### Reuse an FTShare key
 
-Use “FtShare” in the chart header to open the website. The welcome screen and Settings → FTShare configuration also provide sign-in/registration and website links. Get an API key from the account center, paste it, and test the connection. Signing in to the website does not automatically authenticate the plugin.
+Use “FtShare” in the chart header to open the website. On first launch, choose “Register for free / Sign in”, then get a key from API Key management. Existing users can choose “Have a key? Configure”, paste their key, and test the connection. You can also try basic key-less daily charts first. Free market data coverage depends on the endpoint and account access. Signing in to the website does not automatically authenticate the plugin.
 
 Symbol discovery and quote access are separate. v0.6.7 adds a keyless Tencent HK/US daily fallback: HK supports unadjusted, forward and backward adjustment; US supports unadjusted and forward adjustment. Volumes remain historical session shares. Public-source coverage is bounded; see the [data contract](free-foreign-daily.md). See the [key-less capability and evaluation notes](anonymous-market-support.md); fixed release archives retain their release's behavior.
 

@@ -129,6 +129,8 @@ The market, comparison, and MSFT platform captures preserve native Retina pixels
 
 Supports macOS, Linux, and native Windows. First launch downloads dependencies and may take several minutes.
 
+**The plugin does not install Python itself.** Any working Python 3.11+ (including 3.12 or 3.13) can be used; a separate 3.11 installation is unnecessary. The plugin creates an isolated environment and installs its dependencies. On Windows it also tries a standard host-provided Python with `venv/ensurepip`. If none is usable, the plugin package may install but its quote, indicator, and drawing backend cannot start. Registering with FTShare or entering a key does not fix a missing interpreter. Install [Python 3.11+](https://www.python.org/downloads/) and restart Desktop; see [startup troubleshooting](docs/installation-troubleshooting.en.md#python-runtime).
+
 ### DeepSeek Harness
 
 Supports DSH `>=0.1.5-rc.2 <0.3.0-0`, with **Node.js 22.19+** and **Python 3.11+**. Continuous installation checks cover `0.1.5-rc.2`, `0.2.2-rc.5`, and `0.2.3-alpha.3`; other versions within the range have not each been tested.
