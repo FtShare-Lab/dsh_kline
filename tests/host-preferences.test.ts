@@ -1,8 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 
 const html = readFileSync(new URL('../view/kline.html', import.meta.url), 'utf8')
+
+test('Codex host locale and theme take precedence over document and browser defaults', () => {
+  const source = html.slice(html.indexOf('function hostDocumentElement()'),html.indexOf('function currentTheme()'))
+  const host = {lang:'en-US',dataset:{theme:'dark'},getAttribute:()=>null}
+  const context = {window:{__FT_KLINE_APP__:{hostElement:host}},document:{documentElement:{lang:'zh-CN'}},navigator:{language:'zh-CN'}}
+  const api = runInNewContext(source+';({hostLanguage,hostTheme})',context)
+  assert.equal(api.hostLanguage(),'en')
+  assert.equal(api.hostTheme(),'dark')
+  host.lang='zh-CN';host.dataset.theme='light'
+  assert.equal(api.hostLanguage(),'zh')
+  assert.equal(api.hostTheme(),'light')
+})
 
 test('settings default theme and language to following the host', () => {
   assert.match(html, /id="themeToggle"[\s\S]*?<option value="host"/)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { readDisplayMode, resolveDisplayMode, shouldDrawClassicLauncher, readAutoOpen, DISPLAY_MODE_KEY, UI_SEEN_KEY, AUTO_OPEN_KEY } from '../src/client/mode-preferences.ts'
-import { onboardingKind, hasPreviousUsage, classifyOnboarding, acknowledgeOnboarding, ONBOARDING_KEY } from '../src/client/ui-onboarding.ts'
+import { onboardingKind, hasPreviousUsage, classifyOnboarding, acknowledgeOnboarding, ONBOARDING_KEY, FIRST_RUN_PENDING_KEY } from '../src/client/ui-onboarding.ts'
 import { cleanClassicTabs, isSidebarUsable, KLINE_TAB_ID, KLINE_TAB_TITLE_EN, KLINE_TAB_TITLE_ZH, klineTabTitle, migrateKlineTabTitle } from '../src/client/sidebar-integration.ts'
 import type { BetterSidebarService } from 'dsh-better-sidebar'
 import { isNewerStableVersion } from '../src/client/version.ts'
@@ -61,6 +61,27 @@ test('first-install and legacy users receive different onboarding', () => {
   }
   assert.equal(classifyOnboarding(storage(), false), 'first')
   assert.equal(classifyOnboarding(storage(), true), 'upgrade')
+})
+test('refresh during first bootstrap keeps the welcome pending despite launcher snapshots', async () => {
+  const s = storage()
+  const initial = await import('../src/client/ui-onboarding.ts?first-bootstrap')
+  initial.captureOnboarding(s)
+  s.setItem('dsh-kline:conversation:new-session', '{}')
+  s.setItem('dsh-kline.workspace.v1', '{}')
+  // A reload starts a new client module before the runtime is ready to show UI.
+  const refreshed = await import('../src/client/ui-onboarding.ts?bootstrap-refresh')
+  refreshed.captureOnboarding(s)
+  assert.equal(refreshed.onboardingKind(s), 'first')
+  assert.equal(s.getItem(FIRST_RUN_PENDING_KEY), '1')
+  refreshed.acknowledgeOnboarding(s)
+  assert.equal(s.getItem(FIRST_RUN_PENDING_KEY), null)
+  assert.equal(refreshed.onboardingKind(s), 'none')
+  assert.equal(s.getItem('dsh-kline:conversation:new-session'), '{}')
+  const legacy = storage({'dsh-kline:conversation:old-session': '{}'})
+  const returning = await import('../src/client/ui-onboarding.ts?legacy-bootstrap')
+  returning.captureOnboarding(legacy)
+  assert.equal(returning.onboardingKind(legacy), 'upgrade')
+  assert.equal(legacy.getItem(FIRST_RUN_PENDING_KEY), null)
 })
 test('a host can suppress both onboarding dialogs without writing any state', () => {
   const fresh = storage()
@@ -211,7 +232,7 @@ test('classic cleanup contains optional service failures, including teardown', a
 })
 test('interface save validates preference, persists separate auto-open and reloads only on success', () => {
   const start = html.indexOf('function initInterfaceControls()')
-  const end = html.indexOf('\nfunction renderHelpPopover', start)
+  const end = html.indexOf('\nfunction settingsText', start)
   const handlers = new Map<string, Function>()
   const s = storage()
   let selection = 'better-sidebar', reloads = 0, acknowledged = 0

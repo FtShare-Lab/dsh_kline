@@ -121,19 +121,11 @@ def _bridge() -> str:
     }
   };
   const sessionOnlyPresentation = () => {
-    // The shared DSH view contains a persistent-key option. Remove it for
-    // Codex rather than leaving a control that could imply disk storage.
-    document.getElementById('ftsharePersistInput')?.closest('label')?.remove();
-    const note = document.querySelector('#settingsSectionFtshare [data-i18n="ftshareConnectSteps"]');
-    if (note) note.textContent = document.documentElement.lang.startsWith('en')
-      ? 'Sign in to get an API key, then paste it below. Codex uses this key only for the current App session; it is not shown or written to disk.'
-      : '登录后获取 API Key 并粘贴到下方。Codex 仅在当前 App 会话使用此 Key，不显示也不写入磁盘。';
-    const auto = document.querySelector('#settingsSectionSource .source-autoload span');
-    if (auto) auto.textContent = document.documentElement.lang.startsWith('en')
-      ? 'Credential priority: FTSHARE_API_KEY, explicitly selected FTSHARE_API_KEY_FILE, then this App session. No automatic DSH credential search.'
-      : '依次使用环境变量 FTSHARE_API_KEY、明确指定的 FTSHARE_API_KEY_FILE、当前 App 临时 Key；不自动搜索 DSH 凭据。';
+    // Shared rendering also runs after every locale change, so session-only
+    // credentials never regain the persistent-key wording from another host.
+    window.__FT_KLINE_SYNC_SETTINGS__?.();
   };
-  window.__FT_KLINE_APP__ = { appInstance, ready: Promise.all([hostReady, payloadReady]), action, refreshObservation,
+  window.__FT_KLINE_APP__ = { appInstance, hostElement, ready: Promise.all([hostReady, payloadReady]), action, refreshObservation,
     async mounted() { mounted = true; sessionOnlyPresentation(); if (buffered) { const next = buffered; buffered = null; await deliver(next.payload, next.candidate); } await refreshObservation().catch(console.warn); } };
   window.__DSH_KLINE_SYNC_CONTEXT__ = refreshObservation;
   window.__DSH_KLINE_REPORT_CONTEXT__ = () => { void refreshObservation().catch(console.warn); };
@@ -173,6 +165,7 @@ def _bridge() -> str:
   }, 15000).then(async result => {
     hostContext = { ...hostContext, ...(result?.hostContext || {}) };
     hostElement.lang = hostContext.locale || navigator.language || 'en';
+    hostElement.dataset.theme = hostContext.theme || '';
     await consumeDelivery(result);
     await consumeCompatibilityResult();
     post({ method: 'ui/notifications/initialized' });
@@ -191,6 +184,7 @@ def mcp_app_html() -> str:
     logo = ROOT / "assets" / "dsh-kline-icon.svg"
     if logo.exists(): html = html.replace("__KLINE_ICON_DATA__", "data:image/svg+xml;base64," + base64.b64encode(logo.read_bytes()).decode("ascii"))
     version = str(json.loads((ROOT / "package.json").read_text(encoding="utf-8")).get("version") or "0.6.0")
+    html = html.replace("__DSH_KLINE_VERSION__", version)
     bridge = _bridge().replace("__FT_KLINE_VERSION__", version)
     marker = "init().catch((error) => {"
     if marker not in html: raise RuntimeError("chart view no longer exposes an MCP Apps initialization point")
@@ -199,7 +193,7 @@ def mcp_app_html() -> str:
 
 
 def register_resource(mcp) -> None:
-    @mcp.resource(APP_RESOURCE_URI, name="ft_kline_chart_v5", title="FT K-Line", mime_type=MCP_APP_MIME, meta=APP_META)
+    @mcp.resource(APP_RESOURCE_URI, name="ft_kline_chart_v7", title="FT K-Line", mime_type=MCP_APP_MIME, meta=APP_META)
     def chart_resource() -> str:
         return mcp_app_html()
 

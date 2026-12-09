@@ -8,6 +8,35 @@ import { sanitizeChartContext, sanitizeDataProvenance, observationKey } from '..
 
 const html = readFileSync(new URL('../view/kline.html', import.meta.url), 'utf8')
 const rows = [1, 2].map(time => ({ time, open: 31, high: 33, low: 30, close: 32, volume: 1 }))
+
+test('Codex local render adopts the committed snapshot before the next drawing binding', async () => {
+  const code = html.slice(html.indexOf('async function syncRenderedChartView('), html.indexOf('async function renderLocalChartWithFeedback('))
+  const payload: any = {symbol:'TEST.X', _live_chart_session:'old'}
+  const committed = {ok:true, symbol:'TEST.X', context_ref:'context', revision:4, chart_session:'new'}
+  let observed = false
+  const context: any = {lastChartPayload:payload, currentSymbol:'TEST.X',
+    window:{__FT_KLINE_APP__:{refreshObservation:async()=>{
+      assert.equal(payload._live_chart_session,'new')
+      assert.equal(context.window.__DSH_CHART_SESSION__,payload)
+      observed=true
+    }}}, callTool:async()=>({structuredContent:committed})}
+  await runInNewContext(code+';syncRenderedChartView',context)(payload)
+  assert.equal(observed,true)
+  assert.equal(payload.chart_session,'new')
+  assert.equal(payload.revision,4)
+})
+
+test('Codex late local-render receipt cannot rebind a different visible chart', async () => {
+  const code = html.slice(html.indexOf('async function syncRenderedChartView('), html.indexOf('async function renderLocalChartWithFeedback('))
+  const old: any = {symbol:'TEST.X',_live_chart_session:'old'}
+  const current = {symbol:'TEST.X',_live_chart_session:'current'}
+  const context = {lastChartPayload:current,currentSymbol:'TEST.X',window:{__DSH_CHART_SESSION__:current,
+    __FT_KLINE_APP__:{refreshObservation:async()=>{}}},callTool:async()=>({ok:true,symbol:'TEST.X',chart_session:'late'})}
+  await runInNewContext(code+';syncRenderedChartView',context)(old)
+  assert.equal(context.window.__DSH_CHART_SESSION__,current)
+  assert.equal(current._live_chart_session,'current')
+  assert.equal(old._live_chart_session,'old')
+})
 function state(extra: any = {}): any {
   return { state: 'ready', symbol: 'TEST.X', interval: 'week', source_interval: 'day',
     candles: rows, drawings: [], data_provenance: { provider: 'ftshare', transformation: 'local_aggregation',

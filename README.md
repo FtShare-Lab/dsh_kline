@@ -10,15 +10,15 @@
 
 [绘图清单](#支持哪些绘图) · [ABC 与通道实测](#自然语言绘图实测) · [绘图工作台](#绘图工作台与价格形态) · [大盘与对比](#大盘与主图对比) · [安装](#安装) · [社群](#交流与反馈) · [文档](#文档)
 
-当前 GitHub 发布版本 **v0.7.0**，npm 包名 **`@ftshare-lab/dsh-kline`**。图形直接显示，关闭工具面板后保留；用户可切换候选、继续修改或清除。
+当前 GitHub 发布版本 **v0.7.1**，npm 包名 **`@ftshare-lab/dsh-kline`**。图形直接显示，关闭工具面板后保留；用户可切换候选、继续修改或清除。
 
 [安装入口与下载](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-zh) · 支持 DSH 与 Codex。
 
-## 本次更新：更清楚的首次使用与运行环境
+## 本次更新：更简洁的设置，适配两种宿主
 
-欢迎页提供免费注册／登录、已有 Key 配置和基础行情体验三个入口，并说明 Python 要求。**设置 → 运行环境** 显示实际 Python 版本、依赖进度及行情服务状态；错误旁提供对应的下一步操作。老用户可在 **设置 → 简介与指引** 重新查看欢迎页，现有 Key、自选及绘图保留。
+设置按使用与连接、界面偏好、帮助与更新分组，简介和帮助使用简短说明，明确区分 **DeepSeek Harness** 与 **Codex**。Codex 显示会话 Key 与数据保留方式，切换中英文后提示仍保持准确；DeepSeek Harness 保留运行环境检测及本机 Key 保存选项。
 
-免费行情数据覆盖依公开源、接口与账号权限而定；插件自动准备虚拟环境和依赖，Python 解释器需自行安装。详见 [v0.7.0 发布说明](docs/release-notes-v0.7.0.md)与[启动排障](docs/installation-troubleshooting.md)。
+修复首次安装准备依赖期间刷新会跳过欢迎页的问题。免费行情数据覆盖依公开源、接口与账号权限而定。详见 [v0.7.1 发布说明](docs/release-notes-v0.7.1.md)与[启动排障](docs/installation-troubleshooting.md)。
 
 ## 绘图交互（v0.6.12 起）
 
@@ -142,7 +142,7 @@ DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插�
 **独立 DSH Web：** 安装 DSH Web 后执行：
 
 ```bash
-dsh plugin --profile web add @ftshare-lab/dsh-kline@0.7.0
+dsh plugin --profile web add @ftshare-lab/dsh-kline@0.7.1
 ```
 
 GitHub 版本使用下方入口安装；npm 当前版本见上方徽章：
@@ -206,6 +206,6 @@ codex plugin add ft-kline@ftshare
 | 宿主与数据源接入 | [面板嵌入](docs/embedding.md) · [数据适配](docs/provider-adaptation.md) |
 | DSH 入口认证与旧版兼容 | [宿主认证说明](docs/host-route-authentication.md) |
 | 官网入口与渠道统计 | [UTM 说明](docs/utm-attribution.md) |
-| 版本与验收 | [更新日志](CHANGELOG.md) · [v0.7.0 发布说明](docs/release-notes-v0.7.0.md) · [验收记录](docs/release-acceptance-v0.7.0.md) |
+| 版本与验收 | [更新日志](CHANGELOG.md) · [v0.7.1 发布说明](docs/release-notes-v0.7.1.md) · [验收记录](docs/release-acceptance-v0.7.1.md) |
 
 [MIT License](LICENSE) · [前端来源](PROVENANCE.md) · [GitHub Releases](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-zh)

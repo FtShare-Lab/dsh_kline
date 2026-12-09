@@ -47,7 +47,7 @@ codex plugin marketplace add "/absolute/path/ft-kline-v0.6.8"
 codex plugin add ft-kline@ftshare-local
 ```
 
-重新打开 Codex 后即可使用。ZIP 源标识为 `ftshare-local`，与公开 GitHub 源 `ftshare` 分开维护。DSH 沿用 `dsh-kline-v0.6.8.tgz` 安装包及下文的 DSH 安装方式。
+重新打开 Codex 后即可使用。ZIP 源标识为 `ftshare-local`，与公开 GitHub 源 `ftshare` 分开维护。DSH 沿用 `dsh-kline-v0.7.1.tgz` 安装包及下文的 DSH 安装方式。
 
 ### 首次准备与运行模式
 

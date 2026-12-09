@@ -3,9 +3,16 @@ import assert from 'node:assert/strict'
 import { PassThrough } from 'node:stream'
 import { EventEmitter } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
-import { clientMode, serve } from '../scripts/codex-bootstrap.mjs'
+import { clientMode, serve, chartResource } from '../scripts/codex-bootstrap.mjs'
+import { readFileSync } from 'node:fs'
 
 const desktop = { capabilities: { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] } } } }
+test('the preloaded Codex settings use the installed version instead of a source placeholder', () => {
+  const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version
+  const html=chartResource()
+  assert.doesNotMatch(html,/__DSH_KLINE_VERSION__/)
+  assert.ok(html.includes(`const DSH_KLINE_VERSION = "${version}"`))
+})
 function fixture(options = {}) {
   const input = new PassThrough(), output = new PassThrough(), error = new PassThrough()
   const replies = [], forwarded = []
@@ -37,7 +44,7 @@ test('a client caching its first catalog can call analyze_kline without refreshi
     f.send({ id: 2, method: 'tools/list' })
     const initial = f.replies.at(-1).result.tools
     assert.ok(initial.some(t => t.name === 'analyze_kline'))
-    assert.equal(initial.find(t => t.name === 'analyze_kline')._meta.ui.resourceUri, 'ui://ft-kline/chart-v6')
+    assert.equal(initial.find(t => t.name === 'analyze_kline')._meta.ui.resourceUri, 'ui://ft-kline/chart-v7')
     assert.ok(initial.some(t => t.name === 'prepare_chart_edit'))
     assert.deepEqual(initial.find(t => t.name === 'ft_kline_app_action')._meta.ui.visibility, ['app'])
     f.send({ id: 3, method: 'tools/call', params: { name: 'analyze_kline', arguments: { symbol: '600036.XSHG' } } })

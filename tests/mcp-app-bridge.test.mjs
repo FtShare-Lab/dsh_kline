@@ -33,7 +33,7 @@ test('MCP App uses the chart result included in ui/initialize before waiting for
         queueMicrotask(() => emit({
           jsonrpc: '2.0', id: message.id,
           result: {
-            hostContext: { locale: 'zh-CN' },
+            hostContext: { locale: 'zh-CN', theme: 'dark' },
             toolResult: { structuredContent: firstPayload },
           },
         }))
@@ -68,6 +68,11 @@ test('MCP App uses the chart result included in ui/initialize before waiting for
 
   assert.equal(window.__DSH_CHART_SESSION__, firstPayload)
   assert.equal(readiness[1], firstPayload)
+  assert.equal(window.__FT_KLINE_APP__.hostElement.lang, 'zh-CN')
+  assert.equal(window.__FT_KLINE_APP__.hostElement.dataset.theme, 'dark')
+  emit({jsonrpc:'2.0',method:'ui/notifications/host-context-changed',params:{locale:'en-US',theme:'light'}})
+  assert.equal(window.__FT_KLINE_APP__.hostElement.lang, 'en-US')
+  assert.equal(window.__FT_KLINE_APP__.hostElement.dataset.theme, 'light')
   assert.ok(sent.some(message => message.method === 'ui/notifications/initialized'))
 })
 

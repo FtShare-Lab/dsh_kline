@@ -30,6 +30,7 @@ export function chartResource() {
   const logo = new URL('assets/dsh-kline-icon.svg', root)
   if (existsSync(logo)) html = html.replaceAll('__KLINE_ICON_DATA__', `data:image/svg+xml;base64,${readFileSync(logo).toString('base64')}`)
   const version = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).version
+  html = html.replaceAll('__DSH_KLINE_VERSION__', version)
   const bridge = catalogs.desktop.bridge.replaceAll('__FT_KLINE_VERSION__', version)
   const marker = 'init().catch((error) => {'
   if (!html.includes(marker)) throw new Error('Missing chart initialization point')
