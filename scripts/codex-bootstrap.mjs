@@ -45,7 +45,7 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
   let child, initialized = false, ready = false, failed = false, closed = false, mode = 'cli'
   const pending = new Map()
   const status = () => ({ ok: !failed, phase: failed ? 'failed' : ready ? 'ready' : 'preparing', client: mode,
-    retryable: !failed, message: failed ? 'Runtime preparation failed. Check ft-kline/bootstrap.log, correct the environment and reconnect.'
+    retryable: !failed, message: failed ? 'Runtime preparation failed. Check ft-kline/bootstrap.log. A working Python 3.11+ is required; if missing or only 3.9/3.10 is installed, install it from https://www.python.org/downloads/ alongside the existing Python, then restart the host and reconnect. Do not replace system Python.'
       : ready ? 'Runtime ready. Call analyze_kline directly; no tool-list refresh is needed.'
         : 'Preparing Python dependencies. The tool catalog is complete. Retry the requested tool after preparation; no chart operation has been dispatched.' })
   const unavailable = id => reply(id, { content: [{ type: 'text', text: status().message }],

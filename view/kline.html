@@ -1523,6 +1523,7 @@
       <li data-i18n="welcomeItemSource">支持 FTShare，也支持其他数据源提供标准化 OHLCV 数据。</li>
       <li data-i18n="welcomeItemWatchlist">自选和分组保存在当前浏览器中。</li>
     </ul>
+    <p class="welcome-lead"><span data-i18n="welcomePythonRequirement">需要 Python 3.11 或更新版本；已有 3.12、3.13 无需重复安装。</span> <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer" data-i18n="welcomePythonDownload">安装 Python</a></p>
     <div class="welcome-ftshare">
       <div class="welcome-ftshare-title" data-i18n="welcomeFtshareTitle">免费注册 FTShare，获取 API Key</div>
       <div data-i18n="welcomeFtshareDetail">免费注册后，在 API Key 管理页获取 Key 并粘贴连接。免费行情数据覆盖依接口与账号权限而定；也可先使用免 Key 的基础日 K。</div>
@@ -2056,6 +2057,8 @@ Object.assign(UI_COPY.en, {
 // A free FTShare account is different from making anonymous requests. Keep
 // these entitlement messages together so the source and error UI agree.
 Object.assign(UI_COPY.zh, {
+  welcomePythonRequirement: "需要 Python 3.11 或更新版本；已有 3.12、3.13 无需重复安装。",
+  welcomePythonDownload: "安装 Python",
   sourceIntro: "未配置 FTShare Key 时，A 股可尝试 BaoStock，港美股可尝试腾讯免费日 K；分钟 K、新闻等按接口和权限提供。",
   sourceFreeMode: "FTShare 可免费注册；免费行情数据覆盖依接口与账号权限而定，分钟 K、新闻等按套餐开放。",
   ftshareStatusAnonymous: "未配置 API Key",
@@ -2075,6 +2078,8 @@ Object.assign(UI_COPY.zh, {
   ftshareRequestRejected: "数据接口拒绝了请求，请检查标的市场、代码和参数；这不表示 Key 无效。",
 });
 Object.assign(UI_COPY.en, {
+  welcomePythonRequirement: "Requires Python 3.11 or newer. An existing 3.12 or 3.13 installation can be used.",
+  welcomePythonDownload: "Install Python",
   sourceIntro: "Without an FTShare key, A-share daily history can use BaoStock and HK/US daily history can use Tencent. Minute bars and news depend on source access.",
   sourceFreeMode: "FTShare registration is free. Free market data coverage depends on the endpoint and account access; minute bars and news depend on your plan.",
   ftshareStatusAnonymous: "API key not configured",

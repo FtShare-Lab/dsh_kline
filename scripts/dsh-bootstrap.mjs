@@ -44,7 +44,7 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
   const unavailable = (id, dispatched = false) => reply(id, {
     content: [{ type: 'text', text: dispatched
       ? '后端连接中断，操作结果未知。请先核对当前状态，不要自动重放操作。'
-      : ready ? '后端已恢复，请重新发起操作。' : 'Python 正在准备或恢复。此操作尚未执行，请就绪后重试。' }],
+      : ready ? '后端已恢复，请重新发起操作。' : 'Python 后端尚未就绪。首次启动会准备依赖，请等待完成。若未安装可用的 Python 3.11+（3.9／3.10 不支持），请从 https://www.python.org/downloads/ 安装后重启 Desktop；可与原有 Python 并存，无需替换系统版本。此操作尚未执行，请就绪后重试。' }],
     structuredContent: { ...status(), ok: false, error: dispatched ? 'runtime_connection_lost' : lastError || 'runtime_preparing',
       operation_dispatched: dispatched, outcome_unknown: dispatched }, isError: true,
   })
