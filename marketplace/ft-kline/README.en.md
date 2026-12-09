@@ -10,13 +10,15 @@ Free market data covers selected A-share, Hong Kong and US historical daily char
 
 [Drawing tools](#supported-drawing-tools) · [ABC and channel examples](#natural-language-drawing-in-action) · [Drawing workbench](#drawing-workbench-and-price-patterns) · [Market and comparison](#market-overview-and-chart-comparison) · [Install](#install) · [Community](#community-and-feedback) · [Documentation](#documentation)
 
-Current GitHub release: **v0.6.19**. npm package: **`@ftshare-lab/dsh-kline`**. Drawings appear directly and remain when the controls are closed. Switch candidates, continue editing, or clear them yourself.
+Current GitHub release: **v0.7.0**. npm package: **`@ftshare-lab/dsh-kline`**. Drawings appear directly and remain when the controls are closed. Switch candidates, continue editing, or clear them yourself.
 
 [Installation and downloads](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-en) · For DSH and Codex.
 
-## This update: FTShare destinations and host requirements
+## This update: clearer onboarding and runtime recovery
 
-Website, API key management, and documentation links now use FTShare's current destinations. Login returns to API key management, and dynamic and fallback links retain their UTM fields. The official API gateway is overridden per SDK client; custom gateways remain configured as before. This release also publishes the DSH host requirement and free market data summaries. See [URL migration](docs/ftshare-url-migration.md) and [UTM attribution](docs/utm-attribution.md).
+The welcome page offers free registration, API key configuration and basic charts. **Settings → Runtime** shows the detected Python version, dependency progress and chart-service status, with a next action for each error. Returning users can reopen the welcome page under **Settings → Overview & guide** without clearing keys, watchlists or drawings.
+
+Free market data coverage depends on public sources, endpoints and account access. The plugin prepares its virtual environment and dependencies; install the Python interpreter separately. See [v0.7.0 release notes](docs/release-notes-v0.7.0.md) and [Startup help](docs/installation-troubleshooting.en.md).
 
 ## Drawing interactions (since v0.6.12)
 
@@ -140,7 +142,7 @@ Supports DSH `>=0.1.5-rc.2 <0.3.0-0`, with **Node.js 22.19+** and **Python 3.11+
 **Standalone DSH Web:** Install DSH Web, then run:
 
 ```bash
-dsh plugin --profile web add @ftshare-lab/dsh-kline@0.6.19
+dsh plugin --profile web add @ftshare-lab/dsh-kline@0.7.0
 ```
 
 GitHub installation is also available:
@@ -204,6 +206,6 @@ According to the contributor, this invitation is valid until **2026-12-14**; WeC
 | Host and provider integration | [Embedding](docs/embedding.md) · [Provider adaptation](docs/provider-adaptation.md) |
 | DSH route authentication and older hosts | [Host authentication](docs/host-route-authentication.md) |
 | Website links and attribution | [UTM details](docs/utm-attribution.md) |
-| Releases and acceptance | [Changelog](CHANGELOG.md) · [v0.6.19 release notes](docs/release-notes-v0.6.19.md) · [Acceptance](docs/release-acceptance-v0.6.19.md) |
+| Releases and acceptance | [Changelog](CHANGELOG.md) · [v0.7.0 release notes](docs/release-notes-v0.7.0.md) · [Acceptance](docs/release-acceptance-v0.7.0.md) |
 
 [MIT License](LICENSE) · [Frontend provenance](PROVENANCE.md) · [GitHub Releases](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-en)
