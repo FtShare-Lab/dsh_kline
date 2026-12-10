@@ -90,7 +90,7 @@ def main() -> int:
     if not archive.exists(): raise SystemExit(f"package not found: {archive}")
     temporary = Path(tempfile.mkdtemp(prefix="ft-kline-codex-smoke-"))
     try:
-        destination = temporary / "全新 安装 FT K线"
+        destination = temporary / "全新 安装 SuperKLine"
         if archive.is_dir():
             shutil.copytree(archive, destination, ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '*.pyo'))
         else:

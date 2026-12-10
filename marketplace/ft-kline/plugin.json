@@ -14,11 +14,11 @@
         ]
       },
       "interface": {
-        "displayName": "FT K-Line",
+        "displayName": "SuperKLine · 超级K线助手",
         "shortDescription": "免费行情数据 · Free market data",
         "developerName": "FTShare-Lab",
         "category": "Productivity",
-        "websiteURL": "https://github.com/FTShare-Lab/dsh_kline",
+        "websiteURL": "https://github.com/FTShare-Lab/SuperKLine",
         "composerIcon": "./assets/ft-kline.svg",
         "logo": "./assets/ft-kline.svg",
         "defaultPrompt": [
@@ -31,8 +31,8 @@
     "name": "FTShare-Lab",
     "url": "https://github.com/FTShare-Lab"
   },
-  "homepage": "https://github.com/FTShare-Lab/dsh_kline#readme",
-  "repository": "https://github.com/FTShare-Lab/dsh_kline",
+  "homepage": "https://github.com/FTShare-Lab/SuperKLine#readme",
+  "repository": "https://github.com/FTShare-Lab/SuperKLine",
   "license": "MIT",
   "keywords": [
     "kline",

@@ -110,8 +110,8 @@ test('UI entry is text only, remains visible on narrow screens, and retains the 
   const button = html.match(/<button[^>]*id="interfaceBtn"[^>]*>(.*?)<\/button>/)?.[1]
   assert.equal(button, '<span data-i18n="interfaceLabel">UI</span>')
   assert.ok(!html.includes('interface-label') && !html.includes('interface-new'))
-  assert.ok(html.includes('productName: "非凸 K 线助手"'))
-  assert.ok(html.includes('productName: "FtAI K-Line"'))
+  assert.ok(html.includes('productName: "SuperKLine · 超级K线助手"'))
+  assert.ok(html.includes('productName: "SuperKLine · 超级K线助手"'))
   assert.ok(!html.includes('document.title = t("productName")'))
   const tab = readFileSync(new URL('../src/client/BetterSidebarTab.tsx', import.meta.url), 'utf8')
   assert.ok(tab.includes('title: klineTabTitle()'))
@@ -164,7 +164,9 @@ test('saved legacy titles migrate only in their own active session and preserve 
   migrateKlineTabTitle(service, {...tab,type:'editor'}, 'A')
   assert.equal(updates.length, 0)
   migrateKlineTabTitle(service, tab, 'A')
-  assert.deepEqual(updates, [['kline',{title:klineTabTitle()}]])
+  for (const title of ['非凸 K 线助手','FtAI K-Line']) migrateKlineTabTitle(service, {...tab,title}, 'A')
+  migrateKlineTabTitle(service, {...tab,title:klineTabTitle()}, 'A')
+  assert.deepEqual(updates, Array.from({length:3}, () => ['kline',{title:klineTabTitle()}]))
 })
 test('interface popup stays inside a narrow chart even when the trigger is not at its right edge', () => {
   const start = html.indexOf('function positionInterfacePopover()')

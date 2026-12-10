@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 
-export const PACKAGE = '@ftshare-lab/dsh-kline'
+export const PACKAGE = 'superkline'
 const OFFICIAL = 'https://registry.npmjs.org'
 const MIRROR = 'https://registry.npmmirror.com'
 const encodedName = encodeURIComponent(PACKAGE)

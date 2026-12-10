@@ -8,7 +8,7 @@ import { PACKAGE, publishedVersion, releaseVersion, syncNpmMirror } from './sync
 export function readArchive(filename) {
   const archive = realpathSync(resolve(filename))
   const manifest = JSON.parse(execFileSync('tar', ['-xOf', archive, 'package/package.json'], { encoding: 'utf8', maxBuffer: 1024 * 1024 }))
-  if (manifest.name !== PACKAGE) throw Error('发行附件不是 @ftshare-lab/dsh-kline。')
+  if (manifest.name !== PACKAGE) throw Error('发行附件不是 superkline。')
   releaseVersion(manifest.version)
   return { archive, version: manifest.version, integrity: `sha512-${createHash('sha512').update(readFileSync(archive)).digest('base64')}` }
 }

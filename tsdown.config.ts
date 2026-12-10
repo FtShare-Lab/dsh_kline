@@ -1,6 +1,8 @@
 import type { UserConfig } from 'tsdown'
 
-const ID = '@ftshare-lab/dsh-kline'
+import manifest from './package.json' with { type: 'json' }
+
+const ID = manifest.name
 
 export default {
   name: `${ID}/client`,

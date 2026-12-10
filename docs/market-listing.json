@@ -1,12 +1,12 @@
 {
-  "url": "https://github.com/FTShare-Lab/dsh_kline",
-  "name": "FTShare-Lab/dsh_kline",
+  "url": "https://github.com/FTShare-Lab/SuperKLine",
+  "name": "SuperKLine · 超级K线助手",
   "category": "tools",
   "description": {
-    "en": "Free market data for supported daily charts. Interactive stock charts and natural-language drawing for DeepSeek Harness: K-line/candlestick charts for A-share, Hong Kong and US stocks and indices, multi-market quotes, technical analysis and indicators, manual drawing, ABC waves, trend channels, support/resistance, multi-symbol comparison overlays, news and fundamentals.",
-    "zh": "免费行情数据起步：交互式股票 K 线分析与自然语言绘图工具，支持 A股、港股、美股及指数等多市场行情、手动画线、ABC 波浪、趋势通道、支撑位与压力位、技术指标、多标的对比、主图叠加、新闻和基本面信息，适用于 DeepSeek Harness。免费数据覆盖范围依公开源与账号权限而定。"
+    "en": "Free market data for supported daily charts with SuperKLine. Coverage depends on public sources and account access. Interactive stock charts and natural-language drawing for DeepSeek Harness: K-line/candlestick charts for A-share, Hong Kong and US stocks and indices, multi-market quotes, technical analysis and indicators, manual drawing, ABC waves, trend channels, support/resistance, multi-symbol comparison overlays, news and fundamentals.",
+    "zh": "免费行情数据可用于部分日 K 图。免费数据覆盖取决于公开源与账号权限。SuperKLine · 超级K线助手提供交互式股票 K 线分析、自然语言画线与自然语言绘图工具，支持 A股、港股、美股及指数等多市场行情、手动画线、ABC 波浪、趋势通道、支撑位与压力位、技术指标、多标的对比、主图叠加、新闻和基本面信息，适用于 DeepSeek Harness。"
   },
-  "icon": "https://raw.githubusercontent.com/FTShare-Lab/dsh_kline/a8b478b37fca81db2cf1b2195875822bfea29c32/assets/ftshare-market.png",
+  "icon": "https://raw.githubusercontent.com/FTShare-Lab/SuperKLine/main/assets/superkline-market.png",
   "queries": {
     "zh": [
       "免费行情",
@@ -31,7 +31,9 @@
       "对比",
       "多标的对比",
       "主图叠加",
-      "股票 绘图"
+      "股票 绘图",
+      "超级K线助手",
+      "自然语言画线"
     ],
     "en": [
       "free market data",
@@ -47,7 +49,8 @@
       "US stocks",
       "Hong Kong",
       "comparison",
-      "multi symbol"
+      "multi symbol",
+      "SuperKLine"
     ]
   },
   "controls": {
@@ -60,8 +63,7 @@
   },
   "diagnosticQueries": {
     "zh": [
-      "图片生成",
-      "自然语言画线"
+      "图片生成"
     ],
     "en": [
       "image generation"
@@ -85,6 +87,10 @@
       "interactive"
     ]
   },
-  "iconAsset": "assets/ftshare-market.png",
-  "iconSource": "https://avatars.githubusercontent.com/u/296093461?v=4&s=512"
+  "iconAsset": "assets/superkline-market.png",
+  "iconSource": "https://github.com/FTShare-Lab/SuperKLine/blob/main/assets/dsh-kline-icon.svg",
+  "npm": "superkline",
+  "previousNpm": [
+    "@ftshare-lab/dsh-kline"
+  ]
 }

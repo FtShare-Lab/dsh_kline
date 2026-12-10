@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs'
 
 test('DSH can resolve localized names and a self-contained K-line avatar from the installed package',()=>{
   const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
-  assert.equal(pkg.name,'@ftshare-lab/dsh-kline')
-  for(const [lang,title] of [['zh','非凸 K 线助手'],['en','FT K-Line']]) {
-    const url=import.meta.resolve(`@ftshare-lab/dsh-kline/locale/${lang}.json`)
+  assert.equal(pkg.name,'superkline')
+  for(const [lang,title] of [['zh','SuperKLine · 超级K线助手'],['en','SuperKLine · 超级K线助手']]) {
+    const url=import.meta.resolve(`superkline/locale/${lang}.json`)
     const meta=JSON.parse(readFileSync(new URL(url))).meta
     assert.equal(meta.title,title)
     assert.match(meta.description,lang==='zh'?/^免费行情数据/:/^Free market data/)

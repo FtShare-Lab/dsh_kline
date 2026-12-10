@@ -10,9 +10,9 @@ import { mcpConfiguration } from '../scripts/dsh-mcp-plugin.mjs'
 test('nested bundle launch resolves beside its own module, with no profile-root package', async () => {
   const profile = realpathSync(mkdtempSync(join(tmpdir(), 'kline profile 中文 ')))
   try {
-    const root = join(profile, 'node_modules', '@ft', 'dsh-fft-bundle', 'node_modules', '@ftshare-lab', 'dsh-kline')
+    const root = join(profile, 'node_modules', '@ft', 'dsh-fft-bundle', 'node_modules', 'superkline')
     mkdirSync(join(root, 'scripts'), { recursive: true })
-    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@ftshare-lab/dsh-kline', type: 'module' }))
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'superkline', type: 'module' }))
     writeFileSync(join(root, 'scripts', 'run-dsh-kline.mjs'), 'process.stdout.write("nested-mcp-started")')
     const entry = join(root, 'scripts', 'dsh-mcp-plugin.mjs')
     copyFileSync(new URL('../scripts/dsh-mcp-plugin.mjs', import.meta.url), entry)

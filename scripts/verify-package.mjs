@@ -68,4 +68,4 @@ for (const marker of [
   }
 }
 
-console.log('DSH K-line package artifacts verified')
+console.log('SuperKLine package artifacts verified')

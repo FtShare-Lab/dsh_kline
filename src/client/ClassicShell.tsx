@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { klineTabTitle } from './sidebar-integration'
 import { PACKAGE_VERSION } from './generated-view'
 import { currentConversationId, type Sessions } from './conversation'
 import { useChartReference } from './chart-session-resolver'
@@ -155,7 +156,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
               ? session.name
               : workspaceIdentity?.name && !isSymbolLikeName(workspaceIdentity.name, workspaceIdentity.symbol)
                 ? workspaceIdentity.name
-                : 'K 线分析'}</strong>
+                : klineTabTitle()}</strong>
             {(session?.symbol ?? workspaceIdentity?.symbol) && <small>{session?.symbol ?? workspaceIdentity?.symbol}</small>}
           </div>
           <button type="button" aria-label="关闭 K 线侧栏" title="关闭" onClick={() => setOpen(false)}>x</button>
@@ -181,7 +182,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
           ) : (
             <div className="dsh-kline-empty" role="status">
               <strong>图表服务未连接</strong>
-              <span>请检查 dsh_kline MCP 状态</span>
+              <span>请检查 SuperKLine MCP 状态</span>
             </div>
           )}
         </div>
@@ -200,7 +201,7 @@ async function checkForUpdate(): Promise<ReleaseUpdate | undefined> {
     const release = await response.json() as { tag_name?: unknown; html_url?: unknown; prerelease?: unknown }
     const version = typeof release.tag_name === 'string' ? release.tag_name.replace(/^v/i, '') : ''
     const url = typeof release.html_url === 'string' ? release.html_url : ''
-    if (release.prerelease === true || !url.startsWith('https://github.com/FTShare-Lab/dsh_kline/releases/') || !isNewerStableVersion(version, CURRENT_VERSION)) return undefined
+    if (release.prerelease === true || !/^https:\/\/github\.com\/ftshare-lab\/(?:dsh_kline|superkline)\/releases\//i.test(url) || !isNewerStableVersion(version, CURRENT_VERSION)) return undefined
     return { version, url }
   } catch {
     return undefined

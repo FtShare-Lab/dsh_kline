@@ -83,7 +83,7 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
       reply(message.id, { protocolVersion: message.params?.protocolVersion || '2025-11-25',
         capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
         serverInfo: { name: 'ft-kline', version: catalogs[mode].version },
-        instructions: `The complete FT K-Line tool catalog is available from startup. If a call reports runtime_preparing, retry that tool once ready; never report chart success or replay an unknown edit. No tools/list refresh is needed. ${catalogs[mode].instructions}` })
+        instructions: `The complete SuperKLine · 超级K线助手 tool catalog is available from startup. If a call reports runtime_preparing, retry that tool once ready; never report chart success or replay an unknown edit. No tools/list refresh is needed. ${catalogs[mode].instructions}` })
       try { child = spawnServer(command, args, { env: { ...env, FT_KLINE_CLIENT: mode }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }) }
       catch { fail(); return }
       child.stderr.on('data', chunk => { error.write(chunk); progress.consume(chunk) })

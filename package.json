@@ -1,7 +1,7 @@
 {
-  "name": "@ftshare-lab/dsh-kline",
+  "name": "superkline",
   "version": "0.8.0-dev.20261210.7",
-  "description": "免费行情数据 / Free market data for supported daily charts. K-line analysis and natural-language drawing for DeepSeek Harness: A-share, Hong Kong and US stocks and indices, ABC waves, trend channels, indicators, comparisons, news and fundamentals.",
+  "description": "免费行情数据 / Free market data for supported daily charts. SuperKLine lets AI agents chart stocks and indices and draw trendlines in plain language. Free coverage depends on public sources and account access.",
   "license": "MIT",
   "type": "module",
   "files": [
@@ -63,6 +63,7 @@
     "docs/release-notes-v0.6.9.md",
     "docs/release-acceptance-v0.6.9.md",
     "docs/npm-release.md",
+    "docs/superkline-migration.md",
     "docs/guide.md",
     "docs/guide.en.md",
     "docs/drawing-examples.md",
@@ -135,12 +136,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/FTShare-Lab/dsh_kline.git"
+    "url": "git+https://github.com/FTShare-Lab/SuperKLine.git"
   },
   "bugs": {
-    "url": "https://github.com/FTShare-Lab/dsh_kline/issues"
+    "url": "https://github.com/FTShare-Lab/SuperKLine/issues"
   },
-  "homepage": "https://github.com/FTShare-Lab/dsh_kline#readme",
+  "homepage": "https://github.com/FTShare-Lab/SuperKLine#readme",
   "keywords": [
     "deepseek",
     "deepseek-harness",

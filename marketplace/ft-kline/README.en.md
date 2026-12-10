@@ -1,4 +1,4 @@
-# FT K-Line · 非凸 K 线助手
+# SuperKLine · 超级K线助手
 
 **Free market data** to get started in **DeepSeek Harness** and **Codex**. Analyze, draw, and revise charts through natural language, or pick anchors on the chart yourself.
 
@@ -10,9 +10,11 @@ Free market data covers selected A-share, Hong Kong and US historical daily char
 
 [Drawing tools](#supported-drawing-tools) · [ABC and channel examples](#natural-language-drawing-in-action) · [Drawing workbench](#drawing-workbench-and-price-patterns) · [Market and comparison](#market-overview-and-chart-comparison) · [Install](#install) · [Community](#community-and-feedback) · [Documentation](#documentation)
 
-Current GitHub release: **v0.7.1**. npm package: **`@ftshare-lab/dsh-kline`**. Drawings appear directly and remain when the controls are closed. Switch candidates, continue editing, or clear them yourself.
+**Rename preview (unpublished).** The development package is `superkline`. The public v0.7.1 release still uses `@ftshare-lab/dsh-kline`. Keep your existing installation and avoid adding a second copy. See the [upgrade procedure and test coverage](docs/superkline-migration.md#english).
 
 [Installation and downloads](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-en) · For DSH and Codex.
+
+[![Shanghai Composite daily candles and indicators in SuperKLine](docs/images/superkline/chart.png)](docs/images/superkline/chart.png)
 
 ## In development (unreleased)
 
@@ -73,19 +75,9 @@ Chat and the chart panel use the same drawing capabilities. Automatic drawing us
 
 ## Natural-language drawing in action
 
-### Verify an ABC candidate, then draw its anchors
+Ask the host to verify the ABC anchors, then add a channel on the same chart. The image below shows the current drawing controls. The [four-anchor ABC](docs/images/natural-language-abc-wolong-2026-10-27.png) and [follow-up channel](docs/images/natural-language-descending-channel-wolong-2026-10-27.png) captures document the earlier conversation.
 
-DeepSeek checks Wolong Electric's four 0/A/B/C anchors against daily candles before drawing through the plugin. The full capture preserves both the conversation and the visible result.
-
-[![Natural-language ABC drawing: the conversation verifies four anchors while the daily chart displays the 0/A/B/C polyline and labels](docs/images/natural-language-abc-wolong-2026-10-27.png)](docs/images/natural-language-abc-wolong-2026-10-27.png)
-
-### Continue by adding a descending channel
-
-A follow-up request adds parallel channel boundaries after the host checks their anchors. The existing ABC labels remain on the same chart.
-
-[![Natural-language descending channel: the daily chart retains its ABC labels and adds the channel boundaries](docs/images/natural-language-descending-channel-wolong-2026-10-27.png)](docs/images/natural-language-descending-channel-wolong-2026-10-27.png)
-
-The two full captures above are from October 27, 2026 and retain the conversation and interface from that session. Click an image for its original resolution; current drawing controls are described below.
+[![SuperKLine drawing panel and manual anchor controls](docs/images/superkline/draw.png)](docs/images/superkline/draw.png)
 
 Example requests:
 
@@ -110,7 +102,7 @@ Open **Draw** → select a tool → **Draw now**. Choose **Multiple** to request
 
 MSFT daily example: the range forms from August 28 to September 25, with an upward breakout confirmed on October 6. The chart shows its boundaries and actual confirmation date; subsequent prices do not enlarge the frozen range.
 
-[![MSFT daily platform range with its upward breakout confirmation date](docs/images/platform-breakout-msft-v0.6.9.png)](docs/images/platform-breakout-msft-v0.6.9.png)
+[View the historical MSFT breakout example](docs/images/platform-breakout-msft-v0.6.9.png)
 
 Double tops/bottoms and head-and-shoulders patterns likewise show necklines and candidate, confirmation, or failure states. Nine Count displays individual counts; it does not include a full DeMARK 13 Countdown. See [pattern rules](docs/price-pattern-rules-v1.md).
 
@@ -120,7 +112,7 @@ Double tops/bottoms and head-and-shoulders patterns likewise show necklines and 
 
 Search for stocks, indices, or ETFs and overlay their price-performance lines behind the main chart. The primary symbol retains its candles and indicators. Hide or remove comparison lines independently.
 
-[![Shanghai Composite candles with CSI 300 and ChiNext comparison lines](docs/images/main-chart-comparison-v0.6.9.png)](docs/images/main-chart-comparison-v0.6.9.png)
+[![Shanghai Composite with a CSI 300 comparison line](docs/images/superkline/compare.png)](docs/images/superkline/compare.png)
 
 *Lines use a common normalization baseline to compare cumulative percentage changes. They do not compare raw prices across symbols or calculate technical indicators for the comparison lines.*
 
@@ -128,9 +120,9 @@ Search for stocks, indices, or ETFs and overlay their price-performance lines be
 
 Browse major A-share, Hong Kong, and US indices, sector rankings, and unusual-trading lists. Select a symbol to continue in its chart and research panels.
 
-[![Market overview with major indices, sector rankings, and unusual trading](docs/images/market-overview-v0.6.9.png)](docs/images/market-overview-v0.6.9.png)
+[![Index overview with free data](docs/images/superkline/market.png)](docs/images/superkline/market.png)
 
-The market, comparison, and MSFT platform captures preserve native Retina pixels as lossless PNGs. Prices are snapshots from capture time.
+Market values reflect the local DSH Web session at capture time.
 
 ## Levels, review, and research
 
@@ -140,6 +132,8 @@ The market, comparison, and MSFT platform captures preserve native Retina pixels
 | **Interval review** | Inspect interval returns and drawdown alongside the chart |
 | **News and company information** | Read symbol news, company information, and research panels, subject to source coverage and permissions |
 | **Watchlists and groups** | Save, group, sort, import, and open symbols in batches; DSH retains these across conversations |
+
+[![Migrated DSH watchlist and group](docs/images/superkline/watchlist.png)](docs/images/superkline/watchlist.png)
 
 ## Install
 
@@ -151,9 +145,9 @@ Supports macOS, Linux, and native Windows. First launch downloads dependencies a
 
 Supports DSH `>=0.1.5-rc.2 <0.3.0-0`, with **Node.js 22.19+** and **Python 3.11+**. Continuous installation checks cover `0.1.5-rc.2`, `0.2.2-rc.5`, and `0.2.3-alpha.3`; other versions within the range have not each been tested.
 
-**Desktop:** Open **Plugins → Plugin Market** inside DeepSeek Harness and search for `dsh_kline` to install or update. Alternatively, enter `@ftshare-lab/dsh-kline` through **Add plugin**. The app manages its Desktop profile; the `--profile web` commands below install into a separate Web profile.
+**Local DeepSeek Harness Desktop.** Once the rename is published, search the plugin market for **SuperKLine · 超级K线助手**, or enter `superkline` in Add plugin. Existing npm installs should use the market’s rename confirmation. Bundle users should update their bundle. **This is a local preview.** The public stable package is still `@ftshare-lab/dsh-kline`.
 
-**Standalone DSH Web:** Install DSH Web, then run:
+**Standalone DSH Web (current public release):** Install DSH Web, then run:
 
 ```bash
 dsh plugin --profile web add @ftshare-lab/dsh-kline@0.7.1
@@ -165,13 +159,13 @@ GitHub installation is also available:
 dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 ```
 
-You can also find `dsh_kline` in the plugin marketplace. Its version and download information depend on catalog synchronization. See the [npm package](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) for the published version; downloads are not unique installations.
+For the public stable release, version and download information depend on catalog synchronization. See the [npm package](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) for the published version; downloads are not unique installations.
 
-[![dsh_kline installation and update entry in the plugin marketplace](docs/images/dsh-market.png)](docs/images/dsh-market.png)
+[![SuperKLine name and supported hosts in Settings](docs/images/superkline/settings.png)](docs/images/superkline/settings.png)
 
 After enabling it, click **K** or request analysis in chat. Newer DSH versions provide native right-sidebar tabs without Better Sidebar. Choose **UI → Workspace tab**, or continue using the classic K sidebar. v0.6.10's native auto-open was tested on DSH 0.2.1-rc.5, a prerelease host.
 
-**Financial workbench bundle:** [FT Financial Workbench](https://github.com/FTShare-Lab/dsh-plugin-fft-bundle?utm_source=dsh_kline&utm_medium=github&utm_campaign=ftshare-ecosystem&utm_content=readme-bundle-en) integrates this plugin as a dependency, alongside FTShare data tools, inline charts, and A-share/commodity-futures paper trading. Follow the bundle's component-management instructions and avoid adding a second K-Line instance to the same DSH profile. See its repository for supported host and component versions.
+**Financial workbench bundle:** [FT Financial Workbench](https://github.com/FTShare-Lab/dsh-plugin-fft-bundle?utm_source=dsh_kline&utm_medium=github&utm_campaign=ftshare-ecosystem&utm_content=readme-bundle-en) integrates this plugin as a dependency, alongside FTShare data tools, inline charts, and A-share/commodity-futures paper trading. Follow the bundle's component-management instructions and avoid adding a second copy of the plugin to the same DSH profile. See its repository for supported host and component versions.
 
 ### Codex
 
