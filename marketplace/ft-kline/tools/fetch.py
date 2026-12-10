@@ -3851,6 +3851,8 @@ def _flow_history_items(
                 detail_parts.append(close_label)
         items.append({
             "title": compact_date,
+            "as_of": _intelligence_row_date(row),
+            "date_basis": "provider_record_date" if _intelligence_row_date(row) else "unknown",
             "value": _display_number(net) if net is not None else "--",
             "change": _display_percent(pct) if pct is not None else "",
             "detail": " · ".join(detail_parts),
@@ -3859,6 +3861,36 @@ def _flow_history_items(
             "tone": "up" if net is not None and net > 0 else "down" if net is not None and net < 0 else "",
         })
     return items
+
+
+def _validated_industry_flows(rows, industry, errors):
+    """Do not present an unfiltered multi-industry snapshot as one history."""
+    valid = []
+    rejected = False
+    for row in rows:
+        label = str(_workspace_value(row, "board_name", "sector_name", "industry_name", "industry") or "").strip()
+        if label and label != industry:
+            rejected = True
+            continue
+        valid.append(row)
+    by_date = {}
+    for row in valid:
+        date = _intelligence_row_date(row)
+        if date:
+            by_date.setdefault(date, []).append(row)
+    conflicts = {date for date, group in by_date.items()
+                 if len({json.dumps(row, sort_keys=True, ensure_ascii=False, default=str) for row in group}) > 1}
+    if rejected or conflicts:
+        errors.setdefault("sector", []).append({"code": "industry_flow_identity_mismatch",
+            "message": "行业资金接口返回其他行业或同日冲突记录，已排除；未将查询日期当作历史序列。"})
+    seen, output = set(), []
+    for row in valid:
+        date = _intelligence_row_date(row)
+        if date in conflicts or date and date in seen:
+            continue
+        if date: seen.add(date)
+        output.append(row)
+    return output
 
 
 def _market_rank_items(rows: list[dict[str, Any]], *, market: str = "CN", limit: int = 8) -> list[dict[str, str]]:
@@ -4334,11 +4366,12 @@ def fetch_security_intelligence(symbol: str, *, name: str | None = None, refresh
             errors,
             "sector",
             "ths_industry_daily_flow",
-            sector_name=industry,
+            board_name=industry,
             start_date=industry_start.strftime("%Y%m%d"),
             end_date=industry_end.strftime("%Y%m%d"),
             limit=10,
         )
+        industry_rows = _validated_industry_flows(industry_rows, industry, errors)
         peer_rows = _read_intelligence_section(market, errors, "sector", "supply_chain_subsubindustry_companies", subindustry_name=industry)
     intelligence = {
         "name": name or _symbol_name(market, sym),
@@ -4346,6 +4379,7 @@ def fetch_security_intelligence(symbol: str, *, name: str | None = None, refresh
         "sector": {
             "industry": industry or "--",
             "flow": _flow_history_items(industry_rows, limit=8, fallback=industry or "行业资金", leader=True),
+            "flow_data_freshness": _intelligence_section_state(industry_rows, errors.get("sector", [])).get("data_freshness", {"as_of": None, "freshness": "unknown"}),
             "peers": _intelligence_items(peer_rows, limit=12, fallback="同类公司"),
         },
         "flows": _flow_history_items(flow_rows, limit=10, fallback="个股资金"),

@@ -11,14 +11,14 @@
             "resourceDomains": []
           },
           "prefersBorder": false,
-          "resourceUri": "ui://ft-kline/chart-v7"
+          "resourceUri": "ui://ft-kline/chart-v8"
         }
       },
       "description": "",
       "mimeType": "text/html;profile=mcp-app",
       "name": "ft_kline_chart_v7",
       "title": "FT K-Line",
-      "uri": "ui://ft-kline/chart-v7"
+      "uri": "ui://ft-kline/chart-v8"
     }
   ],
   "tools": [
@@ -385,7 +385,7 @@
     {
       "_meta": {
         "ui": {
-          "resourceUri": "ui://ft-kline/chart-v7"
+          "resourceUri": "ui://ft-kline/chart-v8"
         }
       },
       "description": "",
@@ -574,7 +574,7 @@
     {
       "_meta": {
         "ui": {
-          "resourceUri": "ui://ft-kline/chart-v7"
+          "resourceUri": "ui://ft-kline/chart-v8"
         }
       },
       "description": "",
@@ -916,6 +916,275 @@
         "type": "object"
       },
       "name": "scan_kline",
+      "outputSchema": {
+        "additionalProperties": true,
+        "description": "Declared schema for every Codex/App result, with extensible domain fields.",
+        "properties": {
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ok"
+          }
+        },
+        "title": "ToolOutput",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Manage named target-recalculated recipes in this Codex MCP session. No DSH state is read.",
+      "inputSchema": {
+        "$defs": {
+          "DrawingRequest": {
+            "additionalProperties": false,
+            "properties": {
+              "candidate_number": {
+                "default": 1,
+                "maximum": 5,
+                "minimum": 1,
+                "title": "Candidate Number",
+                "type": "integer"
+              },
+              "color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Color"
+              },
+              "direction": {
+                "default": "both",
+                "enum": [
+                  "ascending",
+                  "descending",
+                  "both"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "lookback_bars": {
+                "default": 240,
+                "maximum": 300,
+                "minimum": 60,
+                "title": "Lookback Bars",
+                "type": "integer"
+              },
+              "lower_color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Lower Color"
+              },
+              "lower_name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Lower Name"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Name"
+              },
+              "tool": {
+                "enum": [
+                  "horizontal",
+                  "trend",
+                  "fibonacci",
+                  "abc",
+                  "channel",
+                  "rectangle",
+                  "double_top",
+                  "double_bottom",
+                  "head_shoulders_top",
+                  "head_shoulders_bottom",
+                  "platform",
+                  "nine_count",
+                  "box_levels"
+                ],
+                "title": "Tool",
+                "type": "string"
+              },
+              "upper_color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Upper Color"
+              },
+              "upper_name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Upper Name"
+              }
+            },
+            "required": [
+              "tool"
+            ],
+            "title": "DrawingRequest",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "save",
+              "delete"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "drawings": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/DrawingRequest"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Drawings"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "drawing_templates_toolArguments",
+        "type": "object"
+      },
+      "name": "drawing_templates",
+      "outputSchema": {
+        "additionalProperties": true,
+        "description": "Declared schema for every Codex/App result, with extensible domain fields.",
+        "properties": {
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ok"
+          }
+        },
+        "title": "ToolOutput",
+        "type": "object"
+      }
+    },
+    {
+      "description": "Recalculate a named recipe on the explicit target chart; atomic, undoable, no guessed coordinates.",
+      "inputSchema": {
+        "properties": {
+          "context_ref": {
+            "title": "Context Ref",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "context_ref",
+          "symbol",
+          "name",
+          "request_id"
+        ],
+        "title": "apply_drawing_template_toolArguments",
+        "type": "object"
+      },
+      "name": "apply_drawing_template",
       "outputSchema": {
         "additionalProperties": true,
         "description": "Declared schema for every Codex/App result, with extensible domain fields.",
@@ -1384,6 +1653,37 @@
                 "title": "Lookback Bars",
                 "type": "integer"
               },
+              "lower_color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Lower Color"
+              },
+              "lower_name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Lower Name"
+              },
               "name": {
                 "anyOf": [
                   {
@@ -1410,10 +1710,42 @@
                   "head_shoulders_top",
                   "head_shoulders_bottom",
                   "platform",
-                  "nine_count"
+                  "nine_count",
+                  "box_levels"
                 ],
                 "title": "Tool",
                 "type": "string"
+              },
+              "upper_color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Upper Color"
+              },
+              "upper_name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Upper Name"
               }
             },
             "required": [
@@ -2148,7 +2480,7 @@
     {
       "_meta": {
         "ui": {
-          "resourceUri": "ui://ft-kline/chart-v7",
+          "resourceUri": "ui://ft-kline/chart-v8",
           "visibility": [
             "app"
           ]
@@ -2202,5 +2534,5 @@
       }
     }
   ],
-  "version": "0.7.1"
+  "version": "0.8.0-dev.20261210.5"
 }

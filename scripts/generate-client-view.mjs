@@ -35,7 +35,7 @@ import { mergeHorizontalLineSnapshot } from './horizontal-lines'
 import { createChartContextPublisher } from './chart-context'
 import { collectDrawingFeedback } from '../drawing-feedback'
 import { drawingSourceKey } from '../chart-observation'
-import { rememberConfirmedDrawings, restoreConfirmedDrawings } from './drawing-library'
+import { rememberConfirmedDrawings, restoreConfirmedDrawings, markConfirmedDrawingReopen } from './drawing-library'
 export const PACKAGE_VERSION = ${JSON.stringify(packageJson.version)}
 
 const VIEW_STYLE = ${JSON.stringify(scopedStyle)}
@@ -66,6 +66,9 @@ export function mountKlineView(root, payload, dependencies = {}) {
   if (!restored) {
     try { payload = restoreConfirmedDrawings(globalThis.localStorage, drawingKey, payload) || payload } catch {}
   }
+  // A confirmed saved view may outlive the host PID after an app upgrade.
+  // Rebind it through the original receipt; this flag grants no write authority.
+  payload = markConfirmedDrawingReopen(payload)
   if (payload?.drawing_guard || payload?.view_source_guard || payload?._live_application_pending) throw new Error('缓存中的绘图候选尚未确认，不能直接渲染。')
   const controller = new AbortController()
   dependencies.restored = restored

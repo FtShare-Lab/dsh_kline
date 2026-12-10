@@ -12,6 +12,19 @@ from tools.calc import run_calc_metrics
 from tools.fetch import _canonical_market_symbol
 
 
+def inspection_signals(close, ma, rsi):
+    """Descriptive conditions, not a purchase score or implicit ranking."""
+    import math
+    if isinstance(rsi, dict): rsi = rsi.get("value")
+    def valid(value): return type(value) in (int, float) and math.isfinite(value)
+    complete = all(valid(ma.get(f"ma{p}")) for p in (5, 10, 20, 30, 60)) and valid(close)
+    trend = "insufficient_history"
+    if complete:
+        trend = "bullish_alignment" if close > max(ma[f"ma{p}"] for p in (5, 10, 20, 30, 60)) and ma["ma20"] > ma["ma30"] > ma["ma60"] else "below_all" if close < min(ma[f"ma{p}"] for p in (5, 10, 20, 30, 60)) else "mixed"
+    position = "unknown" if not valid(close) or not valid(ma.get("ma60")) else "above_ma60" if close > ma["ma60"] else "below_ma60" if close < ma["ma60"] else "at_ma60"
+    return {"trend": trend, "position": position, "temperature": "unknown" if not valid(rsi) else "overbought" if rsi > 70 else "oversold" if rsi < 30 else "neutral", "rsi": rsi}
+
+
 class ScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     symbols: Annotated[list[Annotated[str, Field(min_length=1, max_length=80)]], Field(min_length=1, max_length=50)]
@@ -99,6 +112,7 @@ def scan_symbols(request: ScanRequest, *, fetch: Callable, resolve: Callable) ->
                     "adjust": effective_adjust, "source": fetched.get("source"), "status": fetched.get("status"),
                     "as_of": fetched.get("as_of"), "freshness": fetched.get("freshness"),
                     "latest": latest, "indicator_last": values, "metrics": compact,
+                    "inspection": inspection_signals(latest["close"], values.get("ma", {}), compact.get("rsi", {}).get("last", values.get("rsi"))),
                     "history_complete": fetched.get("history_complete"), "data_freshness": fetched.get("data_freshness"),
                     "bar_time_convention": fetched.get("bar_time_convention"), "fallback_from": fetched.get("fallback_from"),
                     "fallback_reason": fetched.get("fallback_reason"), "warnings": warnings}

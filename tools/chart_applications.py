@@ -131,6 +131,7 @@ def application_status(data: dict) -> dict:
     expired = isinstance(expires, (int, float)) and time.time() * 1000 > expires
     result.update(ok=True, apply_status=data["status"], render_verified=False,
                   history_session=data.get("candidate_chart_session") if data["status"] == "applied" else None,
+                  history_state="available" if data["status"] == "applied" else "awaiting_confirmation" if data["status"] in {"queued", "delivered"} else "unavailable",
                   expired=expired, needs_attention=data["status"] == "outcome_unknown" or expired and data["status"] in {"queued", "delivered"}
                   or feedback["report_status"] == "invalid" or any(i["status"] in {"failed", "unknown"} for i in feedback["items"]),
                   drawing_feedback=feedback,

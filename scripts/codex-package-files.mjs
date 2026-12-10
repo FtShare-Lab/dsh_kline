@@ -35,7 +35,7 @@ const allowlist = [
   'docs/images/news-refresh-loading-v0.6.14.jpg', 'docs/images/news-service-error-v0.6.14.jpg',
   'docs/drawing-interaction-acceptance-2026-11-18.md',
   'docs/price-pattern-rules-v1.md', 'docs/price-pattern-samples-v1.md',
-  'docs/automatic-drawing.md', 'docs/npm-release.md',
+  'docs/automatic-drawing.md', 'docs/npm-release.md', 'docs/watchlist-workflows.md',
   'docs/guide.md', 'docs/guide.en.md', 'docs/drawing-examples.md', 'docs/drawing-examples.en.md', 'docs/chart-functions.md', 'docs/provider-adaptation.md', 'PROVENANCE.md', 'docs/release-acceptance-v0.5.0.md',
   'docs/images/market-overview-v0.6.9.png',
   'docs/images/main-chart-comparison-v0.6.9.png',
@@ -49,7 +49,7 @@ const allowlist = [
   // Only provider/indicator/geometry modules shared by the Codex adapter.
   // DSH context, HTTP application, and snapshot modules are intentionally not
   // present in this archive.
-  'tools/annotations.py', 'tools/calc.py', 'tools/scan.py', 'tools/chart_indicators.py', 'tools/channels.py', 'tools/channel_candidates.py',
+  'tools/annotations.py', 'tools/calc.py', 'tools/scan.py', 'tools/drawing_templates.py', 'tools/chart_indicators.py', 'tools/channels.py', 'tools/channel_candidates.py',
   'tools/baostock_source.py', 'tools/draw.py', 'tools/fetch.py', 'tools/fibonacci.py', 'tools/free_sources.py', 'tools/foreign_daily.py', 'tools/lines.py',
   'tools/pivots.py', 'tools/polylines.py', 'tools/price_bands.py', 'tools/price_series.py',
   'tools/price_sticks.py', 'tools/range_candidates.py', 'tools/rectangles.py', 'tools/trend_lines.py',

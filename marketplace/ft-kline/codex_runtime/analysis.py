@@ -94,7 +94,7 @@ def analyze_rows(rows: list[dict[str, Any]], *, symbol: str, name: str | None, i
             "chart": {"type": "kline", "interval": interval, "rows": selected, "indicators": active,
                       "ma_periods": periods, "marks": marks,
                       "range": {"start": int(selected[0]["time"]), "end": int(selected[-1]["time"])}},
-            "chart_payload": payload, "warnings": [f"ignored unsupported indicators: {', '.join(unknown)}"] if unknown else []}
+            "chart_payload": payload, "warnings": ([f"ignored unsupported indicators: {', '.join(unknown)}"] if unknown else []) + metric_data.get("warnings", [])}
 
 
 def analyze_symbol(symbol: str, *, interval: str = "day", interval_value: int = 1, session_count: int | None = None,
@@ -118,7 +118,9 @@ def analyze_symbol(symbol: str, *, interval: str = "day", interval_value: int = 
                           mark_support_resistance=mark_support_resistance, ma_periods=ma_periods, rsi_period=rsi_period,
                           boll_period=boll_period, boll_std=boll_std, volume_ma=volume_ma, atr_period=atr_period,
                           data_source=str(fetched.get("source") or "ftshare"), data_source_url=fetched.get("source_url"))
+    analysis_warnings = result.get("warnings", [])
     result.update({key: fetched.get(key) for key in ("updated_at", "as_of", "exchange_timezone", "freshness", "status", "notice", "warnings", "volume_unit", "volume_adjustment", "price_adjustment", "timestamp_convention", "history_complete", "history_start", "history_end", "coverage_reason", "source_symbol", "requested_count", "requested_symbol", "resolved_symbol", "fallback_from", "fallback_reason", "bar_time_convention", "trading_date", "data_freshness") if key in fetched})
+    result["warnings"] = list(fetched.get("warnings") or []) + analysis_warnings
     result["fetched_count"] = len(fetched.get("rows") or [])
     return result
 

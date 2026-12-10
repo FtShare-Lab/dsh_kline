@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { rememberConfirmedDrawings, restoreConfirmedDrawings } from '../src/client/drawing-library.ts'
+import { rememberConfirmedDrawings, restoreConfirmedDrawings, markConfirmedDrawingReopen } from '../src/client/drawing-library.ts'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
@@ -68,4 +68,28 @@ test('real confirmed-view callback replaces a restored checkpoint after an edit 
       assert.equal(reopened.chartCommands.at(-1).price,3780)
     } else assert.equal(reopened,undefined,'deleting the final object must not restore the original line')
   }
+})
+
+test('static checkpoints are independent of package version and range presets',()=>{
+  const s=storage();rememberConfirmedDrawings(s,'C',{...payload(),version:'0.7.2-dev',range_key:'5y'})
+  const next={...payload('A.US',[]),version:'0.8.0-dev',range_key:'custom'}
+  assert.equal(restoreConfirmedDrawings(s,'C',next).chartCommands.at(-1).id,'line-A')
+})
+
+
+test('a confirmed incoming workspace already containing drawings is marked for receipt revalidation too',()=>{
+  const incoming=payload()
+  assert.equal(markConfirmedDrawingReopen(incoming).drawing_reopen,true)
+  for(const patch of [{_live_application_pending:true},{drawing_guard:{}},{view_source_guard:{}},{_live_chart_session:'invalid'}])
+    assert.equal(markConfirmedDrawingReopen({...incoming,...patch}).drawing_reopen,undefined)
+})
+test('the real reopened-chart hydration forces a read-only source retry after rendering becomes ready',()=>{
+  const html=readFileSync(new URL('../view/kline.html',import.meta.url),'utf8')
+  const start=html.indexOf('    if (structured.drawing_reopen) {')
+  const end=html.indexOf('    window.__DSH_KLINE_SAVE_VIEW__',start)
+  let retries=0
+  const structured:any={drawing_reopen:true,local_render:false}
+  const context:any={structured,window:{__DSH_KLINE_RETRY_SOURCE__:()=>{assert.equal(structured.local_render,true);retries++}}}
+  runInNewContext(html.slice(start,end),context)
+  assert.equal(retries,1)
 })

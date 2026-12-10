@@ -14,6 +14,12 @@
 
 [安装入口与下载](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-zh) · 支持 DSH 与 Codex。
 
+## 开发中（尚未发布）
+
+自选侧栏新增「巡检当前分组」，按趋势、MA60位置、RSI温度出表，点开标的才切换图表；绘图面板支持保存规则模板与「箱体＋上下沿」整组应用、撤销。DeepSeek Harness 行情服务运行时可后台检查价格预警，关闭图表仍监测；退出或休眠停止，公开报价采样不能保证捕捉瞬时触价。Codex 共用巡检与模板计算，模板限当前 MCP 会话，暂不提供关闭后的后台预警。
+
+详情与旧图形升级边界见[自选工作流说明](docs/watchlist-workflows.md)。当前开发包 `0.8.0-dev.20261210.5`，稳定版仍为 `0.7.1`。
+
 ## 本次更新：更简洁的设置，适配两种宿主
 
 设置按使用与连接、界面偏好、帮助与更新分组，简介和帮助使用简短说明，明确区分 **DeepSeek Harness** 与 **Codex**。Codex 显示会话 Key 与数据保留方式，切换中英文后提示仍保持准确；DeepSeek Harness 保留运行环境检测及本机 Key 保存选项。

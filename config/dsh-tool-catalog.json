@@ -408,6 +408,341 @@
       "name": "scan_kline"
     },
     {
+      "description": "Save/list/delete up to20 named drawing recipes, without prices or dates.\n\nbox_levels means a freshly validated range box plus its lower/upper price\nlines. Applying on another symbol recalculates all anchors; no_candidate\nnever fabricates coordinates. Save replaces the same name explicitly.",
+      "inputSchema": {
+        "$defs": {
+          "DrawingRequest": {
+            "additionalProperties": false,
+            "properties": {
+              "candidate_number": {
+                "default": 1,
+                "maximum": 5,
+                "minimum": 1,
+                "title": "Candidate Number",
+                "type": "integer"
+              },
+              "color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Color"
+              },
+              "direction": {
+                "default": "both",
+                "enum": [
+                  "ascending",
+                  "descending",
+                  "both"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "lookback_bars": {
+                "default": 240,
+                "maximum": 300,
+                "minimum": 60,
+                "title": "Lookback Bars",
+                "type": "integer"
+              },
+              "lower_color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Lower Color"
+              },
+              "lower_name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Lower Name"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Name"
+              },
+              "tool": {
+                "enum": [
+                  "horizontal",
+                  "trend",
+                  "fibonacci",
+                  "abc",
+                  "channel",
+                  "rectangle",
+                  "double_top",
+                  "double_bottom",
+                  "head_shoulders_top",
+                  "head_shoulders_bottom",
+                  "platform",
+                  "nine_count",
+                  "box_levels"
+                ],
+                "title": "Tool",
+                "type": "string"
+              },
+              "upper_color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Upper Color"
+              },
+              "upper_name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Upper Name"
+              }
+            },
+            "required": [
+              "tool"
+            ],
+            "title": "DrawingRequest",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "save",
+              "delete"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "drawings": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/DrawingRequest"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Drawings"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "drawing_templatesArguments",
+        "type": "object"
+      },
+      "name": "drawing_templates"
+    },
+    {
+      "description": "Apply a saved recipe to the explicitly requested current chart, one atomic undoable batch.\n\nReuse request_id after a timeout; never retry an unknown operation with a\nnew ID. Uses the target chart's candles only. Check applied/no_candidate.",
+      "inputSchema": {
+        "properties": {
+          "context_ref": {
+            "title": "Context Ref",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "context_ref",
+          "symbol",
+          "name",
+          "request_id"
+        ],
+        "title": "apply_drawing_templateArguments",
+        "type": "object"
+      },
+      "name": "apply_drawing_template"
+    },
+    {
+      "description": "Manage persistent one-shot >= / <= price alerts; create only when explicitly requested.\n\nFirst fresh quote meeting the condition triggers once. No old-close\ntriggers. Sampled public quotes may be delayed; touches between samples\nare not guaranteed. The local service monitors every60s even with the\nchart panel closed; app/service exit or sleep stops checks. DeepSeek\nHarness displays an inbox notice; OS notifications require user permission.\nRead list for per-rule last_check/last_error/last_quote and worker status.\ntest_notification sends an explicitly labeled local notification test,\nnever a synthetic market trigger; repeat tests within60s reuse one event.",
+      "inputSchema": {
+        "$defs": {
+          "PriceAlertRequest": {
+            "additionalProperties": false,
+            "properties": {
+              "direction": {
+                "enum": [
+                  "above",
+                  "below"
+                ],
+                "title": "Direction",
+                "type": "string"
+              },
+              "note": {
+                "default": "",
+                "maxLength": 48,
+                "title": "Note",
+                "type": "string"
+              },
+              "price": {
+                "exclusiveMinimum": 0,
+                "title": "Price",
+                "type": "number"
+              },
+              "request_id": {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]+$",
+                "title": "Request Id",
+                "type": "string"
+              },
+              "symbol": {
+                "maxLength": 40,
+                "minLength": 3,
+                "title": "Symbol",
+                "type": "string"
+              }
+            },
+            "required": [
+              "request_id",
+              "symbol",
+              "price",
+              "direction"
+            ],
+            "title": "PriceAlertRequest",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "create",
+              "delete",
+              "acknowledge",
+              "test_notification"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Alert Id"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Event Id"
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PriceAlertRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "price_alertsArguments",
+        "type": "object"
+      },
+      "name": "price_alerts"
+    },
+    {
       "description": "Replace the user's persistent watchlist with a validated complete state.",
       "inputSchema": {
         "properties": {
@@ -2067,6 +2402,37 @@
                 "title": "Lookback Bars",
                 "type": "integer"
               },
+              "lower_color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Lower Color"
+              },
+              "lower_name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Lower Name"
+              },
               "name": {
                 "anyOf": [
                   {
@@ -2093,10 +2459,42 @@
                   "head_shoulders_top",
                   "head_shoulders_bottom",
                   "platform",
-                  "nine_count"
+                  "nine_count",
+                  "box_levels"
                 ],
                 "title": "Tool",
                 "type": "string"
+              },
+              "upper_color": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "info",
+                      "warning",
+                      "danger",
+                      "success"
+                    ],
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Upper Color"
+              },
+              "upper_name": {
+                "anyOf": [
+                  {
+                    "maxLength": 48,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Upper Name"
               }
             },
             "required": [
@@ -2726,7 +3124,7 @@
       "name": "prepare_chart_edit"
     },
     {
-      "description": "Queue exactly this prepared candidate for its owning live view, never select a global chart.\n\nIdempotent for this immutable candidate. Queued/delivered do not prove application.\nRead get_chart_edit_status; applied confirms view state only, not screen pixels.\nUnknown outcomes stop automatic retries. No candle fetch or ordinary renderer bypass.",
+      "description": "Queue exactly this prepared candidate for its owning live view, never select a global chart.\n\nIdempotent for this immutable candidate. Queued/delivered do not prove application.\nhistory_session is populated only after the owning view confirms applied;\nhistory_state=awaiting_confirmation explains a null token. Read status next.\nRead get_chart_edit_status; applied confirms view state only, not screen pixels.\nUnknown outcomes stop automatic retries. No candle fetch or ordinary renderer bypass.",
       "inputSchema": {
         "properties": {
           "candidate_chart_session": {
@@ -4265,5 +4663,5 @@
       "name": "verify_chart_drawings"
     }
   ],
-  "version": "0.7.1"
+  "version": "0.8.0-dev.20261210.5"
 }

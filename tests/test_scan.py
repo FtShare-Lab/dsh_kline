@@ -115,3 +115,27 @@ def test_scan_exception_does_not_echo_internal_credentials():
     result = scan_symbols(ScanRequest(symbols=["AAPL.US"]), fetch=fail, resolve=resolve)
     assert not result["ok"] and result["failure_count"] == 1
     assert "private-token" not in json.dumps(result)
+
+
+def test_inspection_conditions_are_explicit_and_do_not_treat_null_as_zero():
+    from tools.scan import inspection_signals
+    ma={f'ma{p}':v for p,v in zip((5,10,20,30,60),(9,8,7,6,5))}
+    assert inspection_signals(10,ma,71)['trend']=='bullish_alignment'
+    assert inspection_signals(4,ma,29)['trend']=='below_all'
+    assert inspection_signals(5,ma,None)['position']=='at_ma60'
+    assert inspection_signals(5,{},None)=={'trend':'insufficient_history','position':'unknown','temperature':'unknown','rsi':None}
+    assert inspection_signals(10,ma,70)['temperature']=='neutral'
+
+
+def test_small_indicator_windows_report_required_bars_instead_of_silent_null():
+    from tools.calc import run_calc_metrics
+    result=run_calc_metrics(candles(3),metrics=['rsi','atr','bollinger'])
+    assert result['rsi']['last'] is None
+    assert {w['indicator']:w['required_bars'] for w in result['warnings']}=={'rsi':15,'atr':15,'bollinger':20}
+    assert all(w['actual_bars']==3 for w in result['warnings'])
+
+
+def test_inspection_extracts_timestamped_rsi_value_from_the_actual_calculator_contract():
+    result=scan_symbols(ScanRequest(symbols=['600036.XSHG']),fetch=fetched,resolve=resolve)['results'][0]
+    assert result['inspection']['rsi']==result['metrics']['rsi']['last']['value']
+    assert result['inspection']['temperature']!='unknown'

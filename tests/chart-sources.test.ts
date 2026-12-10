@@ -487,3 +487,31 @@ test('real browser source handoff → Python guarded weekly drawing → receipt 
     assert.deepEqual(JSON.parse(await readFile(join(f.runtime,'sessions',parent+'.json'),'utf8')),f.original)
   } finally {publisher?.dispose();await new Promise(resolve=>setTimeout(resolve,50));await f.close()}
 })
+
+test('restart migration requires the exact confirmed receipt and conversation, then creates a new current-host source',async()=>{
+  const f=await fixture();const oldPid=process.pid+100000
+  try {
+    const old={...payload('day',daily),data_meta:{source:'fixture'},drawing_guard:{conversation_id:'A',context_ref:ref,view_id:viewId,request_id:'confirmed-edit'}}
+    await writeFile(join(f.runtime,'sessions',parent+'.json'),JSON.stringify({...f.original,host_process_id:oldPid,payload:old}))
+    const directory=join(f.runtime,'edits',String(oldPid),ref,'applications');await mkdir(directory,{recursive:true})
+    const receipt={status:'applied',confirmed_chart_session:parent,conversation_id:'A',context_ref:ref,host_process_id:oldPid,view_id:viewId,request_id:'confirmed-edit'}
+    const path=join(directory,parent+'.json');await writeFile(path,JSON.stringify(receipt))
+    const raw={...old,local_render:true,drawing_reopen:true};delete (raw as any).drawing_guard
+    const view={...f.v,ref:'m'.repeat(32),view:'q'.repeat(32),state:state(raw)}
+    await assert.rejects(()=>f.sources.assess({...view,conversation:'foreign'},raw),/unconfirmed_source_parent/)
+    await writeFile(path,JSON.stringify({...receipt,status:'queued'}))
+    await assert.rejects(()=>f.sources.assess(view,raw),/unconfirmed_source_parent/)
+    await writeFile(path,JSON.stringify(receipt))
+    await assert.rejects(()=>f.sources.assess(view,{...raw,data_meta:{source:'different'}}),/checkpoint_identity_mismatch/)
+    const result=await f.sources.assess(view,raw)
+    assert.ok(result.handoff)
+    const saved=JSON.parse(await readFile(join(f.runtime,'sessions',result.handoff.chart_session+'.json'),'utf8'))
+    assert.equal(saved.host_process_id,process.pid)
+    assert.deepEqual(drawingInventory(saved.payload),drawingInventory(old))
+    const withoutPayload={...view,ref:'z'.repeat(32),state:{...view.state,data_provenance:{provider:'fixture'}}}
+    const inferred=await f.sources.assess(withoutPayload)
+    assert.ok(inferred.handoff,'exact confirmed state can rebind even before the browser payload is ready')
+    assert.equal(inferred.handoff.status,'offered')
+    assert.equal((await f.sources.assess({...withoutPayload,ref:'x'.repeat(32),state:{...withoutPayload.state,data_provenance:{provider:'other'}}})).status.reason,'source_snapshot_mismatch')
+  } finally {await f.close()}
+})

@@ -15,7 +15,7 @@ from tools.chart_applications import request_chart_apply, read_edit_status
 from tools.lines import LineError
 
 
-from tools.drawing_requests import DrawingRequest, analysis_for
+from tools.drawing_requests import DrawingRequest, analysis_for, request_edits
 
 async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
     """Idempotent task. No data fetching or automatic cross-view rebinding."""
@@ -26,6 +26,8 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
     if type(wait_ms) is not int or not 0 <= wait_ms <= 5000:
         raise LineError("invalid_drawing_wait", "绘图等待时间超出允许范围。")
     requests = [r if isinstance(r, DrawingRequest) else DrawingRequest.model_validate(r) for r in drawings]
+    if sum(3 if r.tool == "box_levels" else 1 for r in requests) > 8:
+        raise LineError("drawing_task_too_large", "一次最多生成8个图形，箱体与上下沿占3个。")
     # Validate the reference before using it as a directory component, including replays.
     from tools.chart_applications import application_path
     directory = application_path(context_ref, "a" * 32).parent.parent / "tasks"
@@ -62,22 +64,12 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
                 function, parameters, kind = analysis_for(request)
                 result = run_function(**binding, function=function, parameters=parameters)
                 summary = result["summary"]
-                available = bool(summary.get("marks")) if kind == "nine_count" else len(summary.get("candidates", [])) >= request.candidate_number
-                item = {"tool": request.tool, "status": "selected" if available else "no_candidate"}
+                children = request_edits(request, result, kind)
+                item = {"tool": request.tool, "status": "selected" if children else "no_candidate", "object_count": len(children)}
                 record["items"].append(item)
-                if not available:
+                if not children:
                     item["reasons"] = summary.get("rejection_counts", summary.get("limitations", []))
-                    continue
-                edit = {"kind": kind, "action": "create"}
-                if kind == "nine_count":
-                    edit["result_ref"] = result["result_ref"]
-                else:
-                    edit.update(candidate_result_ref=result["result_ref"], candidate_number=request.candidate_number,
-                                user_confirmed_candidate=True)
-                for key in ("name", "color"):
-                    if getattr(request, key) is not None:
-                        edit[key] = getattr(request, key)
-                edits.append(edit)
+                edits.extend(children)
             if not edits:
                 record["result"] = {"ok": True, "status": "no_candidate", "items": record["items"], "chart_modified": False}
                 chart_service._atomic_runtime_json(path, record)
@@ -85,9 +77,13 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
             prepared = prepare_chart_edit(**binding, request_id="multi:" + request_id,
                                           edit=ChartEdit(kind="drawing_batch", action="create", edits=edits))
             record["candidate"] = prepared["chart_session"]
-            selected = (item for item in record["items"] if item["status"] == "selected")
-            for item, obj in zip(selected, prepared["object"]["objects"]):
-                item["object_id"] = obj.get("id")
+            offset = 0
+            for item in record["items"]:
+                count = item["object_count"]
+                if count:
+                    ids = [obj.get("id") for obj in prepared["object"]["objects"][offset:offset + count]]
+                    item.update(object_id=ids[0], object_ids=ids)
+                    offset += count
             chart_service._atomic_runtime_json(path, record)
         candidate = record["candidate"]
         # request_apply is itself single-delivery and safe after a lost response.

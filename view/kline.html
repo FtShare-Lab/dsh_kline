@@ -1217,6 +1217,30 @@
     .news-item { gap: 4px 10px; }
     .news-item-summary { grid-column: 1 / -1; }
   }
+
+  .research-dialog { position: fixed; inset: 0; width: min(980px, calc(100% - 32px)); max-height: calc(100% - 40px); margin: auto; padding: 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--text); box-sizing: border-box; }
+  .research-dialog::backdrop { background: rgba(0,0,0,.4); }
+  .research-dialog header { display: flex; align-items: start; justify-content: space-between; gap: 16px; position: static; padding: 0; background: none; border: 0; }
+  .research-dialog h2 { font-size: 20px; margin: 0 0 6px; line-height: 1.4; }
+  .research-hint { color: var(--text-soft); font-size: 12px; line-height: 1.6; margin: 10px 0; }
+  .research-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .research-dialog select, .research-dialog input, #alertDirection { color: var(--text); background: var(--bg-soft); border: 1px solid var(--border); border-radius: 6px; padding: 8px; max-width: 100%; }
+  .inspection-scroll { overflow: auto; max-height: 56vh; border: 1px solid var(--border); border-radius: 7px; }
+  .inspection-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .inspection-table th { position: sticky; top: 0; background: var(--bg-soft); text-align: left; color: var(--text-soft); font-weight: 500; }
+  .inspection-table th, .inspection-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); }
+  .inspection-table td:first-child { position: sticky; left: 0; background: var(--bg); }
+  .inspection-table button { color: var(--text); text-align: left; background: none; border: 0; cursor: pointer; font: inherit; padding: 0; }
+  .inspection-table small { color: var(--text-soft); display: block; margin-top: 4px; }
+  .research-dialog button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .template-dialog { width: min(600px, calc(100% - 32px)); }
+  .template-dialog hr { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
+  .template-recipe { font-size: 13px; padding: 12px; background: var(--bg-soft); border-left: 3px solid var(--accent); line-height: 1.7; }
+  .template-field { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; font-size: 13px; }
+  #alertEvents { max-height: 180px; overflow: auto; font-size: 12px; }
+  #watchlistInspectBtn { margin: 6px 10px; }
+  @media (max-width: 560px) { .research-dialog { padding: 16px; width: calc(100% - 16px); } .template-field { grid-template-columns: 1fr; } }
+
 </style>
 </head>
 <body>
@@ -1480,10 +1504,14 @@
       </div>
     </div>
     <div class="alert-menu-wrap">
-      <button class="btn" id="alertMenuBtn" type="button" aria-haspopup="dialog" aria-expanded="false" title="仅在本页打开时检查">预警</button>
+      <button class="btn" id="alertMenuBtn" type="button" aria-haspopup="dialog" aria-expanded="false" title="行情服务运行时后台检查；退出或休眠后停止">预警</button>
       <div class="alert-popover" id="alertPopover" role="dialog" aria-label="价格预警">
         <div class="alert-fields"><input id="alertPriceInput" type="number" inputmode="decimal" step="0.01" placeholder="价格" aria-label="预警价格" /><input id="alertNoteInput" type="text" maxlength="32" placeholder="备注（可选）" aria-label="预警备注" /><button class="btn primary" id="addAlertBtn" type="button">+</button></div>
-        <div class="alert-list" id="alertList"></div>
+        <select id="alertDirection" aria-label="预警条件"><option value="above">≥ 到达上方价位</option><option value="below">≤ 到达下方价位</option></select>
+        <p class="research-hint" id="alertMonitorState" role="status"></p>
+        <button class="btn" id="alertFromDrawing" type="button">使用选中水平线</button>
+        <button class="btn" id="alertNotificationPermission" type="button">开启系统通知</button><button class="btn" id="alertTestNotification" type="button">测试通知</button>
+        <div class="alert-list" id="alertList"></div><div id="alertEvents"></div>
       </div>
     </div>
     <div class="compare-menu-wrap">
@@ -1506,9 +1534,9 @@
     </div>
   </div>
 <section class="drawing-workbench" id="drawingWorkbench" aria-label="绘图工具">
-  <div class="workbench-tool-row" id="workbenchToolRow"><label class="workbench-field" id="workbenchTypeField"><span data-i18n="drawingTool">工具</span><select id="workbenchType"><option value="horizontal" data-i18n="drawHorizontal">水平线</option><option value="trend" data-i18n="drawTrend">趋势线</option><option value="channel" data-i18n="drawChannel">平行通道</option><option value="rectangle" data-i18n="drawRectangle">平台框</option><option value="fibonacci" data-i18n="drawFibonacci">斐波那契</option><option value="abc" data-i18n="drawAbc">ABC</option><option value="pattern_double_top" data-i18n="drawDoubleTop">双顶</option><option value="pattern_double_bottom" data-i18n="drawDoubleBottom">双底</option><option value="pattern_head_shoulders_top" data-i18n="drawHeadShouldersTop">头肩顶</option><option value="pattern_head_shoulders_bottom" data-i18n="drawHeadShouldersBottom">头肩底</option><option value="pattern_platform" data-i18n="drawPlatformStatus">平台突破／失效</option><option value="nine_count" data-i18n="drawNineCount">九转计数</option></select></label><span id="workbenchIndicatorTitle" hidden></span><div class="workbench-actions"><button class="btn primary" id="workbenchCandidateBtn" type="button" hidden>绘图</button><button class="btn primary" id="workbenchPick" type="button">手动选点</button><button class="btn primary" id="workbenchMoreButton" type="button" aria-expanded="false">设置</button></div><div class="pattern-actions"><button class="btn primary" id="patternAnalyze" type="button">绘图</button><button class="btn primary" id="patternManual" type="button" hidden>手动选点</button><button class="btn primary" id="patternMoreButton" type="button" aria-expanded="false">设置</button></div><button class="btn primary" id="workbenchMultiBtn" data-i18n="multiDraw" type="button" aria-expanded="false" aria-controls="drawingMultiOptions" title="一次绘制多个图形">多图</button><button class="btn" id="clearBtn" type="button" aria-haspopup="dialog" aria-expanded="false">清除</button><div class="overflow-menu" id="workbenchOverflow" hidden><button class="btn" id="workbenchOverflowBtn" type="button" aria-label="更多绘图操作" aria-expanded="false" aria-controls="workbenchOverflowPanel"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button><div class="overflow-panel" id="workbenchOverflowPanel" role="group" aria-label="更多绘图操作"></div></div><button class="btn workbench-close" id="workbenchClose" type="button" aria-label="关闭绘图面板" title="关闭绘图面板">×</button></div>
+  <div class="workbench-tool-row" id="workbenchToolRow"><label class="workbench-field" id="workbenchTypeField"><span data-i18n="drawingTool">工具</span><select id="workbenchType"><option value="horizontal" data-i18n="drawHorizontal">水平线</option><option value="trend" data-i18n="drawTrend">趋势线</option><option value="channel" data-i18n="drawChannel">平行通道</option><option value="rectangle" data-i18n="drawRectangle">平台框</option><option value="fibonacci" data-i18n="drawFibonacci">斐波那契</option><option value="abc" data-i18n="drawAbc">ABC</option><option value="pattern_double_top" data-i18n="drawDoubleTop">双顶</option><option value="pattern_double_bottom" data-i18n="drawDoubleBottom">双底</option><option value="pattern_head_shoulders_top" data-i18n="drawHeadShouldersTop">头肩顶</option><option value="pattern_head_shoulders_bottom" data-i18n="drawHeadShouldersBottom">头肩底</option><option value="pattern_platform" data-i18n="drawPlatformStatus">平台突破／失效</option><option value="nine_count" data-i18n="drawNineCount">九转计数</option></select></label><span id="workbenchIndicatorTitle" hidden></span><div class="workbench-actions"><button class="btn primary" id="workbenchCandidateBtn" type="button" hidden>绘图</button><button class="btn primary" id="workbenchPick" type="button">手动选点</button><button class="btn primary" id="workbenchMoreButton" type="button" aria-expanded="false">设置</button></div><div class="pattern-actions"><button class="btn primary" id="patternAnalyze" type="button">绘图</button><button class="btn primary" id="patternManual" type="button" hidden>手动选点</button><button class="btn primary" id="patternMoreButton" type="button" aria-expanded="false">设置</button></div><button class="btn primary" id="workbenchMultiBtn" data-i18n="multiDraw" type="button" aria-expanded="false" aria-controls="drawingMultiOptions" title="一次绘制多个图形">多图</button><button class="btn" id="clearBtn" type="button" aria-haspopup="dialog" aria-expanded="false">清除</button><div class="overflow-menu" id="workbenchOverflow" hidden><button class="btn" id="workbenchOverflowBtn" type="button" aria-label="更多绘图操作" aria-expanded="false" aria-controls="workbenchOverflowPanel"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button><div class="overflow-panel" id="workbenchOverflowPanel" role="group" aria-label="更多绘图操作"></div></div><button class="btn" id="drawingTemplatesBtn" type="button" data-i18n="drawingTemplates">模板</button><button class="btn workbench-close" id="workbenchClose" type="button" aria-label="关闭绘图面板" title="关闭绘图面板">×</button></div>
   <div id="drawingMultiOptions" class="drawing-multi-options" hidden role="group" aria-label="组合绘图">
-    <label><input type="checkbox" data-multi-tool="horizontal"> <span data-i18n="drawHorizontal">水平线</span></label><label><input type="checkbox" data-multi-tool="trend"> <span data-i18n="drawTrend">趋势线</span></label><label><input type="checkbox" data-multi-tool="fibonacci"> <span data-i18n="drawFibonacci">斐波那契</span></label><label><input type="checkbox" data-multi-tool="abc" checked> ABC</label><label><input type="checkbox" data-multi-tool="channel" data-direction="descending" checked> <span data-i18n="descendingChannel">下降通道</span></label><label><input type="checkbox" data-multi-tool="channel" data-direction="ascending"> <span data-i18n="ascendingChannel">上升通道</span></label><label><input type="checkbox" data-multi-tool="double_bottom"> <span data-i18n="drawDoubleBottom">双底</span></label><label><input type="checkbox" data-multi-tool="double_top"> <span data-i18n="drawDoubleTop">双顶</span></label><label><input type="checkbox" data-multi-tool="head_shoulders_bottom"> <span data-i18n="drawHeadShouldersBottom">头肩底</span></label><label><input type="checkbox" data-multi-tool="platform"> <span data-i18n="drawPlatformStatus">平台突破／失效</span></label><label><input type="checkbox" data-multi-tool="nine_count"> <span data-i18n="drawNineCount">九转计数</span></label><button class="btn primary" id="drawingMultiApply" data-i18n="drawSelected" type="button">绘制所选</button>
+    <label><input type="checkbox" data-multi-tool="box_levels"> <span data-i18n="boxLevels">箱体＋上下沿</span></label><label><input type="checkbox" data-multi-tool="horizontal"> <span data-i18n="drawHorizontal">水平线</span></label><label><input type="checkbox" data-multi-tool="trend"> <span data-i18n="drawTrend">趋势线</span></label><label><input type="checkbox" data-multi-tool="fibonacci"> <span data-i18n="drawFibonacci">斐波那契</span></label><label><input type="checkbox" data-multi-tool="abc" checked> ABC</label><label><input type="checkbox" data-multi-tool="channel" data-direction="descending" checked> <span data-i18n="descendingChannel">下降通道</span></label><label><input type="checkbox" data-multi-tool="channel" data-direction="ascending"> <span data-i18n="ascendingChannel">上升通道</span></label><label><input type="checkbox" data-multi-tool="double_bottom"> <span data-i18n="drawDoubleBottom">双底</span></label><label><input type="checkbox" data-multi-tool="double_top"> <span data-i18n="drawDoubleTop">双顶</span></label><label><input type="checkbox" data-multi-tool="head_shoulders_bottom"> <span data-i18n="drawHeadShouldersBottom">头肩底</span></label><label><input type="checkbox" data-multi-tool="platform"> <span data-i18n="drawPlatformStatus">平台突破／失效</span></label><label><input type="checkbox" data-multi-tool="nine_count"> <span data-i18n="drawNineCount">九转计数</span></label><button class="btn primary" id="drawingMultiApply" data-i18n="drawSelected" type="button">绘制所选</button>
   </div>
   <div class="clear-popover" id="clearPopover" role="dialog" aria-label="清除当前绘图"><p class="clear-scope" id="clearConfirmText"></p><div class="clear-popover-actions"><button class="btn" id="cancelClearBtn" type="button" data-i18n="clearCancel">取消</button><button class="btn primary" id="confirmClearBtn" type="button" data-i18n="clearConfirmAction">清空</button></div></div>
   <section class="pattern-workbench" id="patternWorkbench" hidden aria-label="形态与九转">
@@ -1589,6 +1617,24 @@
 <section class="security-panel insight-panel" id="companyWorkspacePanel" role="tabpanel" aria-labelledby="securityTabCompany" hidden></section>
 </div>
 </div>
+
+<dialog id="inspectionDialog" class="research-dialog" aria-labelledby="inspectionTitle">
+ <header><div><h2 id="inspectionTitle">自选巡检</h2><p class="research-hint" id="inspectionScope"></p></div><button class="btn" data-close-research="inspectionDialog" type="button" aria-label="关闭 / Close">×</button></header>
+ <div class="research-controls"><select id="inspectionFilter" aria-label="筛选 / Filter"></select><button class="btn primary" id="inspectionRun" type="button">开始巡检</button><button class="btn" id="inspectionCancel" type="button" hidden>停止</button></div>
+ <p class="research-hint" id="inspectionProgress" role="status" aria-live="polite"></p>
+ <div class="inspection-scroll"><table class="inspection-table"><thead id="inspectionHead"></thead><tbody id="inspectionRows"></tbody></table></div>
+ <p class="research-hint" id="inspectionRules"></p>
+</dialog>
+<dialog id="templatesDialog" class="research-dialog template-dialog" aria-labelledby="templatesTitle">
+ <header><h2 id="templatesTitle">绘图模板</h2><button class="btn" data-close-research="templatesDialog" type="button" aria-label="关闭 / Close">×</button></header>
+ <p class="research-hint" id="templatePolicy"></p>
+ <div class="research-controls"><select id="templateSelect" aria-label="选择模板 / Choose template"></select><button class="btn" id="templateDelete" type="button">删除</button><button class="btn primary" id="templateApply" type="button">应用到当前图</button></div>
+ <p id="templateRecipe" class="template-recipe"></p>
+ <hr><label class="template-field"><span id="templateNameLabel">模板名称</span><input id="templateName" maxlength="48" placeholder="如：箱体与上下沿" /></label>
+ <div class="research-controls"><button class="btn" id="templateCapture" type="button">读取当前图组合</button><button class="btn" id="templateUseMulti" type="button">读取多图勾选项</button><button class="btn primary" id="templateSave" type="button">保存模板</button></div>
+ <p id="templateDraft" class="template-recipe"></p><p id="templateStatus" class="research-hint" role="status" aria-live="polite"></p>
+</dialog>
+
 <aside class="watchlist-rail" id="watchlistRail" aria-label="自选列表" aria-hidden="true">
   <div class="watchlist-rail-header"><span id="watchlistRailHeading">自选</span><button class="btn icon-btn" id="watchlistRailCloseBtn" type="button" title="收起自选侧栏" aria-label="收起自选侧栏">&times;</button></div>
   <div class="watchlist-groupbar">
@@ -1599,6 +1645,7 @@
       <button class="btn watchlist-group-action" id="watchlistRailGroupDeleteBtn" type="button" title="删除分组" aria-label="删除分组"><span aria-hidden="true">&times;</span></button>
     </div>
   </div>
+  <button class="btn" id="watchlistInspectBtn" type="button" data-i18n="inspectWatchlist">巡检当前分组</button>
   <div class="watchlist-overview"><div class="watchlist-summary" id="watchlistSummary"></div><div class="watchlist-batchbar"><select class="watchlist-sort" id="watchlistSortSelect" aria-label="自选排序"></select><button class="btn watchlist-batch-open" id="watchlistBatchOpenBtn" type="button" title="打开所选标的">打开所选</button><button class="btn watchlist-import" id="watchlistImportBtn" type="button" title="批量导入自选">导入</button></div></div>
   <div class="watchlist-batch-actions" id="watchlistBatchBar" hidden><span class="watchlist-batch-count">已选 <b id="watchlistBatchCount">0</b></span><button class="btn" id="watchlistBatchAllBtn" type="button">全选</button><select class="watchlist-sort" id="watchlistBatchMoveSelect" aria-label="移动到分组"></select><button class="btn" id="watchlistBatchDeleteBtn" type="button">删除所选</button></div>
   <div class="watchlist-items watchlist-rail-items" id="watchlistRailItems"></div>
@@ -2009,6 +2056,7 @@ const RANGE_PRESETS = {
 };
 const UI_COPY = {
   zh: {
+    removeAlert:"删除预警", inspectWatchlist:"巡检当前分组", drawingTemplates:"模板", boxLevels:"箱体＋上下沿",
     interfaceLabel: "UI", interfaceTab: "工作台标签", interfaceTitle: "图表界面", interfaceAuto: "自动（经典侧栏）", interfaceClassic: "经典独立侧栏（推荐）", interfaceAutoHelp: "兼容旧设置；默认保留随时可用的经典 K 按钮。", interfaceClassicHelp: "新对话即可使用 K 按钮，保留右侧展开和宽度拖动体验。", interfaceTabHelp: "在新版工作台中以原生 Tab 打开 K 线助手。", interfaceFallback: "当前宿主没有可用的标签接口，暂时使用经典侧栏。", interfaceAutoOpen: "分析完成后自动打开 K 线界面", interfaceSave: "保存并刷新", interfaceSaveFailed: "无法保存偏好，请允许浏览器本地存储后重试。", interfaceUpgrade: "K 线界面", interfaceUpgradeHelp: "默认使用经典独立侧栏，也可选择工作台标签。", interfaceWelcomeHint: "随时通过右上角“UI”按钮切换显示方式。", interfaceKeep: "保持当前界面", interfaceChoose: "查看并选择界面", interfaceCurrent: "当前：{preference} · 正在使用 {mode}",
     toolbarHint: "单击 K 线 · 再点终点选择区间 · 可查看区间统计",
     capDaily: "日 K", capIndicators: "技术指标", capMinute: "分钟 K", capNews: "新闻", capMarket: "大盘", capCompany: "公司资料", capAvailable: "当前可用", capSourceDependent: "取决于数据源", capLocked: "当前套餐未提供", capNotTested: "尚未测试",
@@ -2029,6 +2077,7 @@ const UI_COPY = {
     day: "日线", week: "周线", month: "月线", quarter: "季线", year: "年线", productName: "非凸 K 线助手",
   },
   en: {
+    removeAlert:"Remove alert", inspectWatchlist:"Inspect this group", drawingTemplates:"Templates", boxLevels:"Box + boundary levels",
     interfaceLabel: "UI", interfaceTab: "Workspace tab", interfaceTitle: "Chart interface", interfaceAuto: "Automatic (classic sidebar)", interfaceClassic: "Classic sidebar (recommended)", interfaceAutoHelp: "For legacy settings; the always-available classic K button remains the default.", interfaceClassicHelp: "Use the K button from a new conversation, with the familiar draggable right sidebar.", interfaceTabHelp: "Open K-line Assistant as a native tab in the updated workbench.", interfaceFallback: "Workspace tabs are unavailable in this host. Using the classic sidebar.", interfaceAutoOpen: "Open the K-line interface after analysis", interfaceSave: "Save and reload", interfaceSaveFailed: "Could not save preferences. Allow browser local storage and try again.", interfaceUpgrade: "K-line interface", interfaceUpgradeHelp: "Classic sidebar is the default; choose a workspace tab for a tabbed workflow.", interfaceWelcomeHint: "Change your display mode anytime using UI in the top-right corner.", interfaceKeep: "Keep this interface", interfaceChoose: "Choose an interface", interfaceCurrent: "Current: {preference} · Using {mode}",
     toolbarHint: "Click a candle, then another one for a range. Click annotations to cite them.",
     capDaily: "Daily K-lines", capIndicators: "Technical indicators", capMinute: "Minute K-lines", capNews: "News", capMarket: "Market data", capCompany: "Company data", capAvailable: "Available now", capSourceDependent: "Source dependent", capLocked: "Not included in current plan", capNotTested: "Not tested",
@@ -2480,7 +2529,7 @@ function saveWorkspacePreferences() {
       canvasHeight: canvasBaseHeightOverride,
       indicators: { maVisible, emaVisible, vwapVisible, volVisible, macdVisible, kdjVisible, bollVisible, rsiVisible, atrVisible, config: indicatorConfig },
       watchlistRailOpen,
-      priceAlerts,
+      priceAlerts: priceAlerts.filter(alert => !alert.backend),
       comparisons: comparisonSeries.map((item) => ({ symbol: item.symbol, name: item.name, visible: item.visible !== false })),
       userDrawings,
       customLevels,
@@ -5703,37 +5752,39 @@ function renderPriceAlerts() {
     list.innerHTML = `<div class="alert-empty">${escapeHtml(t("alertEmpty"))}</div>`;
     return;
   }
-  list.innerHTML = alerts.map((alert) => `<div class="alert-item"><span class="alert-item-main">${escapeHtml(formatPrice(alert.price))}${alert.note ? ` · ${escapeHtml(alert.note)}` : ""}</span><button class="btn icon-btn" type="button" data-remove-alert-id="${escapeHtml(alert.id)}" aria-label="${escapeHtml(t("alertRemoved"))}" title="${escapeHtml(t("alertRemoved"))}">&times;</button></div>`).join("");
+  const condition = alert => !alert.backend ? researchText("旧点位，尚未启用后台监测", "Legacy marker, not monitored") : alert.status === "triggered" ? researchText("已触发", "Triggered") : alert.last_error === "quote_stale_or_future" ? researchText("行情过期，等待下次有效报价", "Quote stale; waiting for a valid update") : alert.last_error === "quote_predates_alert" ? researchText("旧报价早于预警，开市后重试", "Quote predates this alert; retrying after market opens") : alert.last_error ? researchText("行情不可用，请检查网络或代码", "Quote unavailable; check network or symbol") : !alert.last_check ? researchText("等待首次检查", "Waiting for first check") : researchText("监测中", "Monitoring");
+  list.innerHTML = alerts.map(alert => `<div class="alert-item"><span class="alert-item-main">${escapeHtml((alert.backend ? (alert.direction === "above" ? "≥ " : "≤ ") : "") + formatPrice(alert.price))} · ${escapeHtml(condition(alert))}${alert.note ? ` · ${escapeHtml(alert.note)}` : ""}${alert.last_observation ? `<br><small>${escapeHtml(researchDate(alert.last_observation.as_of))} · ${escapeHtml(alert.last_observation.source || "--")}</small>` : ""}${!alert.backend ? `<button class="btn" data-enable-alert-id="${escapeHtml(alert.id)}" type="button">${researchText("填写此点位", "Use this level")}</button>` : ""}</span><button class="btn icon-btn" type="button" data-remove-alert-id="${escapeHtml(alert.id)}" aria-label="${escapeHtml(t("removeAlert"))}">&times;</button></div>`).join("");
 }
-function addPriceAlert() {
+async function addPriceAlert() {
+  const button = document.getElementById("addAlertBtn");
+  if (button.disabled) return;
   const price = Number(document.getElementById("alertPriceInput")?.value);
-  const note = String(document.getElementById("alertNoteInput")?.value || "").trim().slice(0, 32);
-  if (!currentSymbol || !Number.isFinite(price) || price <= 0) {
-    setChartStatus(t("alertPrice"));
-    return;
-  }
-  if (priceAlerts.length >= MAX_PRICE_ALERTS) return;
-  const existing = priceAlerts.find((alert) => alert.symbol === currentSymbol && Math.abs(alert.price - price) < 0.000001);
-  if (existing) {
-    existing.note = note || existing.note;
-  } else {
-    priceAlerts.push({ id: `${currentSymbol}:${price}:${Date.now()}`, symbol: currentSymbol, price, note });
-  }
-  document.getElementById("alertPriceInput").value = "";
-  document.getElementById("alertNoteInput").value = "";
-  renderPriceAlerts();
-  drawPriceAlertOverlays();
-  saveWorkspacePreferences();
-  setChartStatus(t("alertAdded"));
-  window.setTimeout(() => setChartStatus(""), 1000);
+  const note = String(document.getElementById("alertNoteInput")?.value || "").trim().slice(0,32);
+  if (!currentSymbol || !Number.isFinite(price) || price <= 0) { setChartStatus(t("alertPrice")); return; }
+  button.disabled = true;
+  try {
+    const condition = {symbol:currentSymbol,price,note,direction:document.getElementById("alertDirection").value};
+    const signature = JSON.stringify(condition);
+    if (!pendingPriceAlert || pendingPriceAlert.signature !== signature) pendingPriceAlert = {signature,id:`alert-${crypto.randomUUID()}`};
+    await workbenchTool("price_alerts", {action:"create",request:{request_id:pendingPriceAlert.id,...condition}});
+    pendingPriceAlert = null;
+    priceAlerts = priceAlerts.filter(alert => alert.backend || alert.symbol !== currentSymbol || alert.price !== price);
+    saveWorkspacePreferences();
+    document.getElementById("alertPriceInput").value = "";
+    document.getElementById("alertNoteInput").value = "";
+    await refreshPriceAlerts();
+    setChartStatus(t("alertAdded"));
+  } catch(error) { document.getElementById("alertMonitorState").textContent = error.message; }
+  finally { button.disabled = false; }
 }
-function removePriceAlert(id) {
-  priceAlerts = priceAlerts.filter((alert) => alert.id !== id);
-  renderPriceAlerts();
-  drawPriceAlertOverlays();
-  saveWorkspacePreferences();
-  setChartStatus(t("alertRemoved"));
-  window.setTimeout(() => setChartStatus(""), 900);
+async function removePriceAlert(id) {
+  const alert = priceAlerts.find(alert => alert.id === id);
+  try {
+    if (alert?.backend) await workbenchTool("price_alerts", {action:"delete",alert_id:id});
+    priceAlerts = priceAlerts.filter(alert => alert.id !== id);
+    renderPriceAlerts(); drawPriceAlertOverlays(); saveWorkspacePreferences();
+    setChartStatus(t("alertRemoved"));
+  } catch(error) { document.getElementById("alertMonitorState").textContent = error.message; }
 }
 function drawMaLayer() {
   // Lines remain native KLineCharts indicators. Values use the dedicated
@@ -6765,6 +6816,144 @@ function candidateCard(button, title, meta) {
   button.replaceChildren(name, detail);
   button.title = `${title} · ${meta}`;
 }
+// Watchlist inspection and drawing recipes. These workflows do not mutate a chart until explicitly opened/applied.
+let inspectionResults = [], inspectionEpoch = 0, inspectionBusy = false, pendingPriceAlert = null;
+let savedDrawingTemplates = [], templateDraftRecipes = [{tool:"box_levels"}], templatePendingTask = null;
+function researchText(zh, en) { return viewLanguage === "en" ? en : zh; }
+function researchDate(value) {
+  if (value == null || value === "") return researchText("日期未知", "Date unknown");
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(typeof value === "number" ? value * 1000 : value);
+  return Number.isFinite(date.getTime()) ? date.toLocaleString(viewLanguage === "en" ? "en-GB" : "zh-CN", {timeZone:"Asia/Shanghai", hour12:false}) : String(value);
+}
+function closeResearch(id) {
+  if (id === "inspectionDialog") stopWatchlistInspection();
+  document.getElementById(id)?.close();
+}
+function inspectionLabel(value) {
+  return ({bullish_alignment:researchText("多头结构", "Bullish structure"), below_all:researchText("均线下方", "Below all MAs"), mixed:researchText("混合", "Mixed"), insufficient_history:researchText("样本不足", "Insufficient history"), above_ma60:researchText("MA60 上方", "Above MA60"), below_ma60:researchText("MA60 下方", "Below MA60"), at_ma60:researchText("贴近 MA60", "At MA60"), overbought:researchText("过热 >70", "Overbought >70"), oversold:researchText("偏冷 <30", "Oversold <30"), neutral:researchText("中性", "Neutral"), unknown:researchText("未知", "Unknown")})[value] || value || "--";
+}
+function renderWatchlistInspection() {
+  const filter = document.getElementById("inspectionFilter").value;
+  const results = inspectionResults.filter(item => !filter || (filter === "error" ? !item.ok : Object.values(item.inspection || {}).includes(filter)));
+  document.getElementById("inspectionRows").innerHTML = results.length ? results.map(item => {
+    const signal = item.inspection || {};
+    const number = value => value == null || !Number.isFinite(Number(value)) ? "--" : Number(value).toFixed(2);
+    const details = item.ok ? `${item.source || "--"} · ${item.adjust || "--"} · ${item.status || "--"}${item.warnings?.length ? " · " + item.warnings.join("; ") : ""}` : item.message || item.error;
+    return `<tr><td><button type="button" data-inspect-open="${escapeHtml(item.symbol)}">${escapeHtml(item.name || item.symbol)}<small>${escapeHtml(item.symbol)}</small></button></td><td>${number(item.latest?.close)}</td><td>${escapeHtml(item.ok ? inspectionLabel(signal.trend) : researchText("未完成", "Failed"))}</td><td>${escapeHtml(inspectionLabel(signal.position || "unknown"))}</td><td>${number(signal.rsi)}<small>${escapeHtml(inspectionLabel(signal.temperature || "unknown"))}</small></td><td>${escapeHtml(researchDate(item.as_of))}<small>${escapeHtml(details || "")}</small></td></tr>`;
+  }).join("") : `<tr><td colspan="6">${escapeHtml(researchText("暂无结果。开始巡检当前分组，或调整筛选。", "No results. Inspect this group or change the filter."))}</td></tr>`;
+  document.getElementById("inspectionRun").disabled = inspectionBusy;
+  document.getElementById("inspectionCancel").hidden = !inspectionBusy;
+}
+function openWatchlistInspection() {
+  document.getElementById("inspectionTitle").textContent = researchText("自选巡检", "Watchlist inspection");
+  document.getElementById("inspectionScope").textContent = (watchlistGroups.find(group => group.id === activeWatchlistGroupId)?.name || "") + researchText(" · 日线80根，原始价格；点开标的才切换图表。", " · 80 daily bars, unadjusted; the chart changes only when you open a result.");
+  document.getElementById("inspectionRun").textContent = researchText("开始巡检", "Run inspection");
+  document.getElementById("inspectionCancel").textContent = researchText("停止", "Stop");
+  document.getElementById("inspectionFilter").innerHTML = [["",researchText("全部", "All")],["above_ma60",inspectionLabel("above_ma60")],["overbought",inspectionLabel("overbought")],["oversold",inspectionLabel("oversold")],["error",researchText("未完成", "Failed")]].map(([key,label]) => `<option value="${key}">${escapeHtml(label)}</option>`).join("");
+  document.getElementById("inspectionHead").innerHTML = `<tr>${[researchText("标的", "Symbol"),researchText("收盘", "Close"),researchText("趋势", "Trend"),researchText("位置", "Position"),researchText("温度 · RSI14", "Temperature · RSI14"),researchText("数据日期 / 北京时间", "Data date / Beijing time")].map(label => `<th scope="col">${escapeHtml(label)}</th>`).join("")}</tr>`;
+  document.getElementById("inspectionRules").textContent = researchText("多头结构：价格高于 MA5/10/20/30/60，且 MA20 > MA30 > MA60。RSI >70 为过热、<30 为偏冷。结果按自选顺序，属于技术描述，不是买入排序。日期与数据源以每行记录为准。", "Bullish structure: close above MA5/10/20/30/60 and MA20 > MA30 > MA60. RSI >70 is overbought, <30 oversold. Watchlist order; descriptive conditions, not purchase rankings. Each row retains its date and source.");
+  renderWatchlistInspection();
+  document.getElementById("inspectionDialog").showModal();
+}
+function stopWatchlistInspection() {
+  inspectionEpoch++;
+  if (inspectionBusy) document.getElementById("inspectionProgress").textContent = researchText("已停止；已完成的结果保留。", "Stopped; completed results are retained.");
+  inspectionBusy = false;
+  renderWatchlistInspection();
+}
+async function runWatchlistInspection() {
+  if (inspectionBusy) return;
+  const symbols = [...new Set(watchlist.filter(item => item.groupId === activeWatchlistGroupId).map(item => item.symbol))];
+  const epoch = ++inspectionEpoch;
+  inspectionBusy = true; inspectionResults = []; renderWatchlistInspection();
+  try {
+    if (!symbols.length) { document.getElementById("inspectionProgress").textContent = researchText("此分组为空，请先加入自选。", "This group is empty. Add symbols first."); return; }
+    for (let offset = 0; offset < symbols.length; offset += 8) {
+      if (epoch !== inspectionEpoch) return;
+      document.getElementById("inspectionProgress").textContent = researchText("正在巡检 ", "Inspecting ") + `${offset}/${symbols.length}`;
+      const response = await callTool("scan_kline", {request:{symbols:symbols.slice(offset,offset+8),interval:"day",limit:80,adjust:"none",indicators:["ma"],metrics:["rsi"],concurrency:2}});
+      if (epoch !== inspectionEpoch) return;
+      const result = response?.structuredContent || response;
+      if (!Array.isArray(result?.results)) throw new Error(result?.message || result?.error || "No scan results");
+      inspectionResults.push(...result.results); renderWatchlistInspection();
+      document.getElementById("inspectionProgress").textContent = `${inspectionResults.length}/${symbols.length}` + researchText(" 已完成；失败 ", " completed; failed ") + inspectionResults.filter(item => !item.ok).length;
+    }
+  } catch(error) { if (epoch === inspectionEpoch) document.getElementById("inspectionProgress").textContent = researchText("巡检未完成，结果已保留。请重试：", "Inspection incomplete; results retained. Retry: ") + error.message; }
+  finally { if (epoch === inspectionEpoch) { inspectionBusy = false; renderWatchlistInspection(); } }
+}
+function templateToolName(tool) { return ({box_levels:researchText("箱体＋上下沿", "Box + boundary levels"),rectangle:t("drawRectangle"),abc:"ABC",channel:researchText("通道", "Channel"),horizontal:t("drawHorizontal"),trend:t("drawTrend"),fibonacci:t("drawFibonacci"),nine_count:researchText("九转", "Nine Count"),double_top:t("drawDoubleTop"),double_bottom:t("drawDoubleBottom"),head_shoulders_top:t("drawHeadShouldersTop"),head_shoulders_bottom:t("drawHeadShouldersBottom"),platform:t("drawPlatformStatus")})[tool] || tool; }
+function templateDescription(recipes) { return recipes.map(recipe => `${templateToolName(recipe.tool)}${recipe.direction && recipe.direction !== "both" ? ` (${recipe.direction === "descending" ? researchText("下降", "Descending") : researchText("上升", "Ascending")})` : ""}${recipe.color ? ` · ${t(({info:"colorBlue",warning:"colorOrange",danger:"colorRed",success:"colorGreen"})[recipe.color])}` : ""}`).join(" + "); }
+function renderTemplateDraft() { document.getElementById("templateDraft").textContent = researchText("待保存：", "To save: ") + templateDescription(templateDraftRecipes); }
+function renderTemplateRecipe() {
+  const item = savedDrawingTemplates.find(item => item.name === document.getElementById("templateSelect").value);
+  document.getElementById("templateRecipe").textContent = item ? templateDescription(item.drawings) : researchText("尚无模板。可读取当前图或多图组合后保存。", "No templates yet. Capture chart rules or selected drawing tools, then save.");
+  document.getElementById("templateDelete").disabled = !item;
+  document.getElementById("templateApply").disabled = !item || drawingInteraction.busy;
+}
+async function refreshDrawingTemplates(selected) {
+  const result = await workbenchTool("drawing_templates", {action:"list"});
+  savedDrawingTemplates = result.templates;
+  const select = document.getElementById("templateSelect");
+  select.innerHTML = savedDrawingTemplates.map(item => `<option>${escapeHtml(item.name)}</option>`).join("");
+  if (selected) select.value = selected;
+  renderTemplateRecipe();
+}
+async function openDrawingTemplates() {
+  const labels = {templatesTitle:["绘图模板","Drawing templates"],templateNameLabel:["模板名称","Template name"],templateDelete:["删除","Delete"],templateApply:["应用到当前图 / 核对原任务","Apply / check original task"],templateCapture:["读取当前图组合","Capture chart rules"],templateUseMulti:["读取多图勾选项","Use selected drawing tools"],templateSave:["保存模板","Save template"]};
+  for (const [id, copy] of Object.entries(labels)) document.getElementById(id).textContent = researchText(...copy);
+  document.getElementById("templatePolicy").textContent = researchText("仅保存绘图规则与样式，不复制旧标的价位。应用时按当前图重新找候选；无合格形态就不画。整组可一步撤销。Codex 模板限当前 MCP 会话。", "Saves rules and styles, not another symbol’s prices. Recalculates on the target chart; no valid candidate means no drawing. Undo as one group. Codex templates last for this MCP session.");
+  renderTemplateDraft(); document.getElementById("templatesDialog").showModal();
+  try { await refreshDrawingTemplates(); } catch(error) { document.getElementById("templateStatus").textContent = error.message; }
+}
+function captureDrawingTemplate() {
+  const commands = (lastChartPayload?.chartCommands || []).filter(command => command.id && (command.interval || currentInterval) === currentInterval);
+  const boxes = commands.filter(command => command.type === "DRAW_AGENT_RECTANGLE");
+  const lines = commands.filter(command => command.type === "DRAW_HORIZONTAL_LINE");
+  const consumed = new Set();
+  const recipes = [];
+  for (const box of boxes) {
+    const edges = [box.lower_price,box.upper_price].map(price => lines.find(line => !consumed.has(line.id) && Math.abs(line.price-price) < 1e-8));
+    if (edges.every(Boolean)) { edges.forEach(line => consumed.add(line.id)); consumed.add(box.id); recipes.push({tool:"box_levels",name:box.label || "",color:box.color || "info",lower_color:edges[0].color || "info",upper_color:edges[1].color || "info",lower_name:edges[0].label || "",upper_name:edges[1].label || ""}); }
+  }
+  const mapping = {DRAW_AGENT_RECTANGLE:"rectangle",DRAW_AGENT_POLYLINE:"abc",DRAW_AGENT_CHANNEL:"channel",DRAW_AGENT_TREND_LINE:"trend",DRAW_AGENT_FIBONACCI:"fibonacci",DRAW_AGENT_NINE_COUNT:"nine_count"};
+  const supported = commands.filter(command => !consumed.has(command.id) && mapping[command.type]);
+  // Unsupported absolute lines or computed series cannot silently turn into another recipe.
+  if (!commands.length || commands.some(command => !consumed.has(command.id) && !mapping[command.type])) throw new Error(researchText("此组合含无法自动重算的图形。请在多图中选择规则后保存。", "This chart includes drawings without an automatic recipe. Select tools under Multi-draw, then save."));
+  for (const command of supported) {
+    if (command.type === "DRAW_AGENT_POLYLINE" && (command.points?.map(point => point.label).join("") !== "0ABC")) throw new Error(researchText("自定义折线不能转换成 ABC 模板。", "A custom polyline cannot become an ABC recipe."));
+    recipes.push({tool:mapping[command.type],name:command.label || "",color:command.color || "info",...(command.type === "DRAW_AGENT_CHANNEL" ? {direction:command.to.price < command.from.price ? "descending" : "ascending"} : {})});
+  }
+  templateDraftRecipes = recipes; renderTemplateDraft();
+}
+async function applyDrawingTemplate() {
+  if (drawingInteraction.busy || workbenchMutationActive) return;
+  const name = document.getElementById("templateSelect").value;
+  if (!name) return;
+  drawingInteraction.busy = true; renderDrawingInteraction(); renderTemplateRecipe();
+  try {
+    const binding = await drawingFreshBinding();
+    const key = `${name}:${binding.context_ref}:${binding.symbol}`;
+    if (!templatePendingTask || templatePendingTask.key !== key) templatePendingTask = {key,id:`template-${crypto.randomUUID()}`};
+    const result = await workbenchTool("workbench_apply_template", {context_ref:binding.context_ref,symbol:binding.symbol,name,request_id:templatePendingTask.id});
+    const terminal = !["queued","delivered"].includes(result.status);
+    document.getElementById("templateStatus").textContent = result.status === "applied" ? researchText("整组已确认应用，可在图表撤销。", "Group confirmed applied. Use chart Undo to revert.") : result.status === "no_candidate" ? researchText("没有合格候选，图表未修改。可扩大日线范围再试。", "No suitable candidate; chart unchanged. Try a larger daily window.") : researchText("原任务等待确认，请点同一按钮核对；不会重复创建。", "Original task awaiting confirmation. Click again to check; no duplicate creation.");
+    if (terminal) templatePendingTask = null;
+  } catch(error) { document.getElementById("templateStatus").textContent = error.message; }
+  finally { drawingInteraction.busy = false; renderDrawingInteraction(); renderTemplateRecipe(); }
+}
+async function refreshPriceAlerts() {
+  try {
+    const result = await workbenchTool("price_alerts", {action:"list"});
+    const legacy = priceAlerts.filter(alert => !alert.backend);
+    priceAlerts = [...result.alerts.map(alert => ({...alert,backend:true})), ...legacy];
+    const monitor = result.monitor;
+    document.getElementById("alertMonitorState").textContent = researchText("行情服务运行时每60秒检查，关闭图表仍监测；退出或休眠停止。采样可能漏过瞬时触价。", "Checks every60s while the service runs, even with the chart closed; exit/sleep stops monitoring. Brief touches may be missed.") + " " + (monitor.running ? researchText("监测中", "Monitoring") : researchText("等待服务检查", "Waiting for worker")) + (monitor.last_check ? ` · ${researchDate(monitor.last_check)}` : "");
+    document.getElementById("alertEvents").innerHTML = result.events.slice(-10).reverse().map(event => event.kind === "test" ? `<p>${researchText("通知测试 · 不表示行情触发", "Notification test · no market trigger")}<br>${escapeHtml(researchDate(event.as_of))}</p>` : `<p>${escapeHtml(event.symbol)} ${event.direction === "above" ? "≥" : "≤"} ${escapeHtml(event.threshold)} · ${escapeHtml(event.price)}<br><span class="research-hint">${escapeHtml(researchDate(event.as_of))} · ${escapeHtml(event.source)}</span></p>`).join("");
+    renderPriceAlerts(); drawPriceAlertOverlays();
+  } catch(error) { document.getElementById("alertMonitorState").textContent = error.message; }
+}
+
 function workbenchCopy(zh, en) { return viewLanguage === "en" ? en : zh; }
 function workbenchInvalidate(showPreview = true) {
   workbenchState.pending = null;
@@ -9087,7 +9276,7 @@ async function drawingDrawMany() {
     const result = await workbenchTool("workbench_draw_many", { context_ref: binding.context_ref, symbol: binding.symbol,
       request_id: `multi-${crypto.randomUUID()}`, drawings: inputs.map(input => ({ tool: input.dataset.multiTool,
         direction: input.dataset.direction || "both", lookback_bars: 240 })) });
-    const names = { horizontal: t("drawHorizontal"), trend: t("drawTrend"), fibonacci: t("drawFibonacci"), abc: "ABC", channel: workbenchCopy("通道", "Channel"), double_bottom: workbenchCopy("双底", "Double bottom"),
+    const names = { box_levels: researchText("箱体＋上下沿", "Box + boundary levels"), horizontal: t("drawHorizontal"), trend: t("drawTrend"), fibonacci: t("drawFibonacci"), abc: "ABC", channel: workbenchCopy("通道", "Channel"), double_bottom: workbenchCopy("双底", "Double bottom"),
       double_top: workbenchCopy("双顶", "Double top"), head_shoulders_bottom: workbenchCopy("头肩底", "Inverse head and shoulders"),
       platform: workbenchCopy("平台", "Platform"), nine_count: workbenchCopy("九转", "Nine Count") };
     drawingInteractionMessage(result.items.map(item => `${names[item.tool] || item.tool}：${item.status === "applied"
@@ -10242,7 +10431,7 @@ function exportLocalData() {
     exported_at: new Date().toISOString(),
     note: "This file does not contain FTShare API keys or other provider credentials.",
     watchlist: { groups: watchlistGroups, items: watchlist, activeGroupId: activeWatchlistGroupId, sort: watchlistSort },
-    priceAlerts,
+    priceAlerts: priceAlerts.filter(alert => !alert.backend),
     userDrawings,
     customLevels,
     analysisLevels,
@@ -12368,7 +12557,12 @@ async function handleToolResult(result) {
     await applyChartCommands(structured);
     // A reopened chart keeps its newly requested rows and indicator stack.
     // Its inherited definitions still need the normal verified source handoff.
-    if (structured.drawing_reopen) structured.local_render = true;
+    if (structured.drawing_reopen) {
+      structured.local_render = true;
+      // Rendering may have already published this same candle/object state
+      // before the source payload was ready. Force one read-only source check.
+      window.__DSH_KLINE_RETRY_SOURCE__?.();
+    }
     window.__DSH_KLINE_SAVE_VIEW__?.({ ...structured, local_render: false, indicators_explicit: false });
     window.__DSH_KLINE_REPORT_CONTEXT__?.();
     // A host can send draw_kline without the optional security_workspace
@@ -12957,8 +13151,66 @@ document.getElementById("alertMenuBtn").addEventListener("click", (event) => {
   if (open) closeDrawingWorkbench();
   popover.classList.toggle("open", open);
   event.currentTarget.setAttribute("aria-expanded", String(open));
-  if (open) document.getElementById("alertPriceInput")?.focus();
+  if (open) {
+    document.getElementById("alertFromDrawing").textContent = researchText("使用选中水平线", "Use selected horizontal line");
+    document.getElementById("alertNotificationPermission").textContent = researchText("开启系统通知", "Enable OS notifications");
+    document.getElementById("alertTestNotification").textContent = researchText("测试通知", "Test notification");
+    document.getElementById("alertDirection").options[0].textContent = researchText("≥ 到达上方价位", "≥ At or above");
+    document.getElementById("alertDirection").options[1].textContent = researchText("≤ 到达下方价位", "≤ At or below");
+    document.getElementById("alertPriceInput")?.focus(); refreshPriceAlerts();
+  }
 });
+
+document.getElementById("watchlistInspectBtn").addEventListener("click", openWatchlistInspection);
+document.getElementById("inspectionRun").addEventListener("click", runWatchlistInspection);
+document.getElementById("inspectionCancel").addEventListener("click", stopWatchlistInspection);
+document.getElementById("inspectionFilter").addEventListener("change", renderWatchlistInspection);
+document.getElementById("inspectionRows").addEventListener("click", event => {
+  const button = event.target.closest("[data-inspect-open]");
+  if (!button) return;
+  const item = inspectionResults.find(item => item.symbol === button.dataset.inspectOpen);
+  if (!item) return;
+  closeResearch("inspectionDialog"); openSymbol(item.symbol,item.name).catch(error => setChartStatus(error.message));
+});
+document.querySelectorAll("[data-close-research]").forEach(button => button.addEventListener("click", () => closeResearch(button.dataset.closeResearch)));
+document.getElementById("inspectionDialog").addEventListener("cancel", stopWatchlistInspection);
+document.getElementById("drawingTemplatesBtn").addEventListener("click", openDrawingTemplates);
+document.getElementById("templateSelect").addEventListener("change", () => { templatePendingTask = null; renderTemplateRecipe(); });
+document.getElementById("templateApply").addEventListener("click", applyDrawingTemplate);
+document.getElementById("templateCapture").addEventListener("click", () => {
+  try { captureDrawingTemplate(); } catch(error) { document.getElementById("templateStatus").textContent = error.message; }
+});
+document.getElementById("templateUseMulti").addEventListener("click", () => {
+  templateDraftRecipes = [...document.querySelectorAll("#drawingMultiOptions input:checked")].map(input => ({tool:input.dataset.multiTool,direction:input.dataset.direction || "both",lookback_bars:240}));
+  renderTemplateDraft();
+});
+document.getElementById("templateSave").addEventListener("click", async () => {
+  try {
+    const name = document.getElementById("templateName").value.trim();
+    await workbenchTool("drawing_templates",{action:"save",name,drawings:templateDraftRecipes});
+    await refreshDrawingTemplates(name);
+    document.getElementById("templateStatus").textContent = researchText("模板已保存，应用时重新计算目标点位。", "Template saved; target anchors will be recalculated.");
+  } catch(error) { document.getElementById("templateStatus").textContent = error.message; }
+});
+document.getElementById("templateDelete").addEventListener("click", async () => {
+  try { await workbenchTool("drawing_templates",{action:"delete",name:document.getElementById("templateSelect").value}); await refreshDrawingTemplates(); }
+  catch(error) { document.getElementById("templateStatus").textContent = error.message; }
+});
+document.getElementById("alertFromDrawing").addEventListener("click", () => {
+  const command = drawingSelectedCommand();
+  if (command?.type !== "DRAW_HORIZONTAL_LINE") { document.getElementById("alertMonitorState").textContent = researchText("请先在图上选中一条水平线。", "Select a horizontal line on the chart first."); return; }
+  document.getElementById("alertPriceInput").value = command.price;
+  document.getElementById("alertNoteInput").value = String(command.label || "").slice(0,32);
+});
+document.getElementById("alertTestNotification").addEventListener("click", async () => {
+  try { await workbenchTool("price_alerts", {action:"test_notification"}); document.getElementById("alertMonitorState").textContent = researchText("测试通知已排队，15秒内显示；这不表示行情触发。", "Test queued; a notice should appear within15s. No market condition triggered."); }
+  catch(error) { document.getElementById("alertMonitorState").textContent = error.message; }
+});
+document.getElementById("alertNotificationPermission").addEventListener("click", async () => {
+  const api = globalThis.Notification;
+  document.getElementById("alertMonitorState").textContent = api ? researchText("系统通知权限：", "OS notification permission: ") + await api.requestPermission() : researchText("宿主未提供系统通知；触发后会显示应用内通知，并保留记录。", "OS notifications unavailable; in-app notices and the persistent inbox remain available.");
+});
+
 document.getElementById("addAlertBtn").addEventListener("click", addPriceAlert);
 document.getElementById("alertPriceInput").addEventListener("keydown", (event) => {
   if (event.key === "Enter") { event.preventDefault(); addPriceAlert(); }
@@ -12966,6 +13218,10 @@ document.getElementById("alertPriceInput").addEventListener("keydown", (event) =
 document.getElementById("alertList").addEventListener("click", (event) => {
   const button = event.target instanceof Element ? event.target.closest("[data-remove-alert-id]") : null;
   if (button) removePriceAlert(button.getAttribute("data-remove-alert-id"));
+  const fill = event.target instanceof Element ? event.target.closest("[data-enable-alert-id]") : null;
+  const marker = fill && priceAlerts.find(alert => alert.id === fill.dataset.enableAlertId);
+  if (marker) { document.getElementById("alertPriceInput").value = marker.price; document.getElementById("alertNoteInput").value = marker.note || ""; document.getElementById("alertPriceInput").focus(); }
+
 });
 document.getElementById("compareMenuBtn").addEventListener("click", (event) => {
   event.stopPropagation();

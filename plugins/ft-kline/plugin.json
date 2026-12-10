@@ -1,12 +1,12 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ft-kline",
-  "version": "0.7.1",
+  "version": "0.8.0-dev.20261210.5",
   "description": "免费行情数据 / Free market data for supported daily charts, interactive K-line analysis and natural-language drawing for Codex Desktop and CLI.",
   "extensions": {
     "com.openai": {
       "mcpApps": {
-        "resourceUri": "ui://ft-kline/chart-v7",
+        "resourceUri": "ui://ft-kline/chart-v8",
         "mimeType": "text/html;profile=mcp-app",
         "displayModes": [
           "inline",

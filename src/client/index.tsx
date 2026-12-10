@@ -11,11 +11,13 @@ import { InterfaceContext, readDisplayMode, resolveDisplayMode, shouldDrawClassi
 import { captureOnboarding } from './ui-onboarding'
 import { readHostOptions, setHostOptions, subscribeHostOptions } from './host-options.ts'
 import { registerPanelHosts } from './PanelHost'
+import { installPriceAlertNotices } from './price-alert-notifications.ts'
 
 export const inject = ['sessions']
 export type { ClientContext } from './client-context'
 
 export function apply(ctx: ClientContext) {
+  ctx.effect(installPriceAlertNotices, 'dsh-kline: background price alert notices')
   let service: BetterSidebarService | undefined
   const listeners = new Set<() => void>()
   const emit = () => listeners.forEach(listener => listener())

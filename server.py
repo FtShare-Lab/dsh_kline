@@ -497,7 +497,7 @@ def _analysis_from_rows(
         ),
         "metrics": metric_data,
         "chart": chart,
-        "warnings": ([f"ignored unsupported indicators: {', '.join(unknown_indicators)}"] if unknown_indicators else []),
+        "warnings": ([f"ignored unsupported indicators: {', '.join(unknown_indicators)}"] if unknown_indicators else []) + metric_data.get("warnings", []),
     }
 
 
@@ -644,6 +644,67 @@ async def scan_kline(request: ScanRequest) -> types.CallToolResult:
     """
     data = scan_symbols(request, fetch=fetch_candles, resolve=_resolve_symbol_input)
     return _result(data, json.dumps(data, ensure_ascii=False, separators=(",", ":")), error=not data["ok"])
+
+
+@mcp.tool(name="drawing_templates")
+async def drawing_templates(action: Literal["list", "save", "delete"], name: str | None = None,
+                            drawings: list[DrawingRequest] | None = None) -> types.CallToolResult:
+    """Save/list/delete up to20 named drawing recipes, without prices or dates.
+
+    box_levels means a freshly validated range box plus its lower/upper price
+    lines. Applying on another symbol recalculates all anchors; no_candidate
+    never fabricates coordinates. Save replaces the same name explicitly.
+    """
+    from tools.template_store import manage_templates
+    try:
+        data = manage_templates(action, name, [item.model_dump() for item in drawings] if drawings is not None else None)
+        return _result(data, json.dumps(data, ensure_ascii=False))
+    except (ValueError, OSError) as exc:
+        data = {"ok": False, "error": getattr(exc, "code", "template_storage_unavailable"), "message": "模板无法读写，请检查名称、绘图规则与磁盘权限。"}
+        return _result(data, json.dumps(data, ensure_ascii=False), error=True)
+
+
+@mcp.tool(name="apply_drawing_template")
+async def apply_drawing_template(context_ref: str, symbol: str, name: str, request_id: str) -> types.CallToolResult:
+    """Apply a saved recipe to the explicitly requested current chart, one atomic undoable batch.
+
+    Reuse request_id after a timeout; never retry an unknown operation with a
+    new ID. Uses the target chart's candles only. Check applied/no_candidate.
+    """
+    from tools.template_store import load_template
+    try:
+        data = await draw_many(context_ref, symbol, request_id, load_template(name)["drawings"])
+        return _result(data, json.dumps(data, ensure_ascii=False), error=not data.get("ok"))
+    except (LineError, ValueError, OSError) as exc:
+        data = {"ok": False, "error": getattr(exc, "code", "template_apply_failed"), "message": str(exc) if isinstance(exc, LineError) else "模板应用失败，请核对模板与当前图表。"}
+        return _result(data, json.dumps(data, ensure_ascii=False), error=True)
+
+
+from tools.price_alerts import PriceAlertRequest
+
+
+@mcp.tool(name="price_alerts")
+async def price_alerts(action: Literal["list", "create", "delete", "acknowledge", "test_notification"],
+                       request: PriceAlertRequest | None = None, alert_id: str | None = None,
+                       event_id: str | None = None) -> types.CallToolResult:
+    """Manage persistent one-shot >= / <= price alerts; create only when explicitly requested.
+
+    First fresh quote meeting the condition triggers once. No old-close
+    triggers. Sampled public quotes may be delayed; touches between samples
+    are not guaranteed. The local service monitors every60s even with the
+    chart panel closed; app/service exit or sleep stops checks. DeepSeek
+    Harness displays an inbox notice; OS notifications require user permission.
+    Read list for per-rule last_check/last_error/last_quote and worker status.
+    test_notification sends an explicitly labeled local notification test,
+    never a synthetic market trigger; repeat tests within60s reuse one event.
+    """
+    from tools.price_alerts import manage_alerts
+    try:
+        data = manage_alerts(action, request=request.model_dump() if request else None, alert_id=alert_id, event_id=event_id)
+        return _result(data, json.dumps(data, ensure_ascii=False))
+    except (ValueError, OSError) as exc:
+        data = {"ok": False, "error": getattr(exc, "code", "alert_storage_unavailable"), "message": str(exc) if isinstance(exc, LineError) else "预警无法保存，请检查完整代码、价位与磁盘权限。"}
+        return _result(data, json.dumps(data, ensure_ascii=False), error=True)
 
 
 @mcp.tool(name="save_watchlist")
@@ -933,7 +994,7 @@ async def analyze_kline(
         ),
         "metrics": metric_data,
         "chart": chart,
-        "warnings": ([f"ignored unsupported indicators: {', '.join(unknown_indicators)}"] if unknown_indicators else []),
+        "warnings": ([f"ignored unsupported indicators: {', '.join(unknown_indicators)}"] if unknown_indicators else []) + metric_data.get("warnings", []),
     }
     return _result(data, "analyze_kline ok · " + json_text(_analysis_summary(data)))
 
@@ -1395,6 +1456,8 @@ async def apply_chart_edit(context_ref: str, candidate_chart_session: str) -> ty
     """Queue exactly this prepared candidate for its owning live view, never select a global chart.
 
     Idempotent for this immutable candidate. Queued/delivered do not prove application.
+    history_session is populated only after the owning view confirms applied;
+    history_state=awaiting_confirmation explains a null token. Read status next.
     Read get_chart_edit_status; applied confirms view state only, not screen pixels.
     Unknown outcomes stop automatic retries. No candle fetch or ordinary renderer bypass.
     """

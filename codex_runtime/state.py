@@ -32,7 +32,7 @@ from tools.pattern_groups import PATTERN_COMMAND, NINE_COMMAND, edit_pattern_gro
 from tools.rectangles import RECTANGLE_COMMAND, edit_rectangle
 from tools.trend_lines import TREND_COMMAND, edit_trend_line
 
-APP_RESOURCE_URI = "ui://ft-kline/chart-v7"
+APP_RESOURCE_URI = "ui://ft-kline/chart-v8"
 MCP_APP_MIME = "text/html;profile=mcp-app"
 IDLE_SECONDS = 30 * 60
 MAX_STATES = 16
@@ -523,6 +523,7 @@ class CodexChartStore:
         return {"ok": True, "scope": "guarded_preparation", "operation_status": candidate.status,
                 "apply_status": "not_requested" if candidate.status == "prepared" else candidate.status,
                 "history_session": candidate.token if candidate.status == "applied" and candidate.ui_acknowledged else None,
+                "history_state": "available" if candidate.status == "applied" and candidate.ui_acknowledged else "awaiting_confirmation" if candidate.status in {"prepared", "applied"} else "unavailable",
                 "render_verified": False, "pixel_verified": False, "ui_receipt": "not_reported" if not candidate.ui_acknowledged else "rendered",
                 "context_ref": state.context_ref, "expected_revision": candidate.revision, "chart_session": candidate.token,
                 "parent_chart_session": state.chart_session, "symbol": state.payload.get("symbol"),

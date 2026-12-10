@@ -274,6 +274,8 @@ class ChartApplicationTests(unittest.TestCase):
     def test_public_apply_returns_queued_and_keeps_original_snapshot_immutable(self):
         result = asyncio.run(server.apply_chart_edit(self.f.ref, self.candidate))
         self.assertEqual(result.structuredContent["apply_status"], "queued")
+        self.assertIsNone(result.structuredContent["history_session"])
+        self.assertEqual(result.structuredContent["history_state"], "awaiting_confirmation")
         self.assertEqual(chart_service.read_chart_snapshot(self.f.token), self.f.payload)
         self.assertEqual(application_status(read_application(self.f.ref, self.candidate))["apply_status"], "queued")
 

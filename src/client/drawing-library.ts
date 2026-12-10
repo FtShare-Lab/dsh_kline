@@ -12,6 +12,14 @@ const TOKEN = /^[A-Za-z0-9_-]{32}$/
 const MAX_BYTES = 2 * 1024 * 1024
 interface Storage { getItem(key: string): string | null; setItem(key: string, value: string): void }
 
+/** A confirmed incoming workspace may already contain its drawings, so it
+ * need not have taken the separate empty-chart restoration branch. */
+export function markConfirmedDrawingReopen(payload: any): any {
+  if (payload?._live_application_pending !== false || !TOKEN.test(payload?._live_chart_session ?? '')
+    || payload.drawing_guard || payload.view_source_guard) return payload
+  return {...payload, drawing_reopen: true}
+}
+
 function binding(payload: any): string | undefined {
   if (!payload?.symbol || !payload.interval || payload.workspace_mode === 'launcher') return
   const meta = payload.data_meta || payload.dataMeta || {}

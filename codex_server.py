@@ -318,6 +318,26 @@ async def scan_kline_tool(request: ScanRequest, context_ref: str | None = None) 
 
 if not IS_CLI:
     register_resource(mcp)
+    template_state = {}
+
+    @mcp.tool(name="drawing_templates", structured_output=True)
+    async def drawing_templates_tool(action: Literal["list", "save", "delete"], name: str | None = None,
+                                     drawings: list[DrawingRequest] | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
+        """Manage named target-recalculated recipes in this Codex MCP session. No DSH state is read."""
+        from tools.drawing_templates import template_operation
+        try:
+            data, _ = template_operation(template_state, action, name=name, drawings=[item.model_dump() for item in drawings] if drawings is not None else None)
+            return result({**data, "storage_scope": "codex_mcp_session"}, "drawing templates")
+        except Exception as exc: return failure(exc)
+
+    @mcp.tool(name="apply_drawing_template", structured_output=True)
+    async def apply_drawing_template_tool(context_ref: str, symbol: str, name: str, request_id: str) -> Annotated[types.CallToolResult, ToolOutput]:
+        """Recalculate a named recipe on the explicit target chart; atomic, undoable, no guessed coordinates."""
+        try:
+            item = next((item for item in template_state.get("templates", []) if item["name"] == name), None)
+            if item is None: raise LineError("template_not_found", "请先读取或保存模板。")
+            return result(draw_many_codex(STORE, context_ref, symbol, request_id, item["drawings"]), "template task", chart=True)
+        except Exception as exc: return failure(exc)
 
     @mcp.tool(name="get_chart_context", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
     async def get_chart_context(context_ref: str, wait_for_stable: bool = True) -> Annotated[types.CallToolResult, ToolOutput]:
@@ -386,7 +406,7 @@ if not IS_CLI:
         except Exception as exc: return failure(exc)
 
     APP_ACTIONS = frozenset({"activate", "observe", "close", "sync_chart_view", "analyze_kline", "search_symbols", "fetch_candles", "data_source_status",
-                             "symbol_directory", "watchlist_get", "watchlist_save", "fetch_market_ticker",
+                             "symbol_directory", "watchlist_get", "watchlist_save", "fetch_market_ticker", "scan_kline", "drawing_templates", "price_alerts", "workbench_apply_template",
                              "fetch_market_pulse", "fetch_market_board_detail", "fetch_security_intelligence",
                              "fetch_security_workspace", "fetch_comparison_candles", "market_ticker",
                              "calculate_chart_indicators", "calc_range", "analyze_key_levels", "test_ftshare_connection",
@@ -428,6 +448,22 @@ if not IS_CLI:
             elif action == "workbench_draw_many":
                 _app_context(arguments, app_instance)
                 data = draw_many_codex(STORE, **arguments)
+            elif action == "workbench_apply_template":
+                _app_context(arguments, app_instance)
+                item = next((item for item in template_state.get("templates", []) if item["name"] == arguments.get("name")), None)
+                if item is None: raise LineError("template_not_found", "请先保存模板。")
+                data = draw_many_codex(STORE, arguments["context_ref"], arguments["symbol"], arguments["request_id"], item["drawings"])
+            elif action == "drawing_templates":
+                from tools.drawing_templates import template_operation
+                _app_context(arguments, app_instance, consume=True)
+                data, _ = template_operation(template_state, **arguments)
+                data["storage_scope"] = "codex_mcp_session"
+            elif action == "scan_kline":
+                ref = _app_context(arguments, app_instance, consume=True)
+                with _session_credential(ref): data = scan_symbols(ScanRequest.model_validate(arguments["request"]), fetch=fetch_candles, resolve=resolve_symbol)
+            elif action == "price_alerts":
+                _app_context(arguments, app_instance, consume=True)
+                data = {"ok": False, "error": "background_alerts_require_harness", "message": "后台监测需要本地 DeepSeek Harness 行情服务；Codex App 不提供关闭后推送。"}
             elif action == "workbench_prepare_edit":
                 _app_context(arguments, app_instance)
                 arguments["edit"] = CodexChartEdit.model_validate(arguments.get("edit"))

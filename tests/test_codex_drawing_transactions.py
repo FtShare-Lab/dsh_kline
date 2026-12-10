@@ -52,3 +52,30 @@ def test_codex_multi_tool_task_uses_same_candidates_and_replay_cannot_restore_ol
     assert replay["replayed"] is True
     assert "chart_payload" not in replay
     assert state.revision == revision
+
+
+def test_codex_box_template_recalculates_three_objects_atomically_and_undoes_them(monkeypatch):
+    from test_range_candidates import sideways_rows
+    from tools.drawing_templates import template_operation
+    import tools.user_state
+    monkeypatch.setattr(tools.user_state,'transaction',lambda *args,**kwargs: (_ for _ in ()).throw(AssertionError('Codex must not read a DSH store')))
+    recipes={}
+    template_operation(recipes,'save',name='box',drawings=[{'tool':'box_levels','color':'warning','lower_color':'success'}])
+    for scale in (1,2):
+        store=CodexChartStore();value=payload();value.update(symbol='600036.XSHG',data_meta={'source':'ftshare'})
+        bars=sideways_rows()
+        for i,row in enumerate(bars):
+            row['time']=1700000000+i*86400
+            for key in ('open','high','low','close'):row[key]*=scale
+        value['chartCommands'][0]['rows']=bars
+        state=store.create(value)
+        result=draw_many(store,state.context_ref,value['symbol'],'box-template',recipes['templates'][0]['drawings'])
+        assert result['status']=='applied' and len(result['items'][0]['object_ids'])==3
+        inventory=store.context(state.context_ref)['drawings']
+        assert len(inventory)==3
+        assert sorted(item['price'] for item in inventory if item['kind']=='horizontal_line')==[100*scale,110*scale]
+        token=result['candidate_chart_session'];store.acknowledge(state.context_ref,token,rendered=True)
+        undo=store.prepare(state.context_ref,state.revision,state.chart_session,value['symbol'],'undo-template',{'kind':'drawing_history','action':'update','history_session':token,'history_direction':'undo'})
+        assert undo['object']['resulting_object_count']==0 and undo['object']['affected_object_count']==3
+        store.apply(state.context_ref,undo['chart_session'])
+        assert not store.context(state.context_ref)['drawings']

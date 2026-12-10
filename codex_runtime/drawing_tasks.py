@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from codex_runtime.functions import run_chart_function
-from tools.drawing_requests import DrawingRequest, analysis_for
+from tools.drawing_requests import DrawingRequest, analysis_for, request_edits
 from tools.lines import LineError
 
 
@@ -10,6 +10,8 @@ def draw_many(store, context_ref, symbol, request_id, drawings):
     if not isinstance(request_id, str) or not 1 <= len(request_id) <= 100 or not isinstance(drawings, list) or not 1 <= len(drawings) <= 8:
         raise LineError("invalid_drawing_task", "绘图任务需要稳定编号及1至8个图形。")
     requests = [r if isinstance(r, DrawingRequest) else DrawingRequest.model_validate(r) for r in drawings]
+    if sum(3 if r.tool == "box_levels" else 1 for r in requests) > 8:
+        raise LineError("drawing_task_too_large", "一次最多生成8个图形，箱体与上下沿占3个。")
     state = store._state(context_ref)
     intent = {"symbol": symbol, "drawings": [r.model_dump() for r in requests]}
     previous = state.drawing_tasks.get(request_id)
@@ -30,27 +32,24 @@ def draw_many(store, context_ref, symbol, request_id, drawings):
         function, parameters, kind = analysis_for(request)
         result = run_chart_function(store, **binding, function=function, parameters=parameters)
         summary = result["summary"]
-        available = bool(summary.get("marks")) if kind == "nine_count" else len(summary.get("candidates", [])) >= request.candidate_number
-        item = {"tool": request.tool, "status": "selected" if available else "no_candidate"}
+        children = request_edits(request, result, kind)
+        item = {"tool": request.tool, "status": "selected" if children else "no_candidate", "object_count": len(children)}
         items.append(item)
-        if not available:
-            continue
-        edit = {"kind": kind, "action": "create"}
-        if kind == "nine_count":
-            edit["result_ref"] = result["result_ref"]
-        else:
-            edit.update(candidate_result_ref=result["result_ref"], candidate_number=request.candidate_number, user_confirmed_candidate=True)
-        for key in ("name", "color"):
-            if getattr(request, key) is not None:
-                edit[key] = getattr(request, key)
-        edits.append(edit)
+        if not children:
+            item["reasons"] = summary.get("rejection_counts", summary.get("limitations", []))
+        edits.extend(children)
     result = {"ok": True, "status": "no_candidate", "chart_modified": False, "items": items}
     if edits:
         prepared = store.prepare(**binding, request_id="multi:" + request_id,
                                  edit={"kind": "drawing_batch", "action": "create", "edits": edits})
         applied = store.apply(context_ref, prepared["chart_session"])
-        for item, obj in zip((i for i in items if i["status"] == "selected"), prepared["object"]["objects"]):
-            item.update(status="applied", object_id=obj.get("id"))
+        offset = 0
+        for item in items:
+            count = item["object_count"]
+            if count:
+                ids = [obj.get("id") for obj in prepared["object"]["objects"][offset:offset + count]]
+                item.update(status="applied", object_id=ids[0], object_ids=ids)
+                offset += count
         result.update(status="applied", chart_modified=True, context_ref=context_ref,
                       candidate_chart_session=prepared["chart_session"], chart_payload=applied["chart_payload"],
                       confirmation_scope="server_state_and_optional_ui_receipt_not_pixels", ui_receipt=applied["ui_receipt"], render_verified=False)
