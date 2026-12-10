@@ -1,4 +1,4 @@
-# SuperKLine
+# Super K-Line
 
 **Free market data** to get started in **DeepSeek Harness** and **Codex**. Analyze, draw, and revise charts through natural language, or pick anchors on the chart yourself.
 
@@ -14,7 +14,7 @@ Free market data covers selected A-share, Hong Kong and US historical daily char
 
 [Installation and downloads](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-en) · For DSH and Codex.
 
-[![Shanghai Composite daily candles and indicators in SuperKLine](docs/images/superkline/en/chart.png)](docs/images/superkline/en/chart.png)
+[![Shanghai Composite daily candles and indicators in Super K-Line](docs/images/superkline/en/chart.png)](docs/images/superkline/en/chart.png)
 
 ## In development (unreleased)
 
@@ -77,7 +77,7 @@ Chat and the chart panel use the same drawing capabilities. Automatic drawing us
 
 Ask the host to verify the ABC anchors, then add a channel on the same chart. The image below shows the current drawing controls. The [four-anchor ABC](docs/images/natural-language-abc-wolong-2026-10-27.png) and [follow-up channel](docs/images/natural-language-descending-channel-wolong-2026-10-27.png) captures document the earlier conversation.
 
-[![SuperKLine drawing panel and manual anchor controls](docs/images/superkline/en/draw.png)](docs/images/superkline/en/draw.png)
+[![Super K-Line drawing panel and manual anchor controls](docs/images/superkline/en/draw.png)](docs/images/superkline/en/draw.png)
 
 Example requests:
 
@@ -145,7 +145,7 @@ Supports macOS, Linux, and native Windows. First launch downloads dependencies a
 
 Supports DSH `>=0.1.5-rc.2 <0.3.0-0`, with **Node.js 22.19+** and **Python 3.11+**. Continuous installation checks cover `0.1.5-rc.2`, `0.2.2-rc.5`, and `0.2.3-alpha.3`; other versions within the range have not each been tested.
 
-**Local DeepSeek Harness Desktop.** Once the rename is published, search the plugin market for **SuperKLine**, or enter `superkline` in Add plugin. Existing npm installs should use the market’s rename confirmation. Bundle users should update their bundle. **This is a local preview.** The public stable package is still `@ftshare-lab/dsh-kline`.
+**Local DeepSeek Harness Desktop.** Once the rename is published, search the plugin market for **Super K-Line**, or enter `superkline` in Add plugin. Existing npm installs should use the market’s rename confirmation. Bundle users should update their bundle. **This is a local preview.** The public stable package is still `@ftshare-lab/dsh-kline`.
 
 **Standalone DSH Web (current public release):** Install DSH Web, then run:
 
@@ -161,7 +161,7 @@ dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 
 For the public stable release, version and download information depend on catalog synchronization. See the [npm package](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) for the published version; downloads are not unique installations.
 
-[![SuperKLine name and supported hosts in Settings](docs/images/superkline/en/settings.png)](docs/images/superkline/en/settings.png)
+[![Super K-Line name and supported hosts in Settings](docs/images/superkline/en/settings.png)](docs/images/superkline/en/settings.png)
 
 After enabling it, click **K** or request analysis in chat. Newer DSH versions provide native right-sidebar tabs without Better Sidebar. Choose **UI → Workspace tab**, or continue using the classic K sidebar. v0.6.10's native auto-open was tested on DSH 0.2.1-rc.5, a prerelease host.
 

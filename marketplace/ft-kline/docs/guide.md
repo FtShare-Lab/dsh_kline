@@ -6,7 +6,7 @@
 
 ## 在 Codex 中使用
 
-Codex 插件目录中的显示名为 **SuperKLine**，安装标识保留为 `ft-kline`，公开源名称为 **FTShare**（标识 `ftshare`）。添加一次 GitHub 源后即可安装，后续从同一个源更新，无需下载 ZIP 或构建源码。该源由本项目维护，尚未上架 OpenAI 官方公共插件目录。
+Codex 插件目录中的显示名为 **Super K-Line**，安装标识保留为 `ft-kline`，公开源名称为 **FTShare**（标识 `ftshare`）。添加一次 GitHub 源后即可安装，后续从同一个源更新，无需下载 ZIP 或构建源码。该源由本项目维护，尚未上架 OpenAI 官方公共插件目录。
 
 ### 安装、启动与验证
 
@@ -20,7 +20,7 @@ codex plugin add ft-kline@ftshare
 
 3. 重新打开 Codex，然后说“打开招商银行日 K，显示数据来源”。首次准备期间可先查询“检查 超级K线助手 运行状态”。桌面端可展开图表卡片，搜索、切换标的并使用绘图工作台；CLI 只返回数据和分析。
 
-添加源后，也可以重新打开桌面应用，在插件页面选择 **FTShare → SuperKLine** 安装。可用下面的命令检查源和插件列表：
+添加源后，也可以重新打开桌面应用，在插件页面选择 **FTShare → Super K-Line** 安装。可用下面的命令检查源和插件列表：
 
 ```bash
 codex plugin marketplace list
@@ -83,7 +83,7 @@ v0.6.5 为宿主开发者提供可选的图表面板挂载接口，支持外部�
 
 ### 1. 安装并启用
 
-桌面版请在应用内插件市场安装。SuperKLine 开发预览尚未发布，公开稳定版仍以 `dsh_kline` 收录。改名上线后，请在原市场条目确认迁移，无需先卸载。以下 GitHub 安装命令仅用于独立 DSH Web：
+桌面版请在应用内插件市场安装。Super K-Line 开发预览尚未发布，公开稳定版仍以 `dsh_kline` 收录。改名上线后，请在原市场条目确认迁移，无需先卸载。以下 GitHub 安装命令仅用于独立 DSH Web：
 
 ```bash
 dsh plugin --profile web add github:FTShare-Lab/dsh_kline

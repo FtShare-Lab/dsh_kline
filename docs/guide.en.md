@@ -6,7 +6,7 @@
 
 ## Use with Codex
 
-The plugin displays as **SuperKLine** and keeps its Codex installation ID `ft-kline`. It is available from the **FTShare** marketplace (`ftshare`). Add the GitHub source once, install the plugin, and use the same source for updates. No ZIP download or source build is required. This is a project-maintained marketplace, not a listing in OpenAI's official public plugin directory.
+The plugin displays as **Super K-Line** and keeps its Codex installation ID `ft-kline`. It is available from the **FTShare** marketplace (`ftshare`). Add the GitHub source once, install the plugin, and use the same source for updates. No ZIP download or source build is required. This is a project-maintained marketplace, not a listing in OpenAI's official public plugin directory.
 
 ### Install and verify
 
@@ -18,9 +18,9 @@ codex plugin marketplace add FTShare-Lab/dsh_kline --ref main
 codex plugin add ft-kline@ftshare
 ```
 
-3. Reopen Codex and ask for a daily chart and its data source. During first-time preparation, ask to check SuperKLine runtime status. Desktop users can expand the chart card, search symbols and use the drawing workbench; CLI returns data and analysis.
+3. Reopen Codex and ask for a daily chart and its data source. During first-time preparation, ask to check Super K-Line runtime status. Desktop users can expand the chart card, search symbols and use the drawing workbench; CLI returns data and analysis.
 
-After adding the source, you can also reopen the desktop app and select **FTShare → SuperKLine** in the Plugins page. Inspect the source and available plugins with:
+After adding the source, you can also reopen the desktop app and select **FTShare → Super K-Line** in the Plugins page. Inspect the source and available plugins with:
 
 ```bash
 codex plugin marketplace list
@@ -81,7 +81,7 @@ v0.6.5 adds an optional chart-panel mounting interface for host developers, with
 
 ### 1. Install and enable
 
-On Desktop, use the in-app plugin market. The public stable entry is still `dsh_kline`. Once SuperKLine is published, accept the rename on the existing entry. The following GitHub command applies only to standalone DSH Web:
+On Desktop, use the in-app plugin market. The public stable entry is still `dsh_kline`. Once Super K-Line is published, accept the rename on the existing entry. The following GitHub command applies only to standalone DSH Web:
 
 ```bash
 dsh plugin --profile web add github:FTShare-Lab/dsh_kline
@@ -105,7 +105,7 @@ The plugin supports macOS, Linux, and native Windows. Install a working DSH Web 
 - `Propose three anchors for a descending channel; explain the deviation and wait for my confirmation`
 - `Screen my watchlist for ABC candidates; verify one symbol's 0/A/B/C pivots on its daily chart before drawing, and tell me whether C is confirmed`
 
-**Open the workspace directly**: click the K button on the right, or choose **SuperKLine** from the `+` menu where workspace Tabs are available. Search by name or ticker; exchange suffixes are not required.
+**Open the workspace directly**: click the K button on the right, or choose **Super K-Line** from the `+` menu where workspace Tabs are available. Search by name or ticker; exchange suffixes are not required.
 
 Both entry points can operate on the same new drawing objects in the active chart. In the chart toolbar, **Draw** opens the drawing workbench: choose a tool to draw the latest eligible candidate, or pick candles and enter parameters manually. Drawings appear directly and remain when the controls close. Conversations retain separate chart states; watchlists remain user-level data.
 

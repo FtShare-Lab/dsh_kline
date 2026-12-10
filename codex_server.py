@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SuperKLine Codex MCP server.
+"""Super K-Line Codex MCP server.
 
 Desktop mode exposes a private MCP App and guarded drawing protocol.  CLI mode
 registers only analysis tools and intentionally has no chart resource or write
@@ -59,7 +59,7 @@ class ToolOutput(BaseModel):
 INSTRUCTIONS = (
     (Path(__file__).parent / "codex_runtime" / "desktop-instructions.txt").read_text(encoding="utf-8").strip()
     if not IS_CLI else
-    "Codex CLI provides SuperKLine market data, analysis and TA-Lib results only. CLI does not support interactive charts, current-chart context, or drawing writes."
+    "Codex CLI provides Super K-Line market data, analysis and TA-Lib results only. CLI does not support interactive charts, current-chart context, or drawing writes."
 )
 mcp = FastMCP("ft-kline", instructions=INSTRUCTIONS, json_response=True)
 

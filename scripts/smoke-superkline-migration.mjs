@@ -133,7 +133,7 @@ async function chartSettings(first) {
   if (!first) {
     assert.equal(await page.locator('#brandProduct').textContent(),'超级K线助手')
     await page.locator('[data-settings-section="language"]').click()
-    for (const [lang, title] of [['en','SuperKLine'], ['zh','超级K线助手']]) {
+    for (const [lang, title] of [['en','Super K-Line'], ['zh','超级K线助手']]) {
       await page.locator('#languageToggle').selectOption(lang)
       assert.equal(await page.locator('#brandProduct').textContent(),title)
       assert.equal(await page.locator('#productBrand').getAttribute('aria-label'),title)

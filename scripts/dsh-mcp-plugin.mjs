@@ -14,7 +14,7 @@ export function mcpConfiguration(config = {}, env = process.env, packageRoot = f
   let manifest
   try { root = realpathSync(root); manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) } catch {}
   if (manifest?.name !== 'superkline' || !existsSync(join(root, 'scripts', 'run-dsh-kline.mjs'))) {
-    throw new Error('SuperKLine package directory is incomplete; reinstall the plugin or correct DSH_KLINE_PACKAGE_ROOT')
+    throw new Error('Super K-Line package directory is incomplete; reinstall the plugin or correct DSH_KLINE_PACKAGE_ROOT')
   }
   return { ...config, command: config.command || process.execPath, transport: 'stdio',
     cwd: root, args: [join(root, 'scripts', 'run-dsh-kline.mjs')] }

@@ -1,6 +1,6 @@
 {
   "bridge": null,
-  "instructions": "Codex CLI provides SuperKLine market data, analysis and TA-Lib results only. CLI does not support interactive charts, current-chart context, or drawing writes.",
+  "instructions": "Codex CLI provides Super K-Line market data, analysis and TA-Lib results only. CLI does not support interactive charts, current-chart context, or drawing writes.",
   "mode": "cli",
   "resources": [],
   "tools": [

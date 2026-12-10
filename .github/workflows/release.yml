@@ -84,7 +84,7 @@ jobs:
           gh release create "$RELEASE_TAG" \
             "release/dsh-kline-v${VERSION}.tgz" "release/dsh-kline-v${VERSION}.tgz.sha256" \
             "release/ft-kline-v${VERSION}.zip" "release/ft-kline-v${VERSION}.zip.sha256" \
-            --draft --title "$RELEASE_TAG · SuperKLine" --notes-file "docs/release-notes-v${VERSION}.md"
+            --draft --title "$RELEASE_TAG · Super K-Line" --notes-file "docs/release-notes-v${VERSION}.md"
 
 # Deliberately no published-release trigger: a maintainer verifies hashes and
 # Desktop evidence and downloaded asset hashes before publishing the draft.

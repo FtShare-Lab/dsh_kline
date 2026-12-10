@@ -2,7 +2,7 @@ import type { BetterSidebarService } from 'dsh-better-sidebar'
 
 export const KLINE_TAB_ID = 'ftshare-kline:chart'
 export const KLINE_TAB_TITLE_ZH = '超级K线助手'
-export const KLINE_TAB_TITLE_EN = 'SuperKLine'
+export const KLINE_TAB_TITLE_EN = 'Super K-Line'
 
 // The tab belongs to the host interface. Keep its product label separate from
 // the internal package id, and follow the host/browser language.
@@ -11,7 +11,7 @@ export function klineTabTitle(locale = globalThis.document?.documentElement?.lan
 }
 
 export function migrateKlineTabTitle(service: BetterSidebarService, tab: {id: string; type: string; title?: string}, sessionId?: string): void {
-  if (tab.type !== KLINE_TAB_ID || !['K线分析 / K-line', 'K线分析', '非凸K线助手 / dsh_kline', '非凸 K 线助手', 'FtAI K-Line', 'FT K-Line', 'SuperKLine · 超级K线助手'].includes(tab.title ?? '')
+  if (tab.type !== KLINE_TAB_ID || !['K线分析 / K-line', 'K线分析', '非凸K线助手 / dsh_kline', '非凸 K 线助手', 'FtAI K-Line', 'FT K-Line', 'SuperKLine','SuperKLine · 超级K线助手'].includes(tab.title ?? '')
     || !service.features?.includes('updateTab') || !service.features?.includes('stateSubscription')
     || typeof service.updateTab !== 'function' || typeof service.getSnapshot !== 'function') return
   try {
