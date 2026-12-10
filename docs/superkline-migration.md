@@ -5,7 +5,7 @@
 ## 上线后的升级方式
 
 - **通过 DSH 市场从 npm 安装的用户**在原来的宿主和配置中打开市场，看到来源迁移提示时确认一次，再按宿主提示重启。无需手动卸载，也无需另外安装 `superkline`。市场通过条目的 `previousNpm` 识别旧包。普通 npm 更新不会跨包名迁移。
-- **Codex 用户**继续通过原市场更新 `ft-kline@ftshare`。产品显示为「SuperKLine · 超级K线助手」。插件和 MCP 的内部标识保留，原有安装无需改名。Codex 会话内的数据仍遵循原有的会话生命周期。
+- **Codex 用户**继续通过原市场更新 `ft-kline@ftshare`。目录显示名为 `SuperKLine`，图表内按当前界面语言显示名称。插件和 MCP 的内部标识保留，原有安装无需改名。Codex 会话内的数据仍遵循原有的会话生命周期。
 - **通过源码、压缩包或本地路径安装的用户**不属于上述 npm 来源迁移的覆盖范围。请保留原安装和配置，不要同时启用新旧两份。
 - 切换浏览器、访问端口、宿主配置或清除站点存储可能改变可见的界面偏好。此次改名保留原存储键、路由、工作台标识和 `DSH_KLINE_*` 环境变量。
 
@@ -30,6 +30,8 @@
 | 行情源配置 | 配置文件 SHA-256 未变，新插件报告已配置且已持久化。使用测试 Key，未验证真实账号的联网行情权限。 |
 | 界面偏好 | 设置仍显示深色主题、绿涨红跌，插件首次引导未重现。 |
 | 宿主状态 | 直接依赖和启用清单中只有 `superkline`，旧包安装目录不存在，新插件能实际打开。 |
+
+以下截图记录当次测试的候选版本，后续调整了界面显示名。
 
 [迁移确认框](images/superkline/desktop-migration/02-confirm.png) · [重启后的自选侧栏](images/superkline/desktop-migration/04-restored-watchlist.png) · [重启后的市场状态](images/superkline/desktop-migration/05-market-after-restart.png)
 

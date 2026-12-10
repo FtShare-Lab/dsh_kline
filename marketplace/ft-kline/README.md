@@ -1,4 +1,4 @@
-# SuperKLine · 超级K线助手
+# 超级K线助手
 
 **免费行情数据**起步，在 **DeepSeek Harness** 与 **Codex** 中查看行情，用自然语言分析、绘图和继续修改，也可以亲自在图上选点。
 
@@ -14,7 +14,7 @@
 
 [安装入口与下载](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-zh) · 支持 DSH 与 Codex。
 
-[![SuperKLine 开发版中的上证指数日 K 与指标](docs/images/superkline/chart.png)](docs/images/superkline/chart.png)
+[![开发版中的上证指数日 K 与指标](docs/images/superkline/chart.png)](docs/images/superkline/chart.png)
 
 ## 开发中（尚未发布）
 
@@ -77,7 +77,7 @@
 
 可在对话中要求宿主先核对 ABC 锚点，再在同一张图上添加通道。下面展示当前开发版的绘图面板。早期实测的[四点 ABC](docs/images/natural-language-abc-wolong-2026-10-27.png)和[追加通道](docs/images/natural-language-descending-channel-wolong-2026-10-27.png)保留为历史记录。
 
-[![SuperKLine 绘图面板与手动选点入口](docs/images/superkline/draw.png)](docs/images/superkline/draw.png)
+[![绘图面板与手动选点入口](docs/images/superkline/draw.png)](docs/images/superkline/draw.png)
 
 可以这样提出需求：
 
@@ -145,7 +145,7 @@
 
 支持 DSH `>=0.1.5-rc.2 <0.3.0-0`，需要 **Node.js 22.19+** 和 **Python 3.11+**。持续安装验收覆盖 `0.1.5-rc.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.3`；范围内其他版本不代表逐一实测。
 
-**本地 DeepSeek Harness Desktop**：正式上架后，新用户可在插件市场搜索 **SuperKLine · 超级K线助手**，或在“添加插件”输入 `superkline`。从旧 npm 包安装的用户应在支持改名迁移的市场确认迁移，避免重复安装。组合包用户跟随组合包更新。**目前仅有本地预览**，公开稳定版仍使用 `@ftshare-lab/dsh-kline`。
+**本地 DeepSeek Harness Desktop**：正式上架后，新用户可在插件市场搜索 **超级K线助手**，或在“添加插件”输入 `superkline`。从旧 npm 包安装的用户应在支持改名迁移的市场确认迁移，避免重复安装。组合包用户跟随组合包更新。**目前仅有本地预览**，公开稳定版仍使用 `@ftshare-lab/dsh-kline`。
 
 **独立 DSH Web（当前公开稳定版）：** 安装 DSH Web 后执行：
 
@@ -161,7 +161,7 @@ dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 
 市场中的公开版本和下载数据随目录同步。npm 当前版本见[包页面](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh)，下载量不代表独立安装人数。
 
-[![SuperKLine 设置页中的产品名和宿主说明](docs/images/superkline/settings.png)](docs/images/superkline/settings.png)
+[![设置页中的产品名和宿主说明](docs/images/superkline/settings.png)](docs/images/superkline/settings.png)
 
 启用后点击右侧 **K**，或直接在对话中请求分析。新版 DSH 自带原生右侧标签，无需安装 Better Sidebar；在 **UI → 工作台标签** 中切换，经典 K 侧栏仍可使用。v0.6.10 已验证 DSH 0.2.1-rc.5 的原生自动开图；该宿主属于预发布版本。
 

@@ -6,7 +6,7 @@
 
 ## Use with Codex
 
-The plugin displays as **SuperKLine · 超级K线助手** and keeps its Codex installation ID `ft-kline`. It is available from the **FTShare** marketplace (`ftshare`). Add the GitHub source once, install the plugin, and use the same source for updates. No ZIP download or source build is required. This is a project-maintained marketplace, not a listing in OpenAI's official public plugin directory.
+The plugin displays as **SuperKLine** and keeps its Codex installation ID `ft-kline`. It is available from the **FTShare** marketplace (`ftshare`). Add the GitHub source once, install the plugin, and use the same source for updates. No ZIP download or source build is required. This is a project-maintained marketplace, not a listing in OpenAI's official public plugin directory.
 
 ### Install and verify
 
@@ -18,9 +18,9 @@ codex plugin marketplace add FTShare-Lab/dsh_kline --ref main
 codex plugin add ft-kline@ftshare
 ```
 
-3. Reopen Codex and ask for a daily chart and its data source. During first-time preparation, ask to check SuperKLine · 超级K线助手 runtime status. Desktop users can expand the chart card, search symbols and use the drawing workbench; CLI returns data and analysis.
+3. Reopen Codex and ask for a daily chart and its data source. During first-time preparation, ask to check SuperKLine runtime status. Desktop users can expand the chart card, search symbols and use the drawing workbench; CLI returns data and analysis.
 
-After adding the source, you can also reopen the desktop app and select **FTShare → SuperKLine · 超级K线助手** in the Plugins page. Inspect the source and available plugins with:
+After adding the source, you can also reopen the desktop app and select **FTShare → SuperKLine** in the Plugins page. Inspect the source and available plugins with:
 
 ```bash
 codex plugin marketplace list
@@ -91,7 +91,7 @@ The first launch prepares its runtime automatically. Later, update from the mark
 
 The plugin supports macOS, Linux, and native Windows. Install a working DSH Web host and Python 3.11 or newer first. On Windows, use the [python.org installer](https://www.python.org/downloads/windows/) with the Python Launcher enabled. Git Bash and WSL are not required. First-launch details are stored in `dsh_kline/bootstrap.log` under the user cache directory; the Windows default is `%LOCALAPPDATA%\dsh_kline\bootstrap.log`.
 
-[![Settings and product name in the development build](images/superkline/settings.png)](images/superkline/settings.png)
+[![Settings and product name in the development build](images/superkline/en/settings.png)](images/superkline/en/settings.png)
 
 ### 2. Choose either entry point
 
@@ -105,7 +105,7 @@ The plugin supports macOS, Linux, and native Windows. Install a working DSH Web 
 - `Propose three anchors for a descending channel; explain the deviation and wait for my confirmation`
 - `Screen my watchlist for ABC candidates; verify one symbol's 0/A/B/C pivots on its daily chart before drawing, and tell me whether C is confirmed`
 
-**Open the workspace directly**: click the K button on the right, or choose **SuperKLine · 超级K线助手** from the `+` menu where workspace Tabs are available. Search by name or ticker; exchange suffixes are not required.
+**Open the workspace directly**: click the K button on the right, or choose **SuperKLine** from the `+` menu where workspace Tabs are available. Search by name or ticker; exchange suffixes are not required.
 
 Both entry points can operate on the same new drawing objects in the active chart. In the chart toolbar, **Draw** opens the drawing workbench: choose a tool to draw the latest eligible candidate, or pick candles and enter parameters manually. Drawings appear directly and remain when the controls close. Conversations retain separate chart states; watchlists remain user-level data.
 

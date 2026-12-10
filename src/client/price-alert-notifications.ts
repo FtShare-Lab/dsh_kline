@@ -1,3 +1,4 @@
+import { klineTabTitle, KLINE_TAB_TITLE_ZH } from './sidebar-integration.ts'
 /** Host-wide notices live outside chart panels. No service worker / exit-time promise. */
 export interface PriceNotice {
   kind?: 'test';
@@ -49,9 +50,11 @@ export function installPriceAlertNotices() {
     claim: async id => (await action('claim', {event_id:id})).claimed === true,
     show: (event, native) => {
       const relation = event.direction === 'above' ? '≥' : '≤'
-      const title = event.kind === 'test' ? 'SuperKLine · 超级K线助手：通知测试 / Notification test' : `SuperKLine · 超级K线助手：${event.symbol} ${relation} ${event.threshold}`
+      const brand = klineTabTitle()
+      const zh = brand === KLINE_TAB_TITLE_ZH
+      const title = brand + (zh ? '：' : ': ') + (event.kind === 'test' ? (zh ? '通知测试' : 'Notification test') : `${event.symbol} ${relation} ${event.threshold}`)
       const time = new Date(event.as_of * 1000).toLocaleString(undefined, {timeZone:'Asia/Shanghai',hour12:false})
-      const body = event.kind === 'test' ? `这是本地通知测试，不表示行情触发。Local test; no market condition triggered. ${time} (UTC+8)` : `${event.price} · ${time} (UTC+8) · ${event.source}`
+      const body = event.kind === 'test' ? `${zh ? '这是本地通知测试，不表示行情触发。' : 'Local test. No market condition triggered.'} ${time} (UTC+8)` : `${event.price} · ${time} (UTC+8) · ${event.source}`
       if (native && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         try { new Notification(title, {body,tag:`kline-price-${event.id}`}) } catch { /* In-app notice remains visible. */ }
       }

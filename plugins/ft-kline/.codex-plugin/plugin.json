@@ -3,7 +3,7 @@
   "version": "0.8.0-dev.20261210.7",
   "description": "免费行情数据 / Free market data for supported daily charts, interactive K-line analysis and natural-language drawing for Codex Desktop and CLI.",
   "interface": {
-    "displayName": "SuperKLine · 超级K线助手",
+    "displayName": "SuperKLine",
     "shortDescription": "免费行情数据 · Free market data",
     "developerName": "FTShare-Lab",
     "category": "Productivity",

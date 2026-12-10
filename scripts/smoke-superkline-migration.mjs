@@ -131,7 +131,15 @@ async function chartSettings(first) {
   assert.equal(await page.locator('#themeToggle').inputValue(),'dark')
   assert.equal(await page.locator('#colorModeToggle').inputValue(),'international')
   if (!first) {
-    assert.equal(await page.locator('#brandProduct').textContent(),'SuperKLine · 超级K线助手')
+    assert.equal(await page.locator('#brandProduct').textContent(),'超级K线助手')
+    await page.locator('[data-settings-section="language"]').click()
+    for (const [lang, title] of [['en','SuperKLine'], ['zh','超级K线助手']]) {
+      await page.locator('#languageToggle').selectOption(lang)
+      assert.equal(await page.locator('#brandProduct').textContent(),title)
+      assert.equal(await page.locator('#productBrand').getAttribute('aria-label'),title)
+      assert.equal(await page.locator('.settings-about-brand strong').textContent(),title)
+      assert.equal(await page.locator('.welcome-product').textContent(),title)
+    }
     await page.locator('#settingsCloseBtn').click()
     const watchlistToggle = page.locator('#watchlistRailToggle')
     if (await watchlistToggle.getAttribute('aria-expanded') !== 'true') await watchlistToggle.click()

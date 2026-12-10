@@ -1,4 +1,4 @@
-"""Codex-only runtime for the SuperKLine · 超级K线助手 MCP App.
+"""Codex-only runtime for the SuperKLine MCP App.
 
 This package is intentionally independent of the DSH loopback server.  It is
 loaded only by ``codex_server.py`` and stores all chart state in this process.

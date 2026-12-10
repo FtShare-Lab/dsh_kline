@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { klineTabTitle } from './sidebar-integration'
+import { klineTabTitle, KLINE_TAB_TITLE_ZH } from './sidebar-integration'
 import { PACKAGE_VERSION } from './generated-view'
 import { currentConversationId, type Sessions } from './conversation'
 import { useChartReference } from './chart-session-resolver'
@@ -156,7 +156,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
               ? session.name
               : workspaceIdentity?.name && !isSymbolLikeName(workspaceIdentity.name, workspaceIdentity.symbol)
                 ? workspaceIdentity.name
-                : klineTabTitle()}</strong>
+                : klineTabTitle() === KLINE_TAB_TITLE_ZH ? '行情图表' : 'Market chart'}</strong>
             {(session?.symbol ?? workspaceIdentity?.symbol) && <small>{session?.symbol ?? workspaceIdentity?.symbol}</small>}
           </div>
           <button type="button" aria-label="关闭 K 线侧栏" title="关闭" onClick={() => setOpen(false)}>x</button>
@@ -182,7 +182,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
           ) : (
             <div className="dsh-kline-empty" role="status">
               <strong>图表服务未连接</strong>
-              <span>请检查 SuperKLine MCP 状态</span>
+              <span>请检查图表服务的 MCP 状态</span>
             </div>
           )}
         </div>
