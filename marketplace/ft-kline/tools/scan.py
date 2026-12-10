@@ -12,17 +12,23 @@ from tools.calc import run_calc_metrics
 from tools.fetch import _canonical_market_symbol
 
 
-def inspection_signals(close, ma, rsi):
+INSPECTION_MA_PERIODS = (5, 10, 20, 30, 60)
+
+def inspection_signals(close, ma, rsi, *, available_bars=None):
     """Descriptive conditions, not a purchase score or implicit ranking."""
     import math
     if isinstance(rsi, dict): rsi = rsi.get("value")
     def valid(value): return type(value) in (int, float) and math.isfinite(value)
-    complete = all(valid(ma.get(f"ma{p}")) for p in (5, 10, 20, 30, 60)) and valid(close)
-    trend = "insufficient_history"
+    complete = all(valid(ma.get(f"ma{p}")) for p in INSPECTION_MA_PERIODS) and valid(close)
+    trend = "insufficient_history" if available_bars is None or available_bars < 60 else "unavailable"
     if complete:
         trend = "bullish_alignment" if close > max(ma[f"ma{p}"] for p in (5, 10, 20, 30, 60)) and ma["ma20"] > ma["ma30"] > ma["ma60"] else "below_all" if close < min(ma[f"ma{p}"] for p in (5, 10, 20, 30, 60)) else "mixed"
     position = "unknown" if not valid(close) or not valid(ma.get("ma60")) else "above_ma60" if close > ma["ma60"] else "below_ma60" if close < ma["ma60"] else "at_ma60"
-    return {"trend": trend, "position": position, "temperature": "unknown" if not valid(rsi) else "overbought" if rsi > 70 else "oversold" if rsi < 30 else "neutral", "rsi": rsi}
+    return {"trend": trend, "position": position, "temperature": "unknown" if not valid(rsi) else "overbought" if rsi > 70 else "oversold" if rsi < 30 else "neutral", "rsi": rsi,
+            "trend_requirement": {"required_bars": 60, "available_bars": available_bars,
+                "ma_periods": list(INSPECTION_MA_PERIODS),
+                "missing_periods": [p for p in INSPECTION_MA_PERIODS if not valid(ma.get(f"ma{p}"))],
+                "reason": "ready" if complete else "insufficient_bars" if available_bars is None or available_bars < 60 else "indicator_unavailable"}}
 
 
 class ScanRequest(BaseModel):
@@ -83,6 +89,9 @@ def scan_symbols(request: ScanRequest, *, fetch: Callable, resolve: Callable) ->
                 return {**identity, "ok": False, "error": "invalid_adjustment_metadata", "message": "数据源未返回有效复权口径。"}
             rows = validate_rows(list(fetched.get("rows") or [])[-request.limit:], min_len=2)
             values = indicator_last(rows, indicators, ma_periods=periods, **options)
+            # Inspection has a fixed, disclosed rule independent of requested output MAs.
+            inspection_ma = values.get("ma", {}) if "ma" in indicators and all(p in periods for p in INSPECTION_MA_PERIODS) else indicator_last(
+                rows, ["ma"], ma_periods=list(INSPECTION_MA_PERIODS), **options).get("ma", {})
             # Empty metrics must mean no metrics, not calc_metrics' all-metrics default.
             calculated = run_calc_metrics(rows, metrics=metrics, ma_periods=periods, **options) if metrics else {}
             compact = {}
@@ -112,7 +121,7 @@ def scan_symbols(request: ScanRequest, *, fetch: Callable, resolve: Callable) ->
                     "adjust": effective_adjust, "source": fetched.get("source"), "status": fetched.get("status"),
                     "as_of": fetched.get("as_of"), "freshness": fetched.get("freshness"),
                     "latest": latest, "indicator_last": values, "metrics": compact,
-                    "inspection": inspection_signals(latest["close"], values.get("ma", {}), compact.get("rsi", {}).get("last", values.get("rsi"))),
+                    "inspection": inspection_signals(latest["close"], inspection_ma, compact.get("rsi", {}).get("last", values.get("rsi")), available_bars=len(rows)),
                     "history_complete": fetched.get("history_complete"), "data_freshness": fetched.get("data_freshness"),
                     "bar_time_convention": fetched.get("bar_time_convention"), "fallback_from": fetched.get("fallback_from"),
                     "fallback_reason": fetched.get("fallback_reason"), "warnings": warnings}

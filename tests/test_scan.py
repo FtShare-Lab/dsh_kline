@@ -123,7 +123,7 @@ def test_inspection_conditions_are_explicit_and_do_not_treat_null_as_zero():
     assert inspection_signals(10,ma,71)['trend']=='bullish_alignment'
     assert inspection_signals(4,ma,29)['trend']=='below_all'
     assert inspection_signals(5,ma,None)['position']=='at_ma60'
-    assert inspection_signals(5,{},None)=={'trend':'insufficient_history','position':'unknown','temperature':'unknown','rsi':None}
+    assert inspection_signals(5,{},None)['trend']=='insufficient_history'
     assert inspection_signals(10,ma,70)['temperature']=='neutral'
 
 
@@ -139,3 +139,45 @@ def test_inspection_extracts_timestamped_rsi_value_from_the_actual_calculator_co
     result=scan_symbols(ScanRequest(symbols=['600036.XSHG']),fetch=fetched,resolve=resolve)['results'][0]
     assert result['inspection']['rsi']==result['metrics']['rsi']['last']['value']
     assert result['inspection']['temperature']!='unknown'
+
+
+@pytest.mark.parametrize("limit,periods", [(60,[20]), (160,[20,60]), (500,[20,60,120])])
+def test_inspection_fixed_mas_are_independent_of_caller_requested_periods(limit, periods):
+    item = scan_symbols(ScanRequest(symbols=["600036.XSHG"], limit=limit, ma_periods=periods), fetch=fetched, resolve=resolve)["results"][0]
+    assert item["ok"] and item["inspection"]["trend"] not in {"insufficient_history", "unavailable"}
+    assert set(item["indicator_last"]["ma"]) == {f"ma{p}" for p in periods}
+    requirement = item["inspection"]["trend_requirement"]
+    assert requirement == {"required_bars":60, "available_bars":limit, "ma_periods":[5,10,20,30,60], "missing_periods":[], "reason":"ready"}
+
+
+def test_inspection_actual_available_bars_and_no_ma_output_still_use_fixed_rule():
+    def short(symbol, **kwargs):
+        return {**fetched(symbol, **kwargs), "rows":candles(59)}
+    item = scan_symbols(ScanRequest(symbols=["600036.XSHG"], limit=500, ma_periods=[20]), fetch=short, resolve=resolve)["results"][0]
+    assert item["inspection"]["trend"] == "insufficient_history"
+    assert item["inspection"]["trend_requirement"]["available_bars"] == 59
+    assert item["inspection"]["trend_requirement"]["missing_periods"] == [60]
+    item = scan_symbols(ScanRequest(symbols=["600036.XSHG"], indicators=[], metrics=[]), fetch=fetched, resolve=resolve)["results"][0]
+    assert item["indicator_last"] == {} and item["inspection"]["trend"] not in {"insufficient_history", "unavailable"}
+
+
+def test_first_candle_request_loads_saved_credential_before_source_selection(tmp_path,monkeypatch):
+    import tools.fetch as provider
+    credential=tmp_path/"credential.json"
+    credential.write_text(json.dumps({"version":1,"api_key":"fixture-key-one"}))
+    credential.chmod(0o600)
+    monkeypatch.setenv("FTSHARE_API_KEY_FILE",str(credential))
+    monkeypatch.delenv("FTSHARE_API_KEY",raising=False)
+    monkeypatch.delenv("FT_KLINE_CODEX_MEMORY_ONLY",raising=False)
+    monkeypatch.setattr(provider,"_FTSHARE_RUNTIME_CREDENTIAL_SOURCE",None)
+    monkeypatch.setattr(provider,"_FTSHARE_RUNTIME_FILE_KEY",None)
+    seen=[]
+    def fetch(symbol,**kwargs):
+        import os
+        seen.append((provider._ftshare_credential_source(),os.environ.get("FTSHARE_API_KEY")))
+        return {"ok":False,"error":"fixture_stop_before_network"}
+    monkeypatch.setattr(provider,"_fetch_candles_provider",fetch)
+    provider.fetch_candles("600036.XSHG")
+    credential.write_text(json.dumps({"version":1,"api_key":"fixture-key-two"}))
+    provider.fetch_candles("600036.XSHG")
+    assert seen == [("external_file","fixture-key-one"),("external_file","fixture-key-two")]

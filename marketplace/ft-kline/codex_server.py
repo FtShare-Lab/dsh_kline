@@ -40,6 +40,7 @@ from tools.fetch import (clear_provider_caches, data_source_capability_contract,
                          fetch_market_ticker, fetch_security_intelligence, fetch_security_workspace,
                          ftshare_index_kline_available, ftshare_status, symbol_directory, test_ftshare_connection)
 from tools.fetch import _read_ftshare_key_file, _valid_ftshare_key
+from tools.drawing_templates import template_drawings
 from tools.lines import LineError
 from tools.scan import ScanRequest, scan_symbols
 from core.stable_observation import stable_observation
@@ -336,7 +337,7 @@ if not IS_CLI:
         try:
             item = next((item for item in template_state.get("templates", []) if item["name"] == name), None)
             if item is None: raise LineError("template_not_found", "请先读取或保存模板。")
-            return result(draw_many_codex(STORE, context_ref, symbol, request_id, item["drawings"]), "template task", chart=True)
+            return result(draw_many_codex(STORE, context_ref, symbol, request_id, template_drawings(item)), "template task", chart=True)
         except Exception as exc: return failure(exc)
 
     @mcp.tool(name="get_chart_context", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
@@ -384,6 +385,12 @@ if not IS_CLI:
     @mcp.tool(name="prepare_chart_edit", structured_output=True)
     async def prepare_chart_edit(context_ref: str, expected_revision: Annotated[int, Field(gt=0)], chart_session: str, symbol: str,
                                  request_id: Annotated[str, Field(min_length=1, max_length=128)], edit: CodexChartEdit) -> Annotated[types.CallToolResult, ToolOutput]:
+        """Prepare a guarded current-chart edit. Read context first, then apply and check status.
+
+        Explicit bulk cleanup uses edit={kind:all_drawings,action:delete}; removes
+        all drawings only on this chart. Read inventory first; never silently
+        use bulk cleanup when the user requested removal of a single object.
+        """
         try: return result(STORE.prepare(context_ref, expected_revision, chart_session, symbol, request_id, edit), "prepare_chart_edit ok", chart=True)
         except Exception as exc: return failure(exc)
 
@@ -452,7 +459,7 @@ if not IS_CLI:
                 _app_context(arguments, app_instance)
                 item = next((item for item in template_state.get("templates", []) if item["name"] == arguments.get("name")), None)
                 if item is None: raise LineError("template_not_found", "请先保存模板。")
-                data = draw_many_codex(STORE, arguments["context_ref"], arguments["symbol"], arguments["request_id"], item["drawings"])
+                data = draw_many_codex(STORE, arguments["context_ref"], arguments["symbol"], arguments["request_id"], template_drawings(item))
             elif action == "drawing_templates":
                 from tools.drawing_templates import template_operation
                 _app_context(arguments, app_instance, consume=True)

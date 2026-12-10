@@ -1810,7 +1810,7 @@
       }
     },
     {
-      "description": "",
+      "description": "Prepare a guarded current-chart edit. Read context first, then apply and check status.\n\nExplicit bulk cleanup uses edit={kind:all_drawings,action:delete}; removes\nall drawings only on this chart. Read inventory first; never silently\nuse bulk cleanup when the user requested removal of a single object.\n",
       "inputSchema": {
         "$defs": {
           "CodexChartEdit": {
@@ -2534,5 +2534,5 @@
       }
     }
   ],
-  "version": "0.8.0-dev.20261210.5"
+  "version": "0.8.0-dev.20261210.7"
 }

@@ -5766,7 +5766,7 @@ async function addPriceAlert() {
     const condition = {symbol:currentSymbol,price,note,direction:document.getElementById("alertDirection").value};
     const signature = JSON.stringify(condition);
     if (!pendingPriceAlert || pendingPriceAlert.signature !== signature) pendingPriceAlert = {signature,id:`alert-${crypto.randomUUID()}`};
-    await workbenchTool("price_alerts", {action:"create",request:{request_id:pendingPriceAlert.id,...condition}});
+    const creation = await workbenchTool("price_alerts", {action:"create",request:{request_id:pendingPriceAlert.id,...condition}});
     pendingPriceAlert = null;
     priceAlerts = priceAlerts.filter(alert => alert.backend || alert.symbol !== currentSymbol || alert.price !== price);
     saveWorkspacePreferences();
@@ -5774,6 +5774,7 @@ async function addPriceAlert() {
     document.getElementById("alertNoteInput").value = "";
     await refreshPriceAlerts();
     setChartStatus(t("alertAdded"));
+    document.getElementById("alertMonitorState").textContent = (creation.condition_currently_met === true ? researchText("当前条件已满足。", "The condition is already met. ") : creation.last_observed_condition_met === true ? researchText("旧报价已满足，当前条件待核实。", "An older quote met the condition; the current state is unconfirmed. ") : "") + researchText("后续首次满足条件的有效采样即可触发，无需先穿越价位。", "The first fresh qualifying sample may trigger; no threshold crossing is required.");
   } catch(error) { document.getElementById("alertMonitorState").textContent = error.message; }
   finally { button.disabled = false; }
 }
@@ -6831,7 +6832,7 @@ function closeResearch(id) {
   document.getElementById(id)?.close();
 }
 function inspectionLabel(value) {
-  return ({bullish_alignment:researchText("多头结构", "Bullish structure"), below_all:researchText("均线下方", "Below all MAs"), mixed:researchText("混合", "Mixed"), insufficient_history:researchText("样本不足", "Insufficient history"), above_ma60:researchText("MA60 上方", "Above MA60"), below_ma60:researchText("MA60 下方", "Below MA60"), at_ma60:researchText("贴近 MA60", "At MA60"), overbought:researchText("过热 >70", "Overbought >70"), oversold:researchText("偏冷 <30", "Oversold <30"), neutral:researchText("中性", "Neutral"), unknown:researchText("未知", "Unknown")})[value] || value || "--";
+  return ({bullish_alignment:researchText("多头结构", "Bullish structure"), below_all:researchText("均线下方", "Below all MAs"), mixed:researchText("混合", "Mixed"), insufficient_history:researchText("样本不足", "Insufficient history"), above_ma60:researchText("MA60 上方", "Above MA60"), below_ma60:researchText("MA60 下方", "Below MA60"), at_ma60:researchText("贴近 MA60", "At MA60"), overbought:researchText("过热 >70", "Overbought >70"), oversold:researchText("偏冷 <30", "Oversold <30"), neutral:researchText("中性", "Neutral"), unavailable:researchText("指标不可用", "Indicator unavailable"), unknown:researchText("未知", "Unknown")})[value] || value || "--";
 }
 function renderWatchlistInspection() {
   const filter = document.getElementById("inspectionFilter").value;
@@ -6840,7 +6841,9 @@ function renderWatchlistInspection() {
     const signal = item.inspection || {};
     const number = value => value == null || !Number.isFinite(Number(value)) ? "--" : Number(value).toFixed(2);
     const details = item.ok ? `${item.source || "--"} · ${item.adjust || "--"} · ${item.status || "--"}${item.warnings?.length ? " · " + item.warnings.join("; ") : ""}` : item.message || item.error;
-    return `<tr><td><button type="button" data-inspect-open="${escapeHtml(item.symbol)}">${escapeHtml(item.name || item.symbol)}<small>${escapeHtml(item.symbol)}</small></button></td><td>${number(item.latest?.close)}</td><td>${escapeHtml(item.ok ? inspectionLabel(signal.trend) : researchText("未完成", "Failed"))}</td><td>${escapeHtml(inspectionLabel(signal.position || "unknown"))}</td><td>${number(signal.rsi)}<small>${escapeHtml(inspectionLabel(signal.temperature || "unknown"))}</small></td><td>${escapeHtml(researchDate(item.as_of))}<small>${escapeHtml(details || "")}</small></td></tr>`;
+    const requirement = signal.trend_requirement;
+    const historyHint = requirement && signal.trend === "insufficient_history" ? researchText(`需 ${requirement.required_bars} 根 · 实际 ${requirement.available_bars} 根`, `Needs ${requirement.required_bars} bars · available ${requirement.available_bars}`) : "";
+    return `<tr><td><button type="button" data-inspect-open="${escapeHtml(item.symbol)}">${escapeHtml(item.name || item.symbol)}<small>${escapeHtml(item.symbol)}</small></button></td><td>${number(item.latest?.close)}</td><td>${escapeHtml(item.ok ? inspectionLabel(signal.trend) : researchText("未完成", "Failed"))}<small>${escapeHtml(historyHint)}</small></td><td>${escapeHtml(inspectionLabel(signal.position || "unknown"))}</td><td>${number(signal.rsi)}<small>${escapeHtml(inspectionLabel(signal.temperature || "unknown"))}</small></td><td>${escapeHtml(researchDate(item.as_of))}<small>${escapeHtml(details || "")}</small></td></tr>`;
   }).join("") : `<tr><td colspan="6">${escapeHtml(researchText("暂无结果。开始巡检当前分组，或调整筛选。", "No results. Inspect this group or change the filter."))}</td></tr>`;
   document.getElementById("inspectionRun").disabled = inspectionBusy;
   document.getElementById("inspectionCancel").hidden = !inspectionBusy;
@@ -6948,7 +6951,7 @@ async function refreshPriceAlerts() {
     const legacy = priceAlerts.filter(alert => !alert.backend);
     priceAlerts = [...result.alerts.map(alert => ({...alert,backend:true})), ...legacy];
     const monitor = result.monitor;
-    document.getElementById("alertMonitorState").textContent = researchText("行情服务运行时每60秒检查，关闭图表仍监测；退出或休眠停止。采样可能漏过瞬时触价。", "Checks every60s while the service runs, even with the chart closed; exit/sleep stops monitoring. Brief touches may be missed.") + " " + (monitor.running ? researchText("监测中", "Monitoring") : researchText("等待服务检查", "Waiting for worker")) + (monitor.last_check ? ` · ${researchDate(monitor.last_check)}` : "");
+    document.getElementById("alertMonitorState").textContent = researchText("行情服务运行时每60秒检查，关闭图表仍监测；退出或休眠停止。首次达标的有效采样即可触发，无需先穿越价位；可能漏过瞬时触价。", "Checks every60s while the service runs, even with the chart closed; exit/sleep stops monitoring. The first qualifying sample may trigger without crossing; brief touches may be missed.") + " " + (monitor.running ? researchText("监测中", "Monitoring") : researchText("等待服务检查", "Waiting for worker")) + (monitor.last_check ? ` · ${researchDate(monitor.last_check)}` : "");
     document.getElementById("alertEvents").innerHTML = result.events.slice(-10).reverse().map(event => event.kind === "test" ? `<p>${researchText("通知测试 · 不表示行情触发", "Notification test · no market trigger")}<br>${escapeHtml(researchDate(event.as_of))}</p>` : `<p>${escapeHtml(event.symbol)} ${event.direction === "above" ? "≥" : "≤"} ${escapeHtml(event.threshold)} · ${escapeHtml(event.price)}<br><span class="research-hint">${escapeHtml(researchDate(event.as_of))} · ${escapeHtml(event.source)}</span></p>`).join("");
     renderPriceAlerts(); drawPriceAlertOverlays();
   } catch(error) { document.getElementById("alertMonitorState").textContent = error.message; }

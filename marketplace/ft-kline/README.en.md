@@ -18,7 +18,7 @@ Current GitHub release: **v0.7.1**. npm package: **`@ftshare-lab/dsh-kline`**. D
 
 Inspect a watchlist group as a dated MA/RSI table without changing the chart. Save drawing recipes, recalculate them on another symbol, and undo a box plus its two boundary levels as one group. DeepSeek Harness can monitor one-shot price alerts while its local service runs, even with the chart closed; exit or sleep stops checks. Sampled public quotes may miss brief touches. Codex shares inspection and template calculations; templates last for the current MCP session and background alerts are unavailable after App closure.
 
-See [workflow and upgrade boundaries](docs/watchlist-workflows.md). Development package: `0.8.0-dev.20261210.5`; stable release remains `0.7.1`.
+See [workflow and upgrade boundaries](docs/watchlist-workflows.md). Development package: `0.8.0-dev.20261210.7`; stable release remains `0.7.1`.
 
 ## This update: concise settings for both hosts
 

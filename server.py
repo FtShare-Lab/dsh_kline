@@ -39,6 +39,7 @@ from core.rows import RowsValidationError, validate_rows
 from core.adjustment import AdjustmentInput, ADJUSTMENT_DESCRIPTION, normalize_adjustment, adjustment_error
 from tools.calc import run_calc_metrics
 from tools.draw import draw_kline
+from tools.drawing_templates import template_drawings
 from tools.lines import ColorInput, LineError, edit_horizontal_line, horizontal_lines
 from tools.trend_lines import edit_trend_line, trend_lines
 from tools.channels import channels, edit_channel
@@ -673,7 +674,7 @@ async def apply_drawing_template(context_ref: str, symbol: str, name: str, reque
     """
     from tools.template_store import load_template
     try:
-        data = await draw_many(context_ref, symbol, request_id, load_template(name)["drawings"])
+        data = await draw_many(context_ref, symbol, request_id, template_drawings(load_template(name)))
         return _result(data, json.dumps(data, ensure_ascii=False), error=not data.get("ok"))
     except (LineError, ValueError, OSError) as exc:
         data = {"ok": False, "error": getattr(exc, "code", "template_apply_failed"), "message": str(exc) if isinstance(exc, LineError) else "模板应用失败，请核对模板与当前图表。"}
@@ -689,6 +690,9 @@ async def price_alerts(action: Literal["list", "create", "delete", "acknowledge"
                        event_id: str | None = None) -> types.CallToolResult:
     """Manage persistent one-shot >= / <= price alerts; create only when explicitly requested.
 
+    Creation reports condition_currently_met only for a fresh quote, otherwise null;
+    last_observed_condition_met and its dated observation may describe an old close.
+    This is a threshold, not a crossing: the first fresh qualifying sample may fire.
     First fresh quote meeting the condition triggers once. No old-close
     triggers. Sampled public quotes may be delayed; touches between samples
     are not guaranteed. The local service monitors every60s even with the
@@ -1392,6 +1396,9 @@ async def prepare_chart_edit(
 
     For automatic shapes or multiple named drawing tools prefer draw_chart.
     Handles browser-chart drawing creates/updates/deletes, including Fibonacci and labeled paths.
+    Explicitly requested bulk cleanup: edit={kind:all_drawings,action:delete}; deletes
+    all drawings on this guarded current chart, not other symbols or conversations.
+    Read the inventory first; prepare/apply/status and revision guards still apply.
 
     Read get_chart_context first, then prepare here, apply_chart_edit, get_chart_edit_status.
     Undo/redo: kind=drawing_history, action=update, history_session=the ORIGINAL

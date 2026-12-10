@@ -1,6 +1,6 @@
 {
   "name": "@ftshare-lab/dsh-kline",
-  "version": "0.8.0-dev.20261210.5",
+  "version": "0.8.0-dev.20261210.7",
   "description": "免费行情数据 / Free market data for supported daily charts. K-line analysis and natural-language drawing for DeepSeek Harness: A-share, Hong Kong and US stocks and indices, ABC waves, trend channels, indicators, comparisons, news and fundamentals.",
   "license": "MIT",
   "type": "module",
@@ -175,9 +175,9 @@
   },
   "scripts": {
     "bootstrap": "node ./scripts/run-dsh-kline.mjs --prepare-project",
-    "pack:release": "node ./scripts/build-release-package.mjs ./release/dsh-kline-v0.8.0-dev.20261210.5.tgz",
-    "pack:codex": "node ./scripts/build-codex-package.mjs ./release/ft-kline-v0.8.0-dev.20261210.5.zip && node ./scripts/verify-codex-package.mjs ./release/ft-kline-v0.8.0-dev.20261210.5.zip",
-    "smoke:codex-package": "python ./scripts/smoke-codex-package.py ./release/ft-kline-v0.8.0-dev.20261210.5.zip",
+    "pack:release": "node ./scripts/build-release-package.mjs ./release/dsh-kline-v0.8.0-dev.20261210.7.tgz",
+    "pack:codex": "node ./scripts/build-codex-package.mjs ./release/ft-kline-v0.8.0-dev.20261210.7.zip && node ./scripts/verify-codex-package.mjs ./release/ft-kline-v0.8.0-dev.20261210.7.zip",
+    "smoke:codex-package": "python ./scripts/smoke-codex-package.py ./release/ft-kline-v0.8.0-dev.20261210.7.zip",
     "generate:client-view": "node ./scripts/generate-client-view.mjs",
     "build:sidebar": "pnpm generate:client-view && tsc -p tsconfig.json && tsdown --config tsdown.config.ts && pnpm verify:package",
     "verify:package": "node ./scripts/verify-package.mjs",

@@ -47,3 +47,21 @@ def test_template_box_group_is_one_batch_and_request_replay_does_not_add_objects
             assert asyncio.run(draw_many(*args))['replayed']
             assert prepare.call_count==1
     finally:f.doCleanups()
+
+
+def test_template_names_distinguish_group_members_preserve_overrides_and_saved_recipe():
+    from copy import deepcopy
+    from tools.drawing_templates import template_drawings
+    template = {"name":"验收-箱体三线", "drawings":[{"tool":"box_levels","name":None,"lower_name":None,"upper_name":None}]}
+    original = deepcopy(template)
+    result = template_drawings(template)
+    assert template == original
+    assert result[0]["name"] == "验收-箱体三线 · 箱体"
+    edits = request_edits(DrawingRequest.model_validate(result[0]), {"result_ref":"a"*64,"summary":{"candidates":[{"lower_price":40.22,"upper_price":44.16}]}}, "rectangle")
+    assert [e["name"] for e in edits] == ["验收-箱体三线 · 箱体","验收-箱体三线 · 下沿","验收-箱体三线 · 上沿"]
+    template["drawings"][0].update(name="自定义框",lower_name="自定义底")
+    result = template_drawings(template)[0]
+    assert result["name"] == "自定义框" and result["lower_name"] == "自定义底"
+    long = template_drawings({"name":"长"*48,"drawings":[{"tool":"box_levels"},{"tool":"box_levels"}]})
+    assert long[0]["name"] != long[1]["name"]
+    assert all(len(item[key]) <= 48 for item in long for key in ("name","lower_name","upper_name"))

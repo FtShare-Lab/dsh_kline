@@ -78,6 +78,7 @@ def test_quote_parser_uses_source_time_and_validates_full_envelope(symbol,code,i
 
 def test_multiple_process_style_updates_are_atomic_and_worker_runs_without_a_page(tmp_path,monkeypatch):
     monkeypatch.setenv("DSH_KLINE_STATE_DIR",str(tmp_path))
+    monkeypatch.setattr("tools.price_alerts.fetch_quote", lambda symbol: quote(41,time.time(),symbol))
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(lambda i: manage_alerts("create",request={"request_id":f"r{i}","symbol":"600036.XSHG","price":42+i/100,"direction":"above"}),range(8)))
     assert len(manage_alerts("list")["alerts"]) == 8
@@ -108,3 +109,40 @@ def test_explicit_notification_test_never_impersonates_a_market_trigger_or_spams
     repeated=alert_operation(state,'test_notification',now=1001)[0]
     assert first['market_condition_triggered'] is False and first['event']['kind']=='test'
     assert repeated['replayed'] and len(state['events'])==1 and not state['rules']
+
+
+@pytest.mark.parametrize("price,stamp,expected,observed", [(43,1000,True,True),(41,1000,False,False),(43,-1000,None,True)])
+def test_creation_preview_distinguishes_current_from_stale_without_triggering(price,stamp,expected,observed):
+    from tools.price_alerts import condition_assessment
+    rule = create({})["alert"]
+    result = condition_assessment(rule, quote(price,stamp), now=1010)
+    assert result["condition_currently_met"] is expected
+    assert result["last_observed_condition_met"] is observed
+    assert result["condition_observation"]["as_of"] == stamp
+    assert rule["status"] == "armed" and rule["last_quote"] is None
+
+
+def test_creation_preview_persisted_without_network_under_lock_or_replay(tmp_path,monkeypatch):
+    monkeypatch.setenv("DSH_KLINE_STATE_DIR",str(tmp_path))
+    calls=[]
+    def fetch(symbol):
+        # The list transaction must be accessible while the quote is loading.
+        assert len(manage_alerts("list")["alerts"]) == 1
+        calls.append(symbol)
+        return quote(43,time.time(),symbol)
+    monkeypatch.setattr("tools.price_alerts.fetch_quote",fetch)
+    request={"request_id":"preview","symbol":"600036.XSHG","price":42,"direction":"above"}
+    result=manage_alerts("create",request=request)
+    assert result["condition_currently_met"] is True and result["alert"]["status"]=="armed"
+    replay=manage_alerts("create",request=request)
+    assert replay["replayed"] and replay["condition_currently_met"] is True and len(calls)==1
+    assert manage_alerts("list")["events"]==[]
+
+
+def test_unavailable_preview_does_not_cancel_rule_or_disclose_fetch_error(tmp_path,monkeypatch):
+    monkeypatch.setenv("DSH_KLINE_STATE_DIR",str(tmp_path))
+    def fail(symbol): raise RuntimeError("private credential")
+    monkeypatch.setattr("tools.price_alerts.fetch_quote",fail)
+    result=manage_alerts("create",request={"request_id":"no-quote","symbol":"600036.XSHG","price":42,"direction":"above"})
+    assert result["condition_currently_met"] is None and result["alert"]["status"]=="armed"
+    assert "private credential" not in json.dumps(result)

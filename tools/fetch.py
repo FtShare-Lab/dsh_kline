@@ -3498,6 +3498,9 @@ def fetch_candles(symbol: str, *, interval: str = "day", interval_value: int = 1
     error = explicit_identity_error(str(symbol).strip(), canonical)
     if error:
         return {"ok": False, **error}
+    # A new MCP process may fetch before health/status has loaded the saved key.
+    # Resolve host-owned credentials before choosing FTShare versus free routes.
+    _refresh_persisted_ftshare_key()
     result = _fetch_candles_provider(canonical, interval=interval, interval_value=interval_value,
                                     session_count=session_count, limit=limit, adjust=adjust)
     if result.get("ok"):

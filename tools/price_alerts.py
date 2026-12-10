@@ -126,8 +126,53 @@ def alert_operation(state, action, *, request=None, alert_id=None, event_id=None
     raise LineError("invalid_alert_action", "不支持的预警操作。")
 
 
+def condition_assessment(rule, quote, *, now):
+    """Creation preview only; it never evaluates/consumes the one-shot rule."""
+    result = {"condition_currently_met": None, "last_observed_condition_met": None,
+              "condition_observation": None,
+              "activation_notice": "条件无需先穿越；后续首个满足条件的新鲜报价即可触发。当前报价暂不可用。"}
+    if not isinstance(quote, dict) or quote.get("symbol") != rule["symbol"]:
+        return result
+    price, stamp = quote.get("price"), quote.get("as_of")
+    if not (type(price) in (int, float) and math.isfinite(price) and price > 0 and
+            type(stamp) in (int, float) and math.isfinite(stamp) and stamp <= now + 60):
+        return result
+    met = price >= rule["price"] if rule["direction"] == "above" else price <= rule["price"]
+    fresh = now - stamp <= 1200
+    result.update(last_observed_condition_met=met,
+                  condition_currently_met=met if fresh else None,
+                  condition_observation={**{key: quote.get(key) for key in ("price", "as_of", "source", "exchange_timezone")},
+                                         "fresh": fresh})
+    if met:
+        result["activation_notice"] = ("最新有效报价已满足条件；后续首次有效采样仍满足时即可触发，不要求先穿越。" if fresh else
+                                       "最近报价已满足条件，但已过期；后续首个满足条件的新鲜报价即可触发，不要求先穿越。")
+    else:
+        result["activation_notice"] = "最近报价未满足条件；后续首个满足条件的新鲜报价即可触发，不要求先穿越。"
+    return result
+
+
 def manage_alerts(action, **kwargs):
-    return transaction(STORE, lambda state: alert_operation(state, action, **kwargs))
+    result = transaction(STORE, lambda state: alert_operation(state, action, **kwargs))
+    if action != "create":
+        return result
+    rule = result["alert"]
+    if result.get("replayed") or result.get("duplicate_condition"):
+        observation = rule.get("last_observation") or (rule.get("activation_assessment") or {}).get("condition_observation")
+        quote = {**observation, "symbol": rule["symbol"]} if observation else None
+        return {**result, **condition_assessment(rule, quote, now=time.time())}
+    # Quote I/O must not hold the store lock or bypass the monitor's trigger guards.
+    try:
+        quote = fetch_quote(rule["symbol"])
+    except Exception:
+        quote = None
+    assessment = condition_assessment(rule, quote, now=time.time())
+    def record(state):
+        current = next((item for item in state.get("rules", []) if item["id"] == rule["id"]), None)
+        if current is None:
+            return {**result, **assessment}, False
+        current["activation_assessment"] = assessment
+        return {**result, "alert": deepcopy(current), **assessment}, True
+    return transaction(STORE, record)
 
 
 def evaluate(state, quotes, *, now, errors=None):

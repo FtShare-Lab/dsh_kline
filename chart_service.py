@@ -319,6 +319,7 @@ def _http_analyze_kline(args: dict[str, Any]) -> dict[str, Any]:
 def _tool_dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name.startswith('workbench_'):
         try:
+            from tools.drawing_templates import template_drawings
             from tools.lines import LineError
             from tools.ta_functions import run_ta
             from tools.chart_functions import run_function
@@ -343,7 +344,7 @@ def _tool_dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 from tools.template_store import load_template
                 from tools.drawing_tasks import draw_many
                 template = load_template(args['name'])
-                return asyncio.run(draw_many(args['context_ref'], args['symbol'], args['request_id'], template['drawings']))
+                return asyncio.run(draw_many(args['context_ref'], args['symbol'], args['request_id'], template_drawings(template)))
             if name == 'workbench_prepare_edit':
                 edit = ChartEdit.model_validate(args['edit'])
                 curated = {'drawing_batch', 'drawing_history', 'horizontal_line', 'trend_line', 'channel', 'rectangle', 'fibonacci_retracement', 'labeled_polyline', 'series_line', 'price_band', 'price_pattern', 'nine_count'}

@@ -28,3 +28,19 @@ def template_operation(state, action, *, name=None, drawings=None):
     if old: items.remove(old)
     items.append(template)
     return {"ok": True, "template": deepcopy(template)}, True
+
+
+def template_drawings(template):
+    """Add target object labels without mutating the saved recipe or explicit names."""
+    drawings = deepcopy(template["drawings"])
+    for index, item in enumerate(drawings, 1):
+        index_suffix = f" · {index}" if len(drawings) > 1 else ""
+        def label(suffix):
+            return template["name"][:48 - len(index_suffix) - len(suffix)] + index_suffix + suffix
+        if not (item.get("name") or "").strip():
+            item["name"] = label(" · 箱体" if item["tool"] == "box_levels" else "")
+        if item["tool"] == "box_levels":
+            for side, suffix in (("lower", " · 下沿"), ("upper", " · 上沿")):
+                if not (item.get(side + "_name") or "").strip():
+                    item[side + "_name"] = label(suffix)
+    return drawings
