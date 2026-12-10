@@ -2390,13 +2390,16 @@ def symbol_directory(*, force_refresh: bool = False) -> dict[str, Any]:
     return fallback
 
 
-def search_symbols(query: str, *, limit: int = 8) -> dict[str, Any]:
+def search_symbols(query: str, *, limit: int = 8, market: str | None = None) -> dict[str, Any]:
     """Search the locally available security directory without a provider call."""
     q = str(query or "").strip()
     if not q:
         return {"ok": False, "error": "invalid_query", "message": "query is required"}
     lim = max(1, min(int(limit or 8), 20))
-    cache_key = (q.casefold(), lim)
+    market_filter = str(market or "").upper()
+    if market_filter not in {"", "CN", "HK", "US"}:
+        return {"ok": False, "error": "invalid_market", "message": "market 可选 CN、HK、US。"}
+    cache_key = (q.casefold(), lim, market_filter)
     now = time.monotonic()
     cached = _symbol_search_cache.get(cache_key)
     if cached and now - cached[0] < _SYMBOL_SEARCH_CACHE_TTL_SECONDS:
@@ -2439,6 +2442,9 @@ def search_symbols(query: str, *, limit: int = 8) -> dict[str, Any]:
             )
         )
         if not symbol:
+            return
+        detected_market = "HK" if symbol.endswith(".HK") else "US" if symbol.endswith(".US") else "CN"
+        if market_filter and detected_market != market_filter:
             return
         name = next(
             (
@@ -2484,19 +2490,21 @@ def search_symbols(query: str, *, limit: int = 8) -> dict[str, Any]:
         symbol = str(item.get("symbol") or "").casefold()
         name = str(item.get("name") or "").casefold()
         code = symbol.split(".", 1)[0]
-        if (
-            query_text in {symbol, name, code}
-            or canonical_query == symbol
-            or (hk_numeric_code and code == hk_numeric_code)
-        ):
+        if query_text in {symbol, name, code} or canonical_query == symbol:
             priority = 0
-        elif code.startswith(query_text) or name.startswith(query_text):
+        elif code.startswith(query_text):
             priority = 1
-        elif query_text in symbol or query_text in name:
+        elif hk_numeric_code and code == hk_numeric_code:
             priority = 2
-        else:
+        elif name.startswith(query_text):
             priority = 3
-        return priority, name, symbol
+        elif query_text in symbol or query_text in name:
+            priority = 4
+        else:
+            priority = 5
+        # Sort tied code matches by code, rather than letting '*ST' punctuation
+        # arbitrarily outrank every ordinary company. ST is never hidden.
+        return priority, code, symbol
 
     results.sort(key=rank)
     results = results[:lim]
@@ -2507,7 +2515,7 @@ def search_symbols(query: str, *, limit: int = 8) -> dict[str, Any]:
         # missing. Never guess a market for an ambiguous bare numeric code.
         if re.fullmatch(r"(?:\d{6}\.(?:XSHG|XSHE|BJSE)|\d{5}\.HK|[A-Z][A-Z0-9.-]{0,15}\.(?:US|NASDAQ|NYSE))", canonical):
             add({"symbol": canonical, "name": canonical})
-            results[-1]["verified"] = False
+            if results: results[-1]["verified"] = False
     source = "directory" if isinstance(directory_items, list) else "builtin"
     partial = not directory or not directory.get("coverage") or bool(directory.get("stale")) or any(
         not item.get("complete") for item in (directory.get("coverage") or {}).values()
@@ -3479,7 +3487,47 @@ def _free_foreign_candles_result(
     }
 
 
-def fetch_candles(
+def fetch_candles(symbol: str, *, interval: str = "day", interval_value: int = 1,
+                  session_count: int | None = None, limit: int = 220, adjust: str = "none") -> dict[str, Any]:
+    from core.symbol_identity import explicit_identity_error
+    canonical_adjust = normalize_adjustment(adjust)
+    if canonical_adjust is None:
+        return adjustment_error()
+    adjust = canonical_adjust
+    canonical = _canonical_market_symbol(symbol)
+    error = explicit_identity_error(str(symbol).strip(), canonical)
+    if error:
+        return {"ok": False, **error}
+    result = _fetch_candles_provider(canonical, interval=interval, interval_value=interval_value,
+                                    session_count=session_count, limit=limit, adjust=adjust)
+    if result.get("ok"):
+        actual = _canonical_market_symbol(result.get("symbol") or canonical)
+        if "." in canonical and actual != canonical:
+            return {"ok": False, "error": "symbol_identity_mismatch", "requested_symbol": canonical,
+                    "message": "数据源返回的标的与请求不一致，未分析、绘图或切换到其他标的。"}
+    result = {**result, "requested_symbol": str(symbol), "resolved_symbol": canonical}
+    if result.get("fallback_from"):
+        warning = "当前数据来自备用公开源；标的身份保持不变。"
+        result["warnings"] = list(dict.fromkeys([*(result.get("warnings") or []), warning]))
+    if result.get("ok"):
+        zone = result.get("exchange_timezone") or _exchange_timezone(canonical)
+        last_row = (result.get("rows") or [{}])[-1]
+        try:
+            local = datetime.fromtimestamp(last_row["time"], ZoneInfo(zone))
+            anchor = local.strftime("%H:%M")
+            convention = {"00:00": "session_date_at_midnight_local", "15:00": "session_date_at_15_local", "16:00": "session_date_at_16_local"}.get(anchor, "provider_daily_anchor")
+            result["trading_date"] = local.date().isoformat()
+        except (KeyError, TypeError, ValueError, OverflowError):
+            convention = "provider_daily_anchor"
+        result["exchange_timezone"] = zone
+        result["bar_time_convention"] = result.get("timestamp_convention") or ("provider_timestamp" if interval == "minute" else convention)
+        result["data_freshness"] = {"as_of": result.get("as_of"), "status": result.get("status"),
+            "freshness": result.get("freshness"), "market_state": result.get("market_status"),
+            "exchange_timezone": zone, "trading_date": result.get("trading_date"), "bar_time_convention": result["bar_time_convention"]}
+    return result
+
+
+def _fetch_candles_provider(
     symbol: str,
     *,
     interval: str = "day",
@@ -3568,17 +3616,19 @@ def fetch_candles(
             primary["history_start"] = start
             primary["warnings"] = [*primary.get("warnings", []), f"请求 {limit} 根，实际获得 {actual} 根；最早数据为 {datetime.fromtimestamp(start, tz=ZoneInfo('Asia/Shanghai')).date()}。历史覆盖不足，原因尚未确认。"]
         return primary
+    if primary.get("error") in {"symbol_not_found", "invalid_symbol", "ambiguous_symbol"}:
+        return primary
     fallback = _free_index_candles_result(symbol, interval=interval, limit=limit, adjust=adjust)
     if fallback is not None:
-        return fallback
+        return {**fallback, "fallback_reason": primary.get("error") or "provider_unavailable"}
     if key_configured:
         free_stock = _free_stock_candles_result(symbol, **stock_options, after_ftshare_failure=True)
         if free_stock is not None:
-            return free_stock
+            return {**free_stock, "fallback_reason": primary.get("error") or "provider_unavailable"}
     if key_configured:
         free_foreign = _free_foreign_candles_result(symbol, **stock_options, after_ftshare_failure=True)
         if free_foreign is not None:
-            return {**free_foreign, "ftshare_key_configured": True}
+            return {**free_foreign, "ftshare_key_configured": True, "fallback_reason": primary.get("error") or "provider_unavailable"}
     if foreign_market(_canonical_market_symbol(symbol)) == "US" and adjust == "backward":
         limitation = "美股免费日 K 仅支持不复权和前复权；未将不复权冒充后复权。"
         primary = {**primary, "free_fallback_limitation": limitation,
@@ -3677,8 +3727,20 @@ def _intelligence_number(value: Any) -> float | None:
         return None
 
 
+def _intelligence_row_date(row):
+    raw = str(_workspace_value(row, "trade_date", "date") or "").strip()
+    for pattern, length in (("%Y%m%d", 8), ("%Y-%m-%d", 10)):
+        try:
+            if len(raw) >= length:
+                return datetime.strptime(raw[:length], pattern).date().isoformat()
+        except ValueError:
+            pass
+    return None
+
+
 def _intelligence_items(rows: list[dict[str, Any]], *, limit: int = 8, fallback: str = "--") -> list[dict[str, str]]:
-    return [_intelligence_item(row, fallback=fallback) for row in rows[:limit]]
+    return [{**_intelligence_item(row, fallback=fallback),
+             **({"as_of": date} if (date := _intelligence_row_date(row)) else {})} for row in rows[:limit]]
 
 
 def _latest_intelligence_rows(rows: list[dict[str, Any]], *, limit: int = 1) -> list[dict[str, Any]]:
@@ -3894,7 +3956,16 @@ def _intelligence_section_state(
     rows: list[dict[str, Any]], errors: list[dict[str, str]], *, unsupported: bool = False,
 ) -> dict[str, Any]:
     if rows:
-        return {"state": "partial" if errors else "available", "errors": errors}
+        result = {"state": "partial" if errors else "available", "errors": errors}
+        dates = sorted({date for row in rows if (date := _intelligence_row_date(row))})
+        if dates:
+            age = (datetime.now(ZoneInfo("Asia/Shanghai")).date() - datetime.strptime(dates[-1], "%Y-%m-%d").date()).days
+            result["data_freshness"] = {"as_of": dates[-1], "oldest_date": dates[0],
+                "date_basis": "provider_record_date", "freshness": "mixed_dates" if len(dates) > 1 else "historical" if age > 7 else "dated",
+                "latest_record_age_days": age, "historical_threshold_calendar_days": 7, "same_day_not_guaranteed": True}
+        else:
+            result["data_freshness"] = {"as_of": None, "freshness": "unknown", "same_day_not_guaranteed": True}
+        return result
     if unsupported:
         return {"state": "unsupported", "errors": errors}
     return {"state": "error" if errors else "empty", "errors": errors}

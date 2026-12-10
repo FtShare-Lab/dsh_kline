@@ -3152,6 +3152,8 @@ function captureChartContext(sourceSession) {
     // Use this payload's metadata; global sidebar labels may belong to a previous symbol.
     data_provenance:state === "ready" ? {
       provider:(lastChartPayload?.data_meta || lastChartPayload?.dataMeta)?.source,
+      bar_time_convention:lastChartPayload?.bar_time_convention || (lastChartPayload?.data_meta || lastChartPayload?.dataMeta)?.bar_time_convention,
+      trading_date:lastChartPayload?.trading_date || (lastChartPayload?.data_meta || lastChartPayload?.dataMeta)?.trading_date,
       transformation:sourceInterval === displayInterval ? "none"
         : sourceInterval === "day" && ["week", "month", "quarter", "year"].includes(displayInterval)
           && lastChartPayload?.local_render === true ? "local_aggregation" : "unknown",
@@ -8747,7 +8749,8 @@ function bindLiveChartSource(token,previous) {
 function confirmLiveChartSource(token,confirmed) {
   if(!pendingLiveSource || pendingLiveSource.token!==token) return;
   if(lastChartPayload?._live_chart_session===token) {
-    lastChartPayload={...lastChartPayload,_live_chart_session:confirmed?token:pendingLiveSource.previous,_live_application_pending:false};
+    lastChartPayload={...lastChartPayload,_live_chart_session:confirmed?token:pendingLiveSource.previous,_live_application_pending:false,
+      ...(confirmed ? {drawing_reopen:false} : {})};
     if(confirmed && !window.__DSH_KLINE_DISPOSED__) {
       rememberWorkspaceTab(lastChartPayload);
       window.__DSH_KLINE_SAVE_VIEW__?.({...lastChartPayload,local_render:false,indicators_explicit:false});
@@ -8806,8 +8809,11 @@ function confirmLiveDrawingApplication(token) {
   if (!next || next._live_chart_session !== token) return;
   // A late acknowledgment never persists a different currently selected chart.
   next._live_application_pending = false;
+  // A matching confirmed edit supersedes any inherited reopen checkpoint,
+  // including when the original source was already aligned (no source handoff).
+  next.drawing_reopen = false;
   if (lastChartPayload?._live_chart_session === token && lastChartPayload.symbol === next.symbol) {
-    lastChartPayload = { ...lastChartPayload, _live_application_pending: false };
+    lastChartPayload = { ...lastChartPayload, _live_application_pending: false, drawing_reopen: false };
     rememberWorkspaceTab(lastChartPayload);
     window.__DSH_KLINE_SAVE_VIEW__?.({ ...lastChartPayload, local_render: false, indicators_explicit: false });
   }
@@ -12360,6 +12366,9 @@ async function handleToolResult(result) {
     renderWatchlist();
     saveWorkspacePreferences();
     await applyChartCommands(structured);
+    // A reopened chart keeps its newly requested rows and indicator stack.
+    // Its inherited definitions still need the normal verified source handoff.
+    if (structured.drawing_reopen) structured.local_render = true;
     window.__DSH_KLINE_SAVE_VIEW__?.({ ...structured, local_render: false, indicators_explicit: false });
     window.__DSH_KLINE_REPORT_CONTEXT__?.();
     // A host can send draw_kline without the optional security_workspace

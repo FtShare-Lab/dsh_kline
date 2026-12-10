@@ -13,6 +13,21 @@ import { latestChart } from '../src/client/conversation.ts'
 import { mergeHorizontalLineSnapshot } from '../src/client/horizontal-lines.ts'
 import { TEST_PYTHON } from '../scripts/test-runtime.mjs'
 
+test('remount replacement refs are issued only for one active view in the same conversation',async()=>{
+  const directory=await mkdtemp(join(tmpdir(),'kline-remount-'))
+  try {
+    const broker=new ChartContextBroker(directory)
+    const previous=await broker.publish(publication())
+    await broker.publish({...publication('a'.repeat(32),'A',2,false),state:null})
+    await broker.publish(publication('b'.repeat(32),'foreign'))
+    assert.equal(JSON.parse(await readFile(join(directory,previous.context_ref+'.json'),'utf8')).replacement_context_ref,undefined)
+    const current=await broker.publish(publication('c'.repeat(32),'A'))
+    assert.equal(JSON.parse(await readFile(join(directory,previous.context_ref+'.json'),'utf8')).replacement_context_ref,current.context_ref)
+    await broker.publish(publication('d'.repeat(32),'A'))
+    assert.equal(JSON.parse(await readFile(join(directory,previous.context_ref+'.json'),'utf8')).replacement_context_ref,undefined)
+  } finally {await rm(directory,{recursive:true,force:true})}
+})
+
 function state(): any {
   return {state:'ready',symbol:'TEST.X',name:'测试',interval:'day',range_key:'custom',active_page:'chart',
     candles:[1,2,3,4].map(time=>({time,open:31,high:33,low:30,close:32,volume:1})),

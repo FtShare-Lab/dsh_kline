@@ -97,7 +97,7 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
             await asyncio.sleep(.1)
             status = read_edit_status(context_ref, candidate)
         result = {"ok": True, "status": status["apply_status"], "context_ref": context_ref,
-                  "candidate_chart_session": candidate, "items": record["items"],
+                  "candidate_chart_session": candidate, "history_session": status.get("history_session"), "items": record["items"],
                   "chart_modified": status["apply_status"] == "applied", "render_verified": False,
                   "drawing_feedback": status.get("drawing_feedback")}
         for item in result["items"]:

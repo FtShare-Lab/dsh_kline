@@ -92,6 +92,7 @@ export class ChartContextBroker {
     // Mark conflicts on *both* refs, not just the newest tab. Never pick a global latest view.
     for (const r of committed) {
       const saved = { ok: true, context_ref: r.ref, host_process_id: process.pid, conversation_id: r.conversation,
+        ...(!r.active && active.length === 1 ? {replacement_context_ref: active[0].ref} : {}),
         view_id: r.view, revision: r.revision, observed_at_ms: r.observed, active: r.active,
         ambiguous: r.ambiguous, guarded_apply_supported:r.applyCapable, application_protocol:r.applyCapable ? 'guarded-view-v1' : null,
         drawing_feedback:r.feedback, source_status:!r.active ? sourceStatus('view_inactive')

@@ -62,7 +62,7 @@ def test_market_pulse_uses_latest_market_reading_and_industry_flows():
         result = f.fetch_market_pulse()
     pulse = result["market_pulse"]
     assert pulse["as_of"] == "20260908"
-    assert pulse["flows"] == [{"title": "上证指数", "value": "12.5", "detail": "20260908", "change": "0.30%"}]
+    assert pulse["flows"] == [{"title": "上证指数", "value": "12.5", "detail": "20260908", "change": "0.30%", "as_of": "2026-09-08"}]
     assert [item["title"] for item in pulse["hot_sectors"]] == ["白酒", "半导体"]
     assert pulse["hot_sectors"][0]["value"] == "20.5"
     assert pulse["hot_sectors"][0]["change"] == "3.20%"

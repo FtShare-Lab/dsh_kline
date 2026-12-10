@@ -6,10 +6,11 @@ import re
 from typing import Any
 
 from core.adjustment import adjustment_error, normalize_adjustment
-from core.calc import (DEFAULT_ATR_PERIOD, DEFAULT_BOLL_PERIOD, DEFAULT_BOLL_STD, DEFAULT_KDJ,
-                       DEFAULT_MA_PERIODS, DEFAULT_RSI_PERIOD, DEFAULT_VOLUME_MA, series_atr,
-                       series_boll, series_kdj, series_ma, series_macd, series_rsi, series_vol_ma, series_vwap)
+from core.calc import (DEFAULT_ATR_PERIOD, DEFAULT_BOLL_PERIOD, DEFAULT_BOLL_STD,
+                       DEFAULT_MA_PERIODS, DEFAULT_RSI_PERIOD, DEFAULT_VOLUME_MA)
 from core.rows import validate_rows
+from core.indicator_snapshot import indicator_last
+from core.symbol_identity import resolve_identity
 from tools.calc import AVAILABLE_METRICS, run_calc_metrics
 from tools.draw import draw_kline
 from tools.fetch import _canonical_market_symbol, fetch_candles, search_symbols
@@ -28,25 +29,7 @@ def validate_interval(value: Any) -> tuple[str | None, dict[str, Any] | None]:
 
 
 def resolve_symbol(value: Any) -> tuple[str | None, str | None, dict[str, Any] | None]:
-    raw = str(value or "").strip()
-    if not raw:
-        return None, None, {"error": "invalid_symbol", "message": "请输入标的代码或名称。"}
-    directory = search_symbols(raw, limit=8)
-    results = directory.get("results") if isinstance(directory, dict) else None
-    if isinstance(results, list) and results:
-        exact_codes = [item for item in results if str(item.get("symbol", "")).split(".")[0] == raw]
-        if len(exact_codes) > 1:
-            return None, None, {"error": "ambiguous_symbol", "message": "该代码对应多个市场，请选择完整代码。", "candidates": exact_codes}
-        folded = raw.casefold()
-        match = next((item for item in results if str(item.get("symbol") or "").casefold() == folded
-                      or str(item.get("name") or "").casefold() == folded), results[0])
-        symbol = str(match.get("symbol") or "").strip().upper()
-        if symbol:
-            return symbol, str(match.get("name") or symbol), None
-    normalized = _canonical_market_symbol(raw)
-    if SYMBOL_PATTERN.fullmatch(normalized):
-        return normalized, None, None
-    return None, None, {"error": "invalid_symbol", "message": f"未找到标的“{raw}”。", "candidates": results[:5] if isinstance(results, list) else []}
+    return resolve_identity(value, search=search_symbols, canonicalize=_canonical_market_symbol)
 
 
 def normalized_indicators(values: list[str] | None) -> tuple[list[str], list[str]]:
@@ -61,24 +44,6 @@ def normalized_ma_periods(values: list[int] | None) -> list[int]:
         raise ValueError("ma_periods must contain 1-8 values between 2 and 400")
     return list(dict.fromkeys(periods))
 
-
-def _latest(mapping: dict[int, float], timestamp: int) -> float | None:
-    value = mapping.get(timestamp)
-    return float(value) if value is not None else None
-
-
-def indicator_last(rows: list[dict[str, Any]], indicators: list[str], *, ma_periods: list[int], rsi_period: int,
-                   boll_period: int, boll_std: float, volume_ma: int, atr_period: int) -> dict[str, Any]:
-    stamp, result = int(rows[-1]["time"]), {}
-    if "ma" in indicators: result["ma"] = {name: value for name, values in series_ma(rows, ma_periods).items() if (value := _latest(values, stamp)) is not None}
-    if "vol" in indicators: result.update(volume=float(rows[-1].get("volume") or 0), volume_ma=_latest(series_vol_ma(rows, volume_ma), stamp))
-    if "macd" in indicators: result["macd"] = {name: _latest(values, stamp) for name, values in series_macd(rows).items()}
-    if "kdj" in indicators: result["kdj"] = {name: _latest(values, stamp) for name, values in series_kdj(rows, *DEFAULT_KDJ).items()}
-    if "boll" in indicators: result["boll"] = {name: _latest(values, stamp) for name, values in series_boll(rows, boll_period, boll_std).items()}
-    if "rsi" in indicators: result["rsi"] = _latest(series_rsi(rows, rsi_period), stamp)
-    if "atr" in indicators: result["atr"] = _latest(series_atr(rows, atr_period), stamp)
-    if "vwap" in indicators: result["vwap"] = _latest(series_vwap(rows), stamp)
-    return result
 
 
 def support_resistance_marks(metrics: dict[str, Any]) -> list[dict[str, Any]]:
@@ -153,7 +118,7 @@ def analyze_symbol(symbol: str, *, interval: str = "day", interval_value: int = 
                           mark_support_resistance=mark_support_resistance, ma_periods=ma_periods, rsi_period=rsi_period,
                           boll_period=boll_period, boll_std=boll_std, volume_ma=volume_ma, atr_period=atr_period,
                           data_source=str(fetched.get("source") or "ftshare"), data_source_url=fetched.get("source_url"))
-    result.update({key: fetched.get(key) for key in ("updated_at", "as_of", "exchange_timezone", "freshness", "status", "notice", "warnings", "volume_unit", "volume_adjustment", "price_adjustment", "timestamp_convention", "history_complete", "history_start", "history_end", "coverage_reason", "source_symbol", "requested_count") if key in fetched})
+    result.update({key: fetched.get(key) for key in ("updated_at", "as_of", "exchange_timezone", "freshness", "status", "notice", "warnings", "volume_unit", "volume_adjustment", "price_adjustment", "timestamp_convention", "history_complete", "history_start", "history_end", "coverage_reason", "source_symbol", "requested_count", "requested_symbol", "resolved_symbol", "fallback_from", "fallback_reason", "bar_time_convention", "trading_date", "data_freshness") if key in fetched})
     result["fetched_count"] = len(fetched.get("rows") or [])
     return result
 

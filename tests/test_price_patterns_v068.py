@@ -307,9 +307,17 @@ def test_dsh_and_codex_share_exact_pattern_and_nine_summaries_and_guarded_nine_r
         codex = run_chart_function(store, state.context_ref, 1, state.chart_session,
                                    "600519.XSHG", function, params)
         dsh = _calculate(payload, function, ChartFunctionParameters(**params), candles=rows, context=context)
-        assert codex["summary"] == dsh["summary"]
+        if function == "nine_count":
+            from tools.nine_count import compact_nine_count
+            expected = compact_nine_count(dsh["summary"])
+            assert {k:v for k,v in codex["summary"].items() if k != "result_pagination"} == {k:v for k,v in expected.items() if k != "result_pagination"}
+            stored = store.raw_result(state.context_ref, codex["result_ref"], revision=1)["result"]
+            assert stored["marks"] == dsh["summary"]["marks"]
+            assert stored["events"] == dsh["summary"]["events"]
+        else:
+            assert codex["summary"] == dsh["summary"]
         assert codex["function_version"] == dsh["function_version"]
-        if function == "nine_count" and codex["summary"]["marks"]:
+        if function == "nine_count" and codex["summary"]["returned_marks"]:
             prepared = store.prepare(state.context_ref, 1, state.chart_session, "600519.XSHG", "nine", {
                 "kind": "nine_count", "action": "create", "result_ref": codex["result_ref"]})
             assert prepared["object"]["type"] == "DRAW_AGENT_NINE_COUNT"

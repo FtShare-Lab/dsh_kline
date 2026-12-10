@@ -12,7 +12,7 @@ from contextlib import contextmanager
 import math
 import os
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 # Must precede the provider import: Codex may use an environment key or an
 # explicit file or in-memory App key, but never searches DSH/profile files.
@@ -41,6 +41,9 @@ from tools.fetch import (clear_provider_caches, data_source_capability_contract,
                          ftshare_index_kline_available, ftshare_status, symbol_directory, test_ftshare_connection)
 from tools.fetch import _read_ftshare_key_file, _valid_ftshare_key
 from tools.lines import LineError
+from tools.scan import ScanRequest, scan_symbols
+from core.stable_observation import stable_observation
+from core.result_pages import json_text, paged_result, read_data_page
 
 CLIENT = (os.environ.get("FT_KLINE_CLIENT") or "desktop").strip().lower()
 IS_CLI = CLIENT == "cli"
@@ -61,8 +64,24 @@ mcp = FastMCP("ft-kline", instructions=INSTRUCTIONS, json_response=True)
 
 
 def result(payload: dict[str, Any], text: str, *, error: bool = False, chart: bool = False) -> types.CallToolResult:
+    if not text.lstrip().startswith("{"):
+        model_payload = {key: value for key, value in payload.items() if key not in {"chart", "chart_payload"}}
+        text = text + " · " + json_text(paged_result(model_payload))
     return types.CallToolResult(content=[types.TextContent(type="text", text=text)], structuredContent=payload,
                                 _meta=APP_META if chart and not IS_CLI else None, isError=error)
+
+
+@mcp.tool(name="read_data_result", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
+async def read_data_result(data_result_ref: str, path: str,
+                           offset: Annotated[int, Field(ge=0)] = 0,
+                           limit: Annotated[int, Field(ge=1, le=200)] = 100) -> Annotated[types.CallToolResult, ToolOutput]:
+    """Read a paginated array from this conversation's tool result; no fetching or chart writes.
+
+    Use result_pagination.data_result_ref and its array path. Refs expire after
+    30 minutes. Never guess refs or substitute TA/drawing result refs.
+    """
+    data = read_data_page(data_result_ref, path, offset=offset, limit=limit)
+    return result(data, json_text(data), error=not data["ok"])
 
 
 def failure(exc: Exception) -> types.CallToolResult:
@@ -184,8 +203,9 @@ async def data_source_status() -> Annotated[types.CallToolResult, ToolOutput]:
 
 @mcp.tool(name="search_symbols", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
 async def search_symbols_tool(query: Annotated[str, Field(min_length=1, max_length=120)],
-                              limit: Annotated[int, Field(ge=1, le=20)] = 8) -> Annotated[types.CallToolResult, ToolOutput]:
-    with _session_credential(None): data = search_symbols(query, limit=limit)
+                              limit: Annotated[int, Field(ge=1, le=20)] = 8,
+                              market: Literal["CN", "HK", "US"] | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
+    with _session_credential(None): data = search_symbols(query, limit=limit, **({"market": market} if market else {}))
     return result(data, "search_symbols ok" if data.get("ok") else str(data.get("message") or data.get("error")), error=not data.get("ok", False))
 
 
@@ -282,12 +302,26 @@ async def analyze_kline_tool(symbol: str, interval: str = "day", interval_value:
     return result(_attach_chart(data, inherit_context_ref=context_ref), "analyze_kline ok", chart=True)
 
 
+@mcp.tool(name="scan_kline", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
+async def scan_kline_tool(request: ScanRequest, context_ref: str | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
+    """Scan up to 50 symbols, returning compact MA/RSI snapshots without opening or changing an App.
+
+    input_indices maps duplicate symbols back to the input list. Per-symbol
+    errors, dates and source metadata remain explicit. No automatic rankings.
+    context_ref may reuse this conversation's App credential; omit it in CLI.
+    """
+    import json
+    with _session_credential(context_ref):
+        data = scan_symbols(request, fetch=fetch_candles, resolve=resolve_symbol)
+    return result(data, json.dumps(data, ensure_ascii=False, separators=(",", ":")), error=not data["ok"])
+
+
 if not IS_CLI:
     register_resource(mcp)
 
     @mcp.tool(name="get_chart_context", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
-    async def get_chart_context(context_ref: str) -> Annotated[types.CallToolResult, ToolOutput]:
-        try: return result(STORE.context(context_ref), "get_chart_context ok", chart=True)
+    async def get_chart_context(context_ref: str, wait_for_stable: bool = True) -> Annotated[types.CallToolResult, ToolOutput]:
+        try: return result(await stable_observation(lambda: STORE.context(context_ref), wait=wait_for_stable), "get_chart_context ok", chart=True)
         except Exception as exc: return failure(exc)
 
     @mcp.tool(name="list_chart_functions", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)

@@ -1,5 +1,6 @@
 """Pure, memory-scoped TA and chart-function helpers for the Codex adapter."""
 from __future__ import annotations
+from tools.nine_count import compact_nine_count
 
 from copy import deepcopy
 from time import perf_counter
@@ -134,7 +135,9 @@ def run_chart_function(store: CodexChartStore, context_ref: str, expected_revisi
         ref = store.store_result(context_ref, revision=expected_revision, kind=function,
                                  result=stored_automatic_result(function, result))
         return {"ok": True, "result_ref": ref, "function": function, "kind": function,
-                "result_usage": "analysis_only", "summary": result, "chart_modified": False,
+                "result_usage": "analysis_only", "summary": (
+                    compact_nine_count(result)
+                    if function == "nine_count" else result), "chart_modified": False,
                 "function_version": AUTOMATIC_ANALYSES[function].version}
     if function == "price_series_line":
         source = PriceSource.model_validate(values.get("value_source")); condition = PriceCondition.model_validate(values["condition"]) if values.get("condition") is not None else None

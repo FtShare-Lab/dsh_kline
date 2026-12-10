@@ -77,7 +77,7 @@ class CodexChartEdit(BaseModel):
         description="True only for a direct drawing request or an explicit candidate selection, never analysis-only")
 
     edits: list[dict[str, Any]] | None = Field(default=None, min_length=1, max_length=8)
-    history_session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{32}$")
+    history_session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{32}$", description="原操作 applied 且 UI 已确认后返回的 history_session；不是 context_ref；重做使用同一原操作引用")
     history_direction: Literal["undo", "redo"] | None = None
 
 
@@ -414,6 +414,8 @@ class CodexChartStore:
                 resolved.append({"edit": child.model_dump(exclude_none=True), "params": self._resolve_params(state, child, _edit_parameters(child))})
             return {"children": resolved}
         if edit.kind == "drawing_history":
+            if edit.history_session == state.context_ref:
+                raise LineError("invalid_history_reference", "history_session 不能填 context_ref；请使用原操作确认应用后返回的 history_session。")
             original = state.candidates.get(edit.history_session)
             if not original or original.status != "applied" or not original.ui_acknowledged or original.parent_payload is None or original.edit["kind"] == "drawing_history":
                 raise LineError("drawing_history_unconfirmed", "只能撤销本 App 已确认的绘图操作。")
@@ -520,6 +522,7 @@ class CodexChartStore:
     def _candidate_result(self, state: ChartState, candidate: Candidate, *, replayed: bool = False) -> dict[str, Any]:
         return {"ok": True, "scope": "guarded_preparation", "operation_status": candidate.status,
                 "apply_status": "not_requested" if candidate.status == "prepared" else candidate.status,
+                "history_session": candidate.token if candidate.status == "applied" and candidate.ui_acknowledged else None,
                 "render_verified": False, "pixel_verified": False, "ui_receipt": "not_reported" if not candidate.ui_acknowledged else "rendered",
                 "context_ref": state.context_ref, "expected_revision": candidate.revision, "chart_session": candidate.token,
                 "parent_chart_session": state.chart_session, "symbol": state.payload.get("symbol"),

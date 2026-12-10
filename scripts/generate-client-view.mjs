@@ -35,6 +35,7 @@ import { mergeHorizontalLineSnapshot } from './horizontal-lines'
 import { createChartContextPublisher } from './chart-context'
 import { collectDrawingFeedback } from '../drawing-feedback'
 import { drawingSourceKey } from '../chart-observation'
+import { rememberConfirmedDrawings, restoreConfirmedDrawings } from './drawing-library'
 export const PACKAGE_VERSION = ${JSON.stringify(packageJson.version)}
 
 const VIEW_STYLE = ${JSON.stringify(scopedStyle)}
@@ -46,6 +47,7 @@ export function mountKlineView(root, payload, dependencies = {}) {
   const host = root.host
   const storagePrefix = 'dsh-kline:conversation:' + encodeURIComponent(dependencies.conversationId || '')
   const viewKey = storagePrefix + ':view'
+  const drawingKey = storagePrefix + ':confirmed-drawings:v1'
   let restored = false
   try {
     const saved = JSON.parse(globalThis.localStorage.getItem(viewKey) || 'null')
@@ -61,13 +63,19 @@ export function mountKlineView(root, payload, dependencies = {}) {
       restored = true
     }
   } catch {}
+  if (!restored) {
+    try { payload = restoreConfirmedDrawings(globalThis.localStorage, drawingKey, payload) || payload } catch {}
+  }
   if (payload?.drawing_guard || payload?.view_source_guard || payload?._live_application_pending) throw new Error('缓存中的绘图候选尚未确认，不能直接渲染。')
   const controller = new AbortController()
   dependencies.restored = restored
   dependencies.saveView = next => {
     if (controller.signal.aborted || next?._live_application_pending) return
     dependencies.onIdentity?.(next.symbol, next.name)
-    try { globalThis.localStorage.setItem(viewKey, JSON.stringify({ session: dependencies.chartSession, payload: next })) } catch {}
+    try {
+      globalThis.localStorage.setItem(viewKey, JSON.stringify({ session: dependencies.chartSession, payload: next }))
+      rememberConfirmedDrawings(globalThis.localStorage, drawingKey, next)
+    } catch {}
   }
   dependencies.storage = {
     getItem: key => globalThis.localStorage.getItem(key === 'dsh-kline.workspace.v1' ? storagePrefix + ':workspace' : key),

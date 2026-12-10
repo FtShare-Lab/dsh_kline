@@ -8,11 +8,36 @@ from unittest.mock import patch
 
 import chart_service
 import server
-from tools.chart_context import read_chart_context
+from tools.chart_context import read_chart_context, read_current_chart_context
 from tools.lines import LineError
 
 
 class ChartContextTests(unittest.TestCase):
+    def test_read_only_remount_handoff_is_same_conversation_and_never_loosens_strict_write_reads(self):
+        current = deepcopy(self.record)
+        current.update(context_ref="c" * 32, view_id="d" * 32)
+        self.record.update(active=False, replacement_context_ref=current["context_ref"])
+        self.save()
+        path = self.path.parent / (current["context_ref"] + ".json")
+        path.write_text(json.dumps(current))
+        result = read_current_chart_context(self.token)
+        self.assertEqual(result["context_ref"], current["context_ref"])
+        self.assertTrue(result["context_reference_updated"])
+        with self.assertRaises(LineError) as strict:
+            read_chart_context(self.token)
+        self.assertEqual(strict.exception.code, "chart_view_inactive")
+        for patch in ({"conversation_id": "foreign"}, {"ambiguous": True}, {"observed_at_ms": 1}, {"active": False}):
+            path.write_text(json.dumps({**current, **patch}))
+            with self.assertRaises(LineError) as unsafe:
+                read_current_chart_context(self.token)
+            self.assertEqual(unsafe.exception.code, "chart_view_inactive")
+
+    def test_time_display_retains_explicit_bar_convention(self):
+        self.record["state"]["data_provenance"] = {"provider":"ftshare", "bar_time_convention":"session_date_at_midnight_local", "trading_date":"2026-12-09"}
+        self.save()
+        result = read_chart_context(self.token)
+        self.assertEqual(result["time_display"]["bar_time_convention"], "session_date_at_midnight_local")
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)

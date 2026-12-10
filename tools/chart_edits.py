@@ -77,7 +77,7 @@ class ChartEdit(BaseModel):
     edits: list[dict[str, Any]] | None = Field(default=None, min_length=1, max_length=8,
         description="同一当前图的1至8个绘图修改；整组一次应用，不支持嵌套")
     history_session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{32}$",
-        description="本视图已确认应用的原操作引用；仅用于撤销或重做该操作")
+        description="原操作成功 applied 后返回的 history_session；值等于其准备结果 chart_session / 应用结果 candidate_chart_session。不是 context_ref；重做仍使用原操作引用")
     history_direction: Literal["undo", "redo"] | None = None
 
 

@@ -46,7 +46,11 @@ export function sanitizeDataProvenance(raw: any): any {
     }
   }
   return { scope: 'browser_input_to_display', provider, source_interval: source, display_interval: display,
-    transformation, aggregation }
+    transformation, aggregation,
+    ...(typeof input?.bar_time_convention === 'string' && /^[a-z0-9_]{1,80}$/.test(input.bar_time_convention)
+      ? {bar_time_convention:input.bar_time_convention} : {}),
+    ...(typeof input?.trading_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.trading_date)
+      ? {trading_date:input.trading_date} : {}) }
 }
 
 export function sanitizeChartContext(raw: any): any {

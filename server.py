@@ -29,18 +29,9 @@ from core.calc import (
     DEFAULT_ATR_PERIOD,
     DEFAULT_BOLL_PERIOD,
     DEFAULT_BOLL_STD,
-    DEFAULT_KDJ,
     DEFAULT_MA_PERIODS,
     DEFAULT_RSI_PERIOD,
     DEFAULT_VOLUME_MA,
-    series_atr,
-    series_boll,
-    series_kdj,
-    series_ma,
-    series_macd,
-    series_rsi,
-    series_vwap,
-    series_vol_ma,
 )
 from chart_service import publish_chart, read_chart_snapshot, start_chart_service
 from tools.drawing_interaction import edit_change, edit_interaction, error_interaction
@@ -53,7 +44,7 @@ from tools.trend_lines import edit_trend_line, trend_lines
 from tools.channels import channels, edit_channel
 from tools.rectangles import rectangles, edit_rectangle
 from tools.drawing_verification import DrawingExpectation, verify_drawings
-from tools.chart_context import read_chart_context
+from tools.chart_context import read_chart_context, read_current_chart_context
 from tools.drawing_tasks import DrawingRequest, draw_many
 from tools.chart_edits import ChartEdit, prepare_chart_edit as prepare_guarded_chart_edit
 from tools.chart_functions import ChartFunctionParameters, FunctionName, list_functions, run_function
@@ -73,6 +64,11 @@ from tools.fetch import (
     search_symbols as search_symbol_directory,
     test_ftshare_connection,
 )
+from core.indicator_snapshot import indicator_last as _indicator_last
+from core.stable_observation import stable_observation
+from core.symbol_identity import resolve_identity
+from core.result_pages import json_text, paged_result, read_data_page
+from tools.scan import ScanRequest, scan_symbols
 from tools.watchlist import get_watchlist_state, save_watchlist_state
 try:  # Built-in free fallback feeds (optional; independent of FTShare)
     from tools.free_sources import free_source_status as builtin_free_source_status
@@ -84,7 +80,11 @@ mcp = FastMCP(
     "dsh_kline",
     instructions=(
         "IMPORTANT workflow policy: For ordinary K-line requests, call analyze_kline "
-        "exactly once. It performs one configured-source fetch, deterministic calculations, "
+        "exactly once. For scanning multiple symbols or a watchlist, use scan_kline in batches of at most 50 symbols, "
+        "after get_watchlist; it returns compact analysis without opening or replacing charts. Deduplicate symbols "
+        "for calculations while keeping group memberships. Never read watchlist files directly. "
+        "Only call analyze_kline on selected symbols when a chart is requested. "
+        "analyze_kline performs one configured-source fetch, deterministic calculations, "
         "and chart generation against one row set. FTShare is optional: when another tool "
         "or application already has OHLCV rows, call analyze_kline_rows exactly once. "
         "Never call health, fetch_candles, "
@@ -271,40 +271,7 @@ def _validate_interval(value: Any) -> tuple[str | None, dict[str, Any] | None]:
 
 
 def _resolve_symbol_input(value: Any) -> tuple[str | None, str | None, dict[str, Any] | None]:
-    """Resolve a local-directory name/code without making a provider request."""
-    raw = str(value or "").strip()
-    if not raw:
-        return None, None, {
-            "error": "invalid_symbol",
-            "message": "请输入标的代码或名称，例如 600519.SH、00700.HK、NVDA.US。",
-        }
-    directory = search_symbol_directory(raw, limit=8)
-    results = directory.get("results") if isinstance(directory, dict) else None
-    if isinstance(results, list) and results:
-        exact_codes = [item for item in results if str(item.get("symbol", "")).split(".")[0] == raw]
-        if len(exact_codes) > 1:
-            return None, None, {"error": "ambiguous_symbol", "message": "该代码对应多个市场或标的，请选择完整代码。", "candidates": exact_codes}
-        folded = raw.casefold()
-        exact = next(
-            (item for item in results if str(item.get("symbol") or "").casefold() == folded
-             or str(item.get("name") or "").casefold() == folded),
-            results[0],
-        )
-        symbol = str(exact.get("symbol") or "").strip().upper()
-        if symbol:
-            return symbol, str(exact.get("name") or symbol), None
-    normalized = _canonical_market_symbol(raw)
-    # Keep provider-specific symbols usable even when the local directory has
-    # not been refreshed yet; reject unresolved natural-language names with a
-    # useful, actionable message instead of a cryptic upstream error.
-    if _SYMBOL_PATTERN.fullmatch(normalized):
-        return normalized, None, None
-    return None, None, {
-        "error": "invalid_symbol",
-        "message": f"未找到标的“{raw}”。" + (str(directory.get("message")) if directory.get("message") else "请使用完整代码，例如 600519.SH、00700.HK、NVDA.US。"),
-        "query": raw,
-        "candidates": results[:5] if isinstance(results, list) else [],
-    }
+    return resolve_identity(value, search=search_symbol_directory, canonicalize=_canonical_market_symbol)
 
 
 def _normalized_indicators(values: list[str] | None) -> tuple[list[str], list[str]]:
@@ -331,61 +298,37 @@ def _result(payload: dict[str, Any], text: str, *, error: bool = False) -> types
     )
 
 
+def _data_result(payload):
+    projected = paged_result(payload)
+    return _result(projected, json_text(projected), error=projected.get("ok") is False)
+
+
+def _analysis_summary(data):
+    keys = ("ok", "symbol", "name", "interval", "adjust", "source", "status", "count", "as_of", "freshness",
+            "latest", "indicator_last", "metrics", "chart_ready", "chart_session", "warnings", "history_warnings",
+            "adjust_requested", "adjustment_warning", "requested_symbol", "resolved_symbol", "fallback_from", "fallback_reason", "notice",
+            "data_freshness", "bar_time_convention", "timestamp_convention", "trading_date", "exchange_timezone")
+    return paged_result({key: data[key] for key in keys if key in data})
+
+
+@mcp.tool(name="read_data_result", annotations=types.ToolAnnotations(readOnlyHint=True))
+async def read_data_result(data_result_ref: str, path: str,
+                           offset: Annotated[int, Field(ge=0)] = 0,
+                           limit: Annotated[int, Field(ge=1, le=200)] = 100) -> types.CallToolResult:
+    """Read an array from result_pagination using this conversation's original data_result_ref.
+
+    No market fetch or chart changes. Refs expire after 30 minutes; never guess
+    or borrow another conversation's ref. This is separate from TA/drawing refs.
+    """
+    data = read_data_page(data_result_ref, path, offset=offset, limit=limit)
+    return _result(data, json_text(data), error=not data["ok"])
+
+
 def _error_text(payload: dict[str, Any], fallback: str) -> str:
     code = str(payload.get("error") or "").strip()
     message = str(payload.get("message") or code or fallback).strip()
     return f"{code}: {message}" if code and code not in message else message
 
-
-def _latest(mapping: dict[int, float], timestamp: int) -> float | None:
-    value = mapping.get(timestamp)
-    return float(value) if value is not None else None
-
-
-def _indicator_last(
-    rows: list[dict[str, Any]],
-    indicators: list[str],
-    *,
-    ma_periods: list[int],
-    rsi_period: int,
-    boll_period: int,
-    boll_std: float,
-    volume_ma: int,
-    atr_period: int,
-) -> dict[str, Any]:
-    timestamp = int(rows[-1]["time"])
-    result: dict[str, Any] = {}
-    if "ma" in indicators:
-        result["ma"] = {
-            name: value
-            for name, values in series_ma(rows, ma_periods).items()
-            if (value := _latest(values, timestamp)) is not None
-        }
-    if "vol" in indicators:
-        result["volume"] = float(rows[-1].get("volume") or 0.0)
-        result["volume_ma"] = _latest(series_vol_ma(rows, volume_ma), timestamp)
-    if "macd" in indicators:
-        result["macd"] = {
-            name: _latest(values, timestamp)
-            for name, values in series_macd(rows).items()
-        }
-    if "kdj" in indicators:
-        result["kdj"] = {
-            name: _latest(values, timestamp)
-            for name, values in series_kdj(rows, *DEFAULT_KDJ).items()
-        }
-    if "boll" in indicators:
-        result["boll"] = {
-            name: _latest(values, timestamp)
-            for name, values in series_boll(rows, boll_period, boll_std).items()
-        }
-    if "rsi" in indicators:
-        result["rsi"] = _latest(series_rsi(rows, rsi_period), timestamp)
-    if "atr" in indicators:
-        result["atr"] = _latest(series_atr(rows, atr_period), timestamp)
-    if "vwap" in indicators:
-        result["vwap"] = _latest(series_vwap(rows), timestamp)
-    return result
 
 
 def _support_resistance_marks(metrics: dict[str, Any]) -> list[dict[str, Any]]:
@@ -601,20 +544,20 @@ async def data_source_status() -> types.CallToolResult:
         "providers": providers,
         "capability_contract": data_source_capability_contract(),
     }
-    return _result(data, "data_source_status ok")
+    return _data_result(data)
 
 
 @mcp.tool(name="search_symbols")
 async def search_symbols_tool(
     query: Annotated[str, Field(description="标的代码、名称或常用简称")],
     limit: Annotated[int, Field(ge=1, le=20, description="最多返回的候选数量")] = 8,
+    market: Literal["CN", "HK", "US"] | None = None,
 ) -> types.CallToolResult:
     """Search the local symbol directory; this does not call a market provider."""
-    data = search_symbol_directory(query, limit=limit)
+    data = search_symbol_directory(query, limit=limit, **({"market": market} if market else {}))
     if not data.get("ok"):
         return _result(data, str(data.get("message") or data.get("error") or "搜索失败"), error=True)
-    candidates = "；".join(f"{item['name']} ({item['symbol']})" for item in data.get("results", [])[:5])
-    return _result(data, f"search_symbols · {candidates or data.get('message') or '未找到匹配标的'}")
+    return _data_result(data)
 
 
 @mcp.tool(name="configure_ftshare")
@@ -649,7 +592,7 @@ async def market_pulse(
     if not data.get("ok"):
         return _result(data, str(data.get("message") or data.get("error") or "市场脉搏加载失败"), error=True)
     pulse = data.get("market_pulse") or {}
-    return _result(data, f"market_pulse · {pulse.get('as_of') or 'latest'} · sectors={len(pulse.get('hot_sectors') or [])}")
+    return _data_result(data)
 
 
 @mcp.tool(name="market_board_detail")
@@ -663,7 +606,7 @@ async def market_board_detail(
     if not data.get("ok"):
         return _result(data, str(data.get("message") or data.get("error") or "板块详情加载失败"), error=True)
     board = data.get("board") or {}
-    return _result(data, f"market_board_detail · {board.get('name') or name} · history={len(board.get('history') or [])}")
+    return _data_result(data)
 
 
 @mcp.tool(name="security_intelligence")
@@ -679,14 +622,28 @@ async def security_intelligence(
     if not data.get("ok"):
         return _result(data, str(data.get("message") or data.get("error") or "标的情报加载失败"), error=True)
     intel = data.get("security_intelligence") or {}
-    return _result(data, f"security_intelligence · {data.get('symbol')} · flows={len(intel.get('flows') or [])} · events={len(intel.get('events') or [])}")
+    return _data_result(data)
 
 
 @mcp.tool(name="get_watchlist")
 async def get_watchlist() -> types.CallToolResult:
     """Read the user's persistent dsh_kline watchlist, shared across conversations."""
     data = {"ok": True, "watchlist": get_watchlist_state()}
-    return _result(data, f"get_watchlist · {len(data['watchlist'].get('items') or [])} symbols")
+    return _result(data, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+
+
+@mcp.tool(name="scan_kline", annotations=types.ToolAnnotations(readOnlyHint=True))
+async def scan_kline(request: ScanRequest) -> types.CallToolResult:
+    """Scan up to 50 symbols without opening/replacing any chart. Defaults to MA + RSI.
+
+    Read get_watchlist first for the requested group, then pass its symbols.
+    Cross-group duplicates are calculated once, with input_indices preserving
+    the original mapping. Results retain input order, per-symbol errors, dates,
+    sources and effective adjustment; they do not rank or recommend purchases.
+    Historical events such as ma_cross require a separate focused analysis.
+    """
+    data = scan_symbols(request, fetch=fetch_candles, resolve=_resolve_symbol_input)
+    return _result(data, json.dumps(data, ensure_ascii=False, separators=(",", ":")), error=not data["ok"])
 
 
 @mcp.tool(name="save_watchlist")
@@ -732,10 +689,7 @@ async def fetch_candles_tool(
     )
     if not data.get("ok"):
         return _result(data, _error_text(data, "fetch failed"), error=True)
-    return _result(
-        data,
-        f"fetch_candles · {data.get('symbol')} · {data.get('count')} bars · source={data.get('source')}",
-    )
+    return _data_result(data)
 
 
 @mcp.tool(name="calc_metrics")
@@ -769,7 +723,7 @@ async def calc_metrics(
         return _result({"ok": False, "error": "calc_failed", "message": str(exc)}, str(exc), error=True)
     unknown = data.get("metrics_unknown") or []
     warning = f" · warnings=ignored unsupported metrics: {','.join(unknown)}" if unknown else ""
-    return _result(data, f"calc_metrics ok · bars={data['count']} · computed={','.join(data['metrics_computed'])}{warning}")
+    return _data_result(data)
 
 
 @mcp.tool(name="analyze_kline_rows")
@@ -837,7 +791,7 @@ async def analyze_kline_rows(
     except (RowsValidationError, TypeError, ValueError) as exc:
         data = {"ok": False, "error": "invalid_external_rows", "message": str(exc)}
         return _result(data, data["message"], error=True)
-    return _result(data, f"analyze_kline_rows ok · {data['symbol']} · {data['count']} bars · source={data['source']} · chart_session={data['chart_session']}")
+    return _result(data, json_text(_analysis_summary(data)))
 
 
 @mcp.tool(name="analyze_kline")
@@ -931,8 +885,9 @@ async def analyze_kline(
     )
     chart_payload["adjust"] = effective_adjust
     chart_payload["interval_value"] = interval_value
-    provider_metadata = {key: fetched[key] for key in ("source_url", "notice", "volume_unit", "volume_adjustment", "price_adjustment", "timestamp_convention", "history_complete", "history_start", "history_end", "coverage_reason", "source_symbol", "requested_count") if key in fetched}
+    provider_metadata = {key: fetched[key] for key in ("source_url", "notice", "volume_unit", "volume_adjustment", "price_adjustment", "timestamp_convention", "history_complete", "history_start", "history_end", "coverage_reason", "source_symbol", "requested_count", "requested_symbol", "resolved_symbol", "fallback_from", "fallback_reason", "bar_time_convention", "data_freshness", "trading_date", "exchange_timezone") if key in fetched}
     chart_payload.update(provider_metadata)
+    chart_payload.setdefault("data_meta", {}).update({key: provider_metadata[key] for key in ("bar_time_convention", "trading_date", "exchange_timezone", "data_freshness") if key in provider_metadata})
     chart = _chart_spec(rows, active_indicators, periods, normalized_interval or "day", analysis_marks)
     chart_session: str | None = None
     chart_service_status: dict[str, Any]
@@ -980,28 +935,8 @@ async def analyze_kline(
         "chart": chart,
         "warnings": ([f"ignored unsupported indicators: {', '.join(unknown_indicators)}"] if unknown_indicators else []),
     }
-    summary = {
-        key: data[key]
-        for key in (
-            "symbol",
-            "name",
-            "interval",
-            "adjust",
-            "source",
-            "status",
-            "count",
-            "as_of",
-            "latest",
-            "indicator_last",
-            "metrics",
-            "chart_ready",
-            "chart_session",
-            "warnings",
-            "history_warnings",
-        )
-    }
-    summary.update({key: data[key] for key in ("adjust_requested", "adjustment_warning") if key in data})
-    return _result(data, "analyze_kline ok · " + json.dumps(summary, ensure_ascii=False, separators=(",", ":")))
+    return _result(data, "analyze_kline ok · " + json_text(_analysis_summary(data)))
+
 
 
 def _horizontal_line_operation(
@@ -1022,6 +957,9 @@ def _drawing_snapshot(chart_session: str, symbol: str) -> dict[str, Any]:
 def _drawing_error(exc: LineError) -> types.CallToolResult:
     # Harness may show only TextContent for isError responses, not structuredContent.
     data = {"ok": False, "error": exc.code, "message": str(exc), "interaction": error_interaction(exc.code)}
+    if exc.code in {"chart_view_inactive", "chart_context_revision_conflict", "chart_view_stabilizing"}:
+        data["next_action"] = "read_fresh_current_conversation_context"
+        data["retry_mutation"] = False
     return _result(data, f"{exc} · error={exc.code} · " + json.dumps(data, ensure_ascii=False, separators=(",", ":")), error=True)
 
 
@@ -1108,6 +1046,7 @@ async def get_chart_context(
     limit: Annotated[int, Field(ge=1, le=4000, strict=True)] = 200,
     region_start_time: Annotated[str | None, Field(strict=True, description="可选：宿主选定测量区域的已有K线起点；与region_end_time同时填写") ] = None,
     region_end_time: Annotated[str | None, Field(strict=True, description="可选：测量终点；精确时间规则同画线，不吸附、不扩充行情") ] = None,
+    wait_for_stable: Annotated[bool, Field(description="默认等观察版本短暂稳定再返回；不重试绘图写入，不放宽版本校验")] = True,
 ) -> types.CallToolResult:
     """Read the current conversation's live browser observation without fetching or changing charts.
 
@@ -1118,8 +1057,9 @@ async def get_chart_context(
     A proposal-first request must not prepare/apply drawings before confirmation. A direct
     drawing request may select and apply the newest suitable candidate without another prompt. Keep ordinary
     proposals concise; avoid arbitrary universal pattern thresholds and internal IDs.
-    An inactive initial reference during mounting requires a newly injected current-view
-    reference, NOT another market fetch or analyze call.
+    During remount this read may follow the broker-proven unique active view in the SAME conversation.
+    Use the returned context_ref for later calls. This is read-only: guarded writes never follow old refs.
+    If no such proof exists, use a newly injected current-view reference, NOT another market fetch or analyze call.
     Visible candles are actual viewport-index rows, not all loaded candles; unknown viewport
     stays unknown. Limit samples the last rows with explicit truncation. Stored object inventory
     is not proof of rendering; live_view_editable=false. No old-snapshot or global-latest fallback.
@@ -1154,8 +1094,8 @@ async def get_chart_context(
     be checked against that bar's actual open/close values, not inferred from the intersection.
     """
     try:
-        data = read_chart_context(context_ref, candle_scope=candle_scope, limit=limit,
-                                 region_start_time=region_start_time, region_end_time=region_end_time)
+        data = await stable_observation(lambda: read_current_chart_context(context_ref, candle_scope=candle_scope, limit=limit,
+                                 region_start_time=region_start_time, region_end_time=region_end_time), wait=wait_for_stable, retry_inactive=True)
     except LineError as exc:
         return _drawing_error(exc)
     return _result(data, "当前图表上下文（网页观察，只读） · " + json.dumps(data, ensure_ascii=False, separators=(",", ":")))

@@ -130,6 +130,7 @@ def application_status(data: dict) -> dict:
     else: feedback = sanitize_drawing_feedback(None, [])
     expired = isinstance(expires, (int, float)) and time.time() * 1000 > expires
     result.update(ok=True, apply_status=data["status"], render_verified=False,
+                  history_session=data.get("candidate_chart_session") if data["status"] == "applied" else None,
                   expired=expired, needs_attention=data["status"] == "outcome_unknown" or expired and data["status"] in {"queued", "delivered"}
                   or feedback["report_status"] == "invalid" or any(i["status"] in {"failed", "unknown"} for i in feedback["items"]),
                   drawing_feedback=feedback,

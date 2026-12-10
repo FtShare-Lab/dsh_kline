@@ -29,6 +29,14 @@ Refreshing while first-run dependencies are preparing no longer skips the welcom
 
 DSH acceptance covered a qualifying four-point SLV ABC, a single-point edit and undo, plus QQQ multi-drawing and batch undo/redo. Codex shares the drawing rules and passed runtime and package checks; its App UI was not exercised in this round. See [release acceptance](docs/release-acceptance-v0.6.12.md).
 
+## Watchlist scans (in development, not released)
+
+In DeepSeek Harness, ask to scan a watchlist group for MA and RSI without changing the chart. The model reads the watchlist, then calls read-only `scan_kline` in batches of up to 50 symbols. Repeated symbols are calculated once with input mappings retained; each result includes its data date, source, effective adjustment and any failure. Open a chart only for selected symbols. Codex also accepts an explicit symbol list for scanning.
+
+Scans return technical measurements, without automatic buy rankings. Request detailed event histories only for selected symbols.
+
+Tool text includes actual values. Long lists provide `result_pagination` with a `data_result_ref` and array path for `read_data_result`; reading another page does not fetch market data. Nine Count defaults to recent counts and completion events, with full marks available through pagination. Undo uses the original confirmed operation’s `history_session`, not the current view’s `context_ref`.
+
 ## Supported drawing tools
 
 Chat and the chart panel use the same drawing capabilities. Automatic drawing uses the **latest closed daily bars already loaded in the current chart** and selects the newest qualifying candidate by default. You can also choose a candidate or specify dates and prices.

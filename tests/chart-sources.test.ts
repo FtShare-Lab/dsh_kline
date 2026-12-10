@@ -15,6 +15,36 @@ import { collectDrawingFeedback } from '../src/drawing-feedback.ts'
 import { TEST_PYTHON } from '../scripts/test-runtime.mjs'
 import { SOURCE_STATUS_REASONS, sourceStatus, sanitizeSourceStatus, sourceFailure } from '../src/chart-source-status.ts'
 import { candleSequenceHash } from '../src/candle-sequence.ts'
+import { rememberConfirmedDrawings, restoreConfirmedDrawings } from '../src/client/drawing-library.ts'
+
+test('reopened analysis inherits drawings through the original confirmed receipt, not a new unverified source',async()=>{
+  const f=await fixture()
+  try {
+    const original=payload('day',daily)
+    original.drawing_guard={conversation_id:'A',context_ref:ref,view_id:viewId,request_id:'confirmed-edit'}
+    await writeFile(join(f.runtime,'sessions',parent+'.json'),JSON.stringify({...f.original,payload:original}))
+    const applicationDir=join(f.runtime,'edits',String(process.pid),ref,'applications')
+    await mkdir(applicationDir,{recursive:true})
+    await writeFile(join(applicationDir,parent+'.json'),JSON.stringify({status:'applied',confirmed_chart_session:parent,
+      conversation_id:'A',host_process_id:process.pid,view_id:viewId,request_id:'confirmed-edit'}))
+    const values=new Map<string,string>(),storage={getItem:(key:string)=>values.get(key)??null,
+      setItem:(key:string,value:string)=>{values.set(key,value)}}
+    const browser={...payload('day',daily),_live_chart_session:parent,_live_application_pending:false}
+    rememberConfirmedDrawings(storage,'A',browser)
+    const fresh={...payload('day',daily.slice(1)),chartCommands:payload('day',daily.slice(1)).chartCommands.filter((c:any)=>c.type!=='DRAW_AGENT_CHANNEL')}
+    const reopened=restoreConfirmedDrawings(storage,'A',fresh)
+    assert.ok(reopened)
+    const next={...f.v,ref:'n'.repeat(32),view:'w'.repeat(32),state:state(reopened)}
+    const result=await f.sources.assess(next,{...reopened,local_render:true})
+    assert.ok(result.handoff)
+    const saved=JSON.parse(await readFile(join(f.runtime,'sessions',result.handoff.chart_session+'.json'),'utf8'))
+    assert.deepEqual(drawingInventory(saved.payload),drawingInventory(browser))
+    const ack=await f.sources.acknowledge({...next,state:{...next.state,source_chart_session:result.handoff.chart_session}},
+      {chart_session:result.handoff.chart_session,status:'bound'})
+    assert.equal(ack.status,'confirmed')
+    await assert.rejects(()=>f.sources.assess({...next,conversation:'foreign'},{...reopened,local_render:true}),/unconfirmed_source_parent/)
+  } finally {await f.close()}
+})
 
 test('public forward/backward and legacy aliases pass source metadata checks, but unknown/different adjustments fail',async()=>{
   for(const [value,alias] of [['forward','qfq'],['backward','hfq']]) {
