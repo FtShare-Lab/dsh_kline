@@ -51,7 +51,7 @@ def edit_channel(
     end_time: str | None = None, end_price: float | None = None,
     parallel_time: str | None = None, parallel_price: float | None = None,
     name: str | None = None, color: str | None = None,
-    show_midline: bool | None = None, request_id: str | None = None,
+    show_midline: bool | None = None, extend_to_latest: bool | None = None, request_id: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     result = deepcopy(payload)
     commands = result.get("chartCommands", [])
@@ -66,11 +66,13 @@ def edit_channel(
     values = (start_time, start_price, end_time, end_price, parallel_time, parallel_price)
     if action == "create" and any(v is None for v in values):
         raise LineError("missing_anchor", "创建通道需要基准线两点及第三个平行边界锚点，每点明确时间和价格。")
-    if action == "update" and all(v is None for v in (*values, name, color, show_midline)):
+    if action == "update" and all(v is None for v in (*values, name, color, show_midline, extend_to_latest)):
         raise LineError("empty_update", "请至少修改一个锚点、名称、颜色或中线开关。")
     if show_midline is not None and not isinstance(show_midline, bool):
         raise LineError("invalid_midline", "show_midline 必须是布尔值。")
     _, name, color = validate_line_fields(name=name, color=color, request_id=request_id)
+    if extend_to_latest is not None and type(extend_to_latest) is not bool:
+        raise LineError("invalid_channel_extension", "延伸到最新 K 线须为布尔值。")
     anchors = []
     for key, time, price in (("from", start_time, start_price), ("to", end_time, end_price), ("parallel", parallel_time, parallel_price)):
         old = previous.get(key, {}) if previous else {}
@@ -84,6 +86,9 @@ def edit_channel(
                "color": color if color is not None else previous["color"] if previous else "info",
                "show_midline": show_midline if show_midline is not None else previous["show_midline"] if previous else True,
                **geometry}
+    extend = extend_to_latest if extend_to_latest is not None else (previous or {}).get("extend_to_latest", False)
+    if extend:
+        channel["extend_to_latest"] = True
     if previous and previous.get("create_request_id"):
         channel["create_request_id"] = previous["create_request_id"]
     if action == "create":
@@ -92,7 +97,7 @@ def edit_channel(
             channel["id"] = "channel_" + hashlib.sha256(request_id.encode()).hexdigest()[:24]
             retry = next((c for c in commands if c.get("type") == CHANNEL_COMMAND and c.get("create_request_id") == request_id), None)
             if retry:
-                if any(retry.get(k) != channel[k] for k in ("from", "to", "parallel", "label", "color", "show_midline")):
+                if bool(retry.get("extend_to_latest")) != bool(channel.get("extend_to_latest")) or any(retry.get(k) != channel[k] for k in ("from", "to", "parallel", "label", "color", "show_midline")):
                     raise LineError("request_conflict", "同一 request_id 的通道参数不同，请使用新的 request_id。")
                 return result, deepcopy(retry)
         if len(channels(result)) >= MAX_CHANNELS:

@@ -16,6 +16,7 @@ class DrawingRequest(BaseModel):
     tool: Literal["horizontal", "trend", "fibonacci", "abc", "channel", "rectangle",
                   "double_top", "double_bottom", "head_shoulders_top", "head_shoulders_bottom", "platform", "nine_count", "box_levels"]
     direction: Literal["ascending", "descending", "both"] = "both"
+    extend_to_latest: bool | None = Field(default=None, strict=True, description="Channel display only. Project to the latest loaded candle.")
     lookback_bars: int = Field(default=240, strict=True, ge=60, le=300)
     candidate_number: int = Field(default=1, strict=True, ge=1, le=5)
     name: str | None = Field(default=None, max_length=48)
@@ -27,6 +28,8 @@ class DrawingRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_boundary_styles(self):
+        if self.tool != "channel" and self.extend_to_latest is not None:
+            raise ValueError("只有通道支持延伸到最新 K 线。")
         if self.tool != "box_levels" and any(getattr(self, field) is not None for field in ("lower_color", "upper_color", "lower_name", "upper_name")):
             raise ValueError("边界样式仅适用于 box_levels。")
         return self
@@ -56,7 +59,7 @@ def request_edits(request, result, kind):
     edit = {"kind": kind, "action": "create"}
     if kind == "nine_count": edit["result_ref"] = result["result_ref"]
     else: edit.update(candidate_result_ref=result["result_ref"], candidate_number=request.candidate_number, user_confirmed_candidate=True)
-    for key in ("name", "color"):
+    for key in ("name", "color", "extend_to_latest"):
         if getattr(request, key) is not None: edit[key] = getattr(request, key)
     if request.tool != "box_levels": return [edit]
     candidate = candidates[request.candidate_number - 1]

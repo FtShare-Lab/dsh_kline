@@ -55,6 +55,30 @@ class ChartApplicationTests(unittest.TestCase):
         self.assertEqual(read_edit_status(self.f.ref, self.candidate), expected)
         self.assertFalse(self.record_path().exists())
 
+    def test_closed_view_returns_proven_non_dispatch_and_never_requeues(self):
+        self.f.record.update(active=False); self.f.save_context()
+        response = asyncio.run(server.apply_chart_edit(self.f.ref, self.candidate))
+        self.assertTrue(response.isError)
+        self.assertIn("没有发送", response.content[0].text)
+        self.assertEqual(response.structuredContent["apply_status"], "not_requested")
+        self.assertFalse(response.structuredContent["retry_mutation"])
+        self.assertFalse(self.record_path().exists())
+        # Without a valid journal, an absent record alone cannot prove non-delivery.
+        (self.record_path().parent.parent / "journal.json").unlink()
+        uncertain = asyncio.run(server.apply_chart_edit(self.f.ref, self.candidate))
+        self.assertEqual(uncertain.structuredContent["apply_status"], "outcome_unknown")
+        self.assertNotIn("没有发送", uncertain.content[0].text)
+
+    def test_closed_after_delivery_never_reports_not_sent(self):
+        self.queue()
+        app = read_application(self.f.ref, self.candidate)
+        app["status"] = "delivered"
+        chart_service._atomic_runtime_json(self.record_path(), app)
+        self.f.record.update(active=False); self.f.save_context()
+        response = asyncio.run(server.apply_chart_edit(self.f.ref, self.candidate))
+        self.assertEqual(response.structuredContent["apply_status"], "delivered")
+        self.assertIn("不要重复提交", response.content[0].text)
+
     def test_prepared_status_requires_exact_candidate_owner_and_journal_proof(self):
         path = self.record_path().parent.parent / "journal.json"
         original = json.loads(path.read_text())

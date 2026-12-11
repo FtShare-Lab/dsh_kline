@@ -18,3 +18,18 @@ def context_response(data, *, summary):
             "adjust", "state", "selected_drawing_id", "selected_drawing_status", "drawing_workflow",
             "guarded_apply_supported", "edit_capability", "source_status", "observation_stability")
     return {**{key: data[key] for key in keys if key in data}, "detail": "summary", "edit_guidance": guidance}
+
+
+def candle_page(observation, page_size):
+    """Page one immutable observation. Never repeat observation or market I/O for later pages."""
+    from core.result_pages import paged_result
+    from tools.exchange_time import exchange_clock
+
+    columns = ["time", "open", "high", "low", "close", "volume"]
+    zone, basis = exchange_clock(observation.get("symbol"))
+    return paged_result({**context_response(observation, summary=True), "detail": "ohlcv",
+        "columns": columns, "order": "ascending", "time_unit": "unix_seconds",
+        "timezone": zone.key, "timezone_basis": basis, "scope": "loaded",
+        "total_rows": len(observation["candles"]),
+        "rows": [[row[k] for k in columns] for row in observation["candles"]]},
+        array_limit=page_size, array_path="rows")

@@ -53,6 +53,7 @@ class ChartEdit(BaseModel):
     parallel_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
     lower_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
     upper_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
+    extend_to_latest: bool | None = Field(default=None, strict=True, description="Channel only. Extend its display to the latest loaded bar without changing anchors.")
     show_midline: bool | None = Field(default=None, strict=True)
     show_fill: bool | None = Field(default=None, strict=True)
     points: list[LabeledPoint] | None = Field(default=None, min_length=2, max_length=8, description="仅用于创建标注折线，续改用单点字段")
@@ -89,7 +90,7 @@ def edit_parameters(edit: ChartEdit) -> dict[str, Any]:
     supported = {"name", "color", "result_ref", "ta_result_ref", "candidate_result_ref", "candidate_number", "user_confirmed_candidate"} | {
         "horizontal_line": {"price"},
         "trend_line": {"start_time", "end_time", "start_price", "end_price"},
-        "channel": {"start_time", "end_time", "start_price", "end_price", "parallel_time", "parallel_price", "show_midline"},
+        "channel": {"start_time", "end_time", "start_price", "end_price", "parallel_time", "parallel_price", "show_midline", "extend_to_latest"},
         "rectangle": {"start_time", "end_time", "lower_price", "upper_price", "show_fill"},
         "fibonacci_retracement": {"start_time", "end_time", "start_price", "end_price", "ratios"},
         "labeled_polyline": {"points", "point_label", "point_time", "point_price"},
@@ -113,14 +114,14 @@ def edit_parameters(edit: ChartEdit) -> dict[str, Any]:
         value is not None for value in (edit.point_label, edit.point_time, edit.point_price)):
         raise LineError("conflicting_function_parameters", "整组结果引用不能与单点修改混用。")
     if edit.result_ref is not None and (edit.kind not in {"fibonacci_retracement", "channel", "rectangle", "labeled_polyline", "series_line", "price_band", "price_sticks", "nine_count", *ANNOTATION_KINDS}
-        or fields.keys() - {"result_ref", "name", "color", "show_midline", "show_fill"}):
+        or fields.keys() - {"result_ref", "name", "color", "show_midline", "show_fill", "extend_to_latest"}):
         raise LineError("conflicting_function_parameters", "结果引用与直接锚点、边界或比例互斥；请修改参数后重新运行函数。")
     if edit.ta_result_ref is not None and (edit.kind not in {"series_line", "price_band"} or edit.action not in {"create", "update"}
         or fields.keys() - {"ta_result_ref", "name", "color"}):
         raise LineError("ta_result_not_drawable", "仅允许把明确选定的 SMA/EMA 单线或 BBANDS 三线结果创建或更新为对应图形。")
     candidate_fields = {"candidate_result_ref", "candidate_number", "user_confirmed_candidate"}
     candidate_kinds = {"horizontal_line", "trend_line", "fibonacci_retracement", "labeled_polyline", "channel", "rectangle", "price_pattern"}
-    candidate_extras = {"name", "color", "show_midline", "show_fill"} | ({"ratios"} if edit.kind == "fibonacci_retracement" else set())
+    candidate_extras = {"name", "color", "show_midline", "show_fill", "extend_to_latest"} | ({"ratios"} if edit.kind == "fibonacci_retracement" else set())
     if fields.keys() & candidate_fields and (edit.action not in {"create", "update"} or edit.kind not in candidate_kinds
         or not candidate_fields <= fields.keys() or edit.user_confirmed_candidate is not True
         or fields.keys() - candidate_fields - candidate_extras):
@@ -167,6 +168,7 @@ def snapshot_inventory(payload: dict) -> list[dict]:
         else:
             item["points"] = [cmd["from"], cmd["to"]] + ([cmd["parallel"]] if kind == "channel" else [])
             if kind == "channel": item["show_midline"] = cmd["show_midline"]
+            if kind == "channel" and cmd.get("extend_to_latest"): item["extend_to_latest"] = True
             if kind == "fibonacci_retracement":
                 item.update(ratios=deepcopy(cmd["ratios"]), levels=deepcopy(cmd["levels"]))
         inventory.append(item)

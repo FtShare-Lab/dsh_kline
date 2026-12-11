@@ -142,6 +142,8 @@ export function sanitizeSourcePayload(raw:any,state:any):any {
         for(const key of ['width','signed_offset','slope_per_bar'])result[key]=finite(c[key],key==='width')
         if(typeof c.show_midline!=='boolean' || !['ascending','descending','horizontal'].includes(c.direction)
           || c.geometry_basis!=='candle_index_linear_price')throw Error('invalid_source_channel')
+        if(c.extend_to_latest!==undefined && typeof c.extend_to_latest!=='boolean')throw Error('invalid_source_channel')
+        if(c.extend_to_latest===true)result.extend_to_latest=true
         Object.assign(result,{show_midline:c.show_midline,direction:c.direction,geometry_basis:c.geometry_basis})
       }
     }

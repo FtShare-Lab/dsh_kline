@@ -271,3 +271,18 @@ def test_codex_desktop_mcp_resource_app_visibility_and_cli_degradation():
 
     anyio.run(desktop)
     anyio.run(cli)
+
+
+def test_codex_compact_candles_same_page_in_text_and_structured(monkeypatch):
+    import codex_server
+    from core.result_pages import read_data_page
+    store = CodexChartStore()
+    state = store.create(payload())
+    monkeypatch.setattr(codex_server, "STORE", store)
+    async def call():
+        return await codex_server.get_chart_context(state.context_ref, detail="ohlcv", page_size=3, wait_for_stable=False)
+    response = anyio.run(call)
+    page = response.structuredContent
+    assert page == json.loads(response.content[0].text) and len(page["rows"]) == 3
+    rest = read_data_page(page["result_pagination"]["data_result_ref"], "rows", offset=3)
+    assert len(rest["items"]) == page["total_rows"] - 3 and rest["items"][0][0] == rows()[3]["time"]

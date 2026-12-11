@@ -57,6 +57,7 @@ class CodexChartEdit(BaseModel):
     parallel_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     lower_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     upper_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    extend_to_latest: bool | None = Field(default=None, strict=True, description="Channel only. Extend its display to the latest loaded bar without changing anchors.")
     show_midline: bool | None = None
     show_fill: bool | None = None
     points: list[LabeledPoint] | None = Field(default=None, min_length=2, max_length=8)
@@ -132,6 +133,7 @@ def _inventory(payload: dict[str, Any]) -> list[dict[str, Any]]:
             item["points"] = [deepcopy(command.get("from")), deepcopy(command.get("to"))]
             if command.get("parallel") is not None: item["points"].append(deepcopy(command["parallel"]))
             if kind == "channel": item["show_midline"] = command.get("show_midline")
+            if kind == "channel" and command.get("extend_to_latest"): item["extend_to_latest"] = True
             if kind == "fibonacci_retracement": item["ratios"] = deepcopy(command.get("ratios"))
         result.append(item)
     return result
@@ -145,7 +147,7 @@ def _edit_parameters(edit: CodexChartEdit) -> dict[str, Any]:
     allowed = common | {
         "horizontal_line": {"price"},
         "trend_line": {"start_time", "end_time", "start_price", "end_price"},
-        "channel": {"start_time", "end_time", "start_price", "end_price", "parallel_time", "parallel_price", "show_midline"},
+        "channel": {"start_time", "end_time", "start_price", "end_price", "parallel_time", "parallel_price", "show_midline", "extend_to_latest"},
         "rectangle": {"start_time", "end_time", "lower_price", "upper_price", "show_fill"},
         "fibonacci_retracement": {"start_time", "end_time", "start_price", "end_price", "ratios"},
         "labeled_polyline": {"points", "point_label", "point_time", "point_price"},
@@ -170,7 +172,7 @@ def _edit_parameters(edit: CodexChartEdit) -> dict[str, Any]:
         raise LineError("invalid_object_identity", "创建不指定 object_id；修改或删除必须使用当前图的稳定对象 ID。")
     candidate_fields = {"candidate_result_ref", "candidate_number", "user_confirmed_candidate"}
     candidate_kinds = {"horizontal_line", "trend_line", "fibonacci_retracement", "labeled_polyline", "channel", "rectangle", "price_pattern"}
-    candidate_extras = {"name", "color", "show_midline", "show_fill"} | ({"ratios"} if edit.kind == "fibonacci_retracement" else set())
+    candidate_extras = {"name", "color", "show_midline", "show_fill", "extend_to_latest"} | ({"ratios"} if edit.kind == "fibonacci_retracement" else set())
     if fields.keys() & candidate_fields and (edit.action not in {"create", "update"} or edit.kind not in candidate_kinds
             or not candidate_fields <= fields.keys() or edit.user_confirmed_candidate is not True
             or fields.keys() - candidate_fields - candidate_extras):
@@ -288,10 +290,10 @@ class CodexChartStore:
         state.last_access = self._now()
         return state
 
-    def context(self, context_ref: str, *, summary=False) -> dict[str, Any]:
+    def context(self, context_ref: str, *, summary=False, compact_rows=False) -> dict[str, Any]:
         state = self._state(context_ref)
-        if summary:
-            return {"ok": True, "context_ref": state.context_ref, "revision": state.revision, "source_chart_session": state.chart_session,
+        if summary or compact_rows:
+            return {**({"candles": _rows(state.payload)} if compact_rows else {}), "ok": True, "context_ref": state.context_ref, "revision": state.revision, "source_chart_session": state.chart_session,
                     "symbol": state.payload.get("symbol"), "interval": state.payload.get("interval"), "interval_value": state.payload.get("interval_value", 1),
                     "adjust": state.payload.get("adjust", "none"), "state": "ready", "edit_capability": "guarded"}
         rows = _rows(state.payload)

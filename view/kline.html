@@ -1564,6 +1564,7 @@
   <div class="workbench-advanced" id="workbenchAdvanced" hidden><div class="workbench-grid">
     <label class="workbench-field" id="workbenchDeviationField" hidden><span data-i18n="bollWidth">带宽（越大越宽）</span><input id="workbenchDeviation" type="number" min="0.1" max="5" step="0.1" value="2" /></label>
     <label class="workbench-field" id="workbenchRatiosField" hidden><span data-i18n="drawingRatios">斐波那契比例（逗号分隔）</span><input id="workbenchRatios" type="text" value="0,0.236,0.382,0.5,0.618,0.786,1" /></label>
+    <label class="workbench-field" id="workbenchExtendField" hidden><input type="checkbox" id="workbenchExtend"><span data-i18n="channelExtendLatest">延伸到最新 K 线</span></label>
     <label class="workbench-field" id="workbenchMidlineField" hidden><span data-i18n="channelMidline">显示通道中线</span><select id="workbenchMidline"><option value="yes" data-i18n="drawingShow">显示</option><option value="no" data-i18n="drawingHide">隐藏</option></select></label>
     <label class="workbench-field" id="workbenchFillField" hidden><span data-i18n="drawingFill">平台填充</span><select id="workbenchFill"><option value="yes" data-i18n="drawingShow">显示</option><option value="no" data-i18n="drawingHide">隐藏</option></select></label>
     <label class="workbench-field"><span data-i18n="drawingName">名称</span><input id="workbenchName" type="text" maxlength="48" placeholder="可选" /></label>
@@ -2786,7 +2787,7 @@ function setColorMode(mode) {
   refreshChartTheme();
   saveWorkspacePreferences();
 }
-Object.assign(UI_COPY.zh, { multiDraw: "多图", drawSelected: "绘制所选", descendingChannel: "下降通道", ascendingChannel: "上升通道", drawingDragHint: "拖动圆点调整", savedIndicators: "可保存指标", savedIndicatorHint: "保存后成为当前图的独立对象，与上方显示开关分别管理。",
+Object.assign(UI_COPY.zh, { channelExtendLatest: "延伸到最新 K 线", multiDraw: "多图", drawSelected: "绘制所选", descendingChannel: "下降通道", ascendingChannel: "上升通道", drawingDragHint: "拖动圆点调整", savedIndicators: "可保存指标", savedIndicatorHint: "保存后成为当前图的独立对象，与上方显示开关分别管理。",
   indicatorAdded: "已添加的指标", emaNote: "指数均线", emaPeriod: "EMA 周期",
   levelScope: "参考价位不会自动画线，点击“画线”才会添加到图上。", automaticReferences: "自动参考", myLevelMarks: "手动添加",
   drawingTool: "工具", maDays: "均线天数（2–200）", bollWidth: "带宽（越大越宽）", channelMidline: "显示通道中线",
@@ -2795,7 +2796,7 @@ Object.assign(UI_COPY.zh, { multiDraw: "多图", drawSelected: "绘制所选", d
   drawDoubleTop: "双顶", drawDoubleBottom: "双底", drawHeadShouldersTop: "头肩顶", drawHeadShouldersBottom: "头肩底", drawPlatformStatus: "平台突破／失效", drawNineCount: "九转计数",
   observedDailyBars: "观察日线根数", displayedDailyBars: "显示最近日线根数", drawingName: "名称", drawingColor: "颜色", drawingStyleOptional: "名称与颜色（可选）", colorBlue: "蓝", colorOrange: "橙", colorRed: "红", colorGreen: "绿",
   drawingPrice: "价位", drawingMoreSettings: "设置", drawingRatios: "斐波那契比例（逗号分隔）", drawingFill: "平台填充", drawingShow: "显示", drawingHide: "隐藏", drawingUpdate: "更新", drawingDelete: "删除" });
-Object.assign(UI_COPY.en, { multiDraw: "Multiple", drawSelected: "Draw selected", descendingChannel: "Descending channel", ascendingChannel: "Ascending channel", drawingDragHint: "Drag a handle to adjust", savedIndicators: "Saved indicators", savedIndicatorHint: "Saved objects belong to this chart and are separate from display switches above.",
+Object.assign(UI_COPY.en, { channelExtendLatest: "Extend to latest bar", multiDraw: "Multiple", drawSelected: "Draw selected", descendingChannel: "Descending channel", ascendingChannel: "Ascending channel", drawingDragHint: "Drag a handle to adjust", savedIndicators: "Saved indicators", savedIndicatorHint: "Saved objects belong to this chart and are separate from display switches above.",
   indicatorAdded: "Added indicators", emaNote: "Exponential average", emaPeriod: "EMA period",
   levelScope: "Reference levels stay off the chart until you choose Draw line.", automaticReferences: "Automatic references", myLevelMarks: "Add manually",
   drawingTool: "Tool", maDays: "Moving-average days (2–200)", bollWidth: "Band width (larger is wider)", channelMidline: "Show channel midline",
@@ -3161,6 +3162,7 @@ function captureChartContext(sourceSession) {
           for (const key of ["start_time", "end_time", "lower_price", "upper_price", "show_fill"]) item[key] = cmd[key];
         } else {
           item.points = [cmd.from, cmd.to, ...(cmd.parallel ? [cmd.parallel] : [])];
+          if (cmd.type === "DRAW_AGENT_CHANNEL" && cmd.extend_to_latest === true) item.extend_to_latest = true;
           if (cmd.type === "DRAW_AGENT_CHANNEL") item.show_midline = cmd.show_midline;
           if (cmd.type === "DRAW_AGENT_FIBONACCI") { item.ratios = cmd.ratios; item.levels = cmd.levels; }
         }
@@ -5156,6 +5158,13 @@ function registerOverlays() {
           { type: "line", attrs: { coordinates: [a, b] }, styles: { color, size: 2 } },
           { type: "line", attrs: { coordinates: [c, d] }, styles: { color, size: 2 } },
         ];
+        if (ex.extendToLatest && coordinates.length === 6) {
+          const [u, l] = coordinates.slice(4);
+          const segments = [[b, u], [d, l]];
+          if (ex.showMidline) segments.push([right, {x:(u.x+l.x)/2,y:(u.y+l.y)/2}]);
+          for (const segment of segments) figures.push({type:"line", attrs:{coordinates:segment},
+            styles:{color,size:1,style:"dashed",dashedValue:[4,4]}});
+        }
         if (ex.showMidline) figures.push({ type: "line", attrs: { coordinates: [left, right] }, styles: { color, size: 1, style: "dashed", dashedValue: [4, 4] } });
         if (ex.label) figures.push(...agentDrawingLabelFigures(overlay, coordinates, bounding, { type: "text",
           attrs: { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 - 12, text: String(ex.label), align: "center", baseline: "middle" },
@@ -6926,7 +6935,7 @@ function captureDrawingTemplate() {
   if (!commands.length || commands.some(command => !consumed.has(command.id) && !mapping[command.type])) throw new Error(researchText("此组合含无法自动重算的图形。请在多图中选择规则后保存。", "This chart includes drawings without an automatic recipe. Select tools under Multi-draw, then save."));
   for (const command of supported) {
     if (command.type === "DRAW_AGENT_POLYLINE" && (command.points?.map(point => point.label).join("") !== "0ABC")) throw new Error(researchText("自定义折线不能转换成 ABC 模板。", "A custom polyline cannot become an ABC recipe."));
-    recipes.push({tool:mapping[command.type],name:command.label || "",color:command.color || "info",...(command.type === "DRAW_AGENT_CHANNEL" ? {direction:command.to.price < command.from.price ? "descending" : "ascending"} : {})});
+    recipes.push({tool:mapping[command.type],name:command.label || "",color:command.color || "info",...(command.type === "DRAW_AGENT_CHANNEL" ? {...(command.extend_to_latest === true ? {extend_to_latest:true} : {}),direction:command.to.price < command.from.price ? "descending" : "ascending"} : {})});
   }
   templateDraftRecipes = recipes; renderTemplateDraft();
 }
@@ -7030,6 +7039,7 @@ function setWorkbenchType(type, preserve = false) {
   document.getElementById("workbenchDeviationField").hidden = type !== "boll";
   document.getElementById("workbenchPriceField").hidden = type !== "horizontal";
   document.getElementById("workbenchRatiosField").hidden = type !== "fibonacci";
+  document.getElementById("workbenchExtendField").hidden = type !== "channel";
   document.getElementById("workbenchMidlineField").hidden = type !== "channel";
   document.getElementById("workbenchFillField").hidden = type !== "rectangle";
   document.getElementById("workbenchPick").hidden = !WORKBENCH_ANCHORS[type];
@@ -7284,6 +7294,7 @@ function workbenchInputs() {
       throw new Error("回撤比例需是 0–1 之间递增、不重复的 1–16 个数值。");
   }
   return { type, name, color, anchors, period, deviation, price, ratios,
+    extendToLatest: document.getElementById("workbenchExtend")?.checked === true,
     showMidline: document.getElementById("workbenchMidline").value === "yes",
     showFill: document.getElementById("workbenchFill").value === "yes" };
 }
@@ -7294,6 +7305,7 @@ function workbenchParameterSignature(input) {
     deviation: type === "boll" ? input.deviation : null,
     anchors: ["trend", "channel", "rectangle", "fibonacci"].includes(type) ? input.anchors : null,
     ratios: type === "fibonacci" ? input.ratios : null,
+    extendToLatest: type === "channel" && input.extendToLatest,
     showMidline: type === "channel" ? input.showMidline : null,
     showFill: type === "rectangle" ? input.showFill : null });
 }
@@ -7342,7 +7354,7 @@ async function workbenchProposal(action) {
     name: input.name, color: input.color, ...direct, ...(ref ? { [refKey]: ref } : {}),
     ...(workbenchState.candidate ? { candidate_number: workbenchState.candidate.number, user_confirmed_candidate: true } : {}),
     ...(workbenchState.candidate && input.type === "fibonacci" ? { ratios: input.ratios } : {}),
-    ...(input.type === "channel" ? { show_midline: input.showMidline } : {}),
+    ...(input.type === "channel" ? { show_midline: input.showMidline, extend_to_latest: input.extendToLatest } : {}),
     ...(input.type === "rectangle" ? { show_fill: input.showFill } : {}) } };
 }
 let workbenchMutationActive = false;
@@ -7815,6 +7827,7 @@ function selectWorkbenchObject(id) {
   }
   if (type === "horizontal") document.getElementById("workbenchPrice").value = object.price;
   if (type === "fibonacci") document.getElementById("workbenchRatios").value = (object.ratios || [0, .236, .382, .5, .618, .786, 1]).join(",");
+  if (type === "channel") document.getElementById("workbenchExtend").checked = object.extend_to_latest === true;
   if (type === "channel") document.getElementById("workbenchMidline").value = object.show_midline === false ? "no" : "yes";
   if (type === "rectangle") document.getElementById("workbenchFill").value = object.show_fill === false ? "no" : "yes";
   if (type === "trend" || type === "channel" || type === "fibonacci") workbenchState.anchors = (object.points || []).map(p => ({ time: p.time, price: p.price }));
@@ -8425,12 +8438,23 @@ function drawAgentChannelCommands(commands, strict = false) {
     const widthTolerance = Math.max(startWidth, endWidth) * 1e-8 + Math.max(...anchors.map((point) => Number(point.price))) * Number.EPSILON * 16;
     if (startWidth <= 0 || endWidth <= 0 || Math.abs(startWidth - endWidth) > widthTolerance) continue;
     // One overlay owns both boundaries/midline, so an ID update/delete is atomic.
+    if (cmd.extend_to_latest === true) {
+      const endIndex = currentCandles.findIndex(row => Number(row.time) === end);
+      const slope = cmd.slope_per_bar;
+      let bars = currentCandles.length - 1 - endIndex;
+      if (slope < 0) bars = Math.min(bars, Math.ceil(anchors[3].price / -slope) - 1);
+      if (bars > 0 && Number.isFinite(slope)) {
+        const time = Number(currentCandles[endIndex + bars].time);
+        const projected = [anchors[1], anchors[3]].map(p => ({ time, price: p.price + bars * slope }));
+        if (projected.every(p => Number.isFinite(p.price) && p.price > 0)) anchors.push(...projected);
+      }
+    }
     const created = kchart.createOverlay({ name: "ftvAgentChannel", id: cmd.id,
       groupId: "agentChannels", paneId: "candle_pane", lock: true,
       onClick: () => { drawingSelect(cmd.id); return true; },
       onRightClick: (event) => { event.preventDefault(); return true; },
       points: anchors.map((point) => ({ timestamp: Number(point.time) * 1000, value: Number(point.price) })),
-      extendData: { label: cmd.label || "", colorName: cmd.color || "info", showMidline: cmd.show_midline !== false },
+      extendData: { extendToLatest: cmd.extend_to_latest === true, label: cmd.label || "", colorName: cmd.color || "info", showMidline: cmd.show_midline !== false },
     });
     if (strict && !created) throw new Error("通道对象创建失败");
   }
@@ -13416,7 +13440,7 @@ document.getElementById("workbenchType").addEventListener("change", event => {
     void findWorkbenchCandidates();
   }
 });
-for (const id of ["workbenchName", "workbenchColor", "workbenchPeriod", "workbenchDeviation", "workbenchPrice", "workbenchRatios", "workbenchMidline", "workbenchFill"])
+for (const id of ["workbenchName", "workbenchColor", "workbenchPeriod", "workbenchDeviation", "workbenchPrice", "workbenchRatios", "workbenchExtend", "workbenchMidline", "workbenchFill"])
   document.getElementById(id).addEventListener("input", () => {
     // An edited horizontal price is now a manual value, not the referenced pivot.
     if (id === "workbenchPrice" && workbenchState.candidate) clearWorkbenchCandidate();

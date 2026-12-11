@@ -13,7 +13,7 @@ def draw_many(store, context_ref, symbol, request_id, drawings):
     if sum(3 if r.tool == "box_levels" else 1 for r in requests) > 8:
         raise LineError("drawing_task_too_large", "一次最多生成8个图形，箱体与上下沿占3个。")
     state = store._state(context_ref)
-    intent = {"symbol": symbol, "drawings": [r.model_dump() for r in requests]}
+    intent = {"symbol": symbol, "drawings": [r.model_dump(exclude={"extend_to_latest"} if r.extend_to_latest is None else set()) for r in requests]}
     previous = state.drawing_tasks.get(request_id)
     if previous:
         if previous["intent"] != intent:

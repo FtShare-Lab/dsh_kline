@@ -149,7 +149,34 @@ def confirmed_source(payload: dict, context: dict, token: str) -> bool:
             and proof.get("view_id") == guard.get("view_id") and proof.get("request_id") == guard.get("request_id"))
 
 
+class InterruptedApply(LineError):
+    def __init__(self, code, message, context_ref, candidate, status):
+        super().__init__(code, message)
+        self.receipt = {"apply_status": status, "context_ref": context_ref,
+                        "candidate_chart_session": candidate, "retry_mutation": False,
+                        "next_action": "reopen_and_reassess" if status == "not_requested" else "check_original_candidate_status_do_not_resend"}
+
+
 def request_chart_apply(context_ref: str, candidate: str) -> dict:
+    try:
+        return _request_chart_apply(context_ref, candidate)
+    except LineError as exc:
+        if exc.code not in {"chart_view_inactive", "chart_context_unavailable", "chart_context_stale"}:
+            raise
+        # The apply lock has been released. A prior delivery, missing record,
+        # or racing request must never be reported as a proven non-dispatch.
+        try:
+            status = read_edit_status(context_ref, candidate)
+        except LineError:
+            raise InterruptedApply(exc.code, "图表不可用，无法确认上次改动是否送达。请核对原操作，不要重发。",
+                                   context_ref, candidate, "outcome_unknown") from None
+        if status["apply_status"] != "not_requested":
+            return status
+        raise InterruptedApply(exc.code, "改动未应用。原图表已关闭或不在活动状态，本次修改没有发送。请重新打开并核对当前图。",
+                               context_ref, candidate, "not_requested") from None
+
+
+def _request_chart_apply(context_ref: str, candidate: str) -> dict:
     path = application_path(context_ref, candidate)
     directory = path.parent.parent
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)

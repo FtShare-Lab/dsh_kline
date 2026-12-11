@@ -156,6 +156,22 @@ class ChartContextTests(unittest.TestCase):
         self.assertNotIn("private-secret", json.dumps(result))
         self.assertFalse(result["drawings"][0]["context_editable"]); self.assertFalse(result["render_verified"])
 
+    def test_ohlcv_pages_freeze_rows_at_one_revision(self):
+        from core.result_pages import read_data_page
+        data = asyncio.run(server.get_chart_context(self.token, detail="ohlcv", page_size=2, wait_for_stable=False)).structuredContent
+        self.assertEqual(data["columns"], ["time","open","high","low","close","volume"])
+        expected = [[row[k] for k in data["columns"]] for row in self.record["state"]["candles"]]
+        self.assertEqual(data["rows"], expected[:2])
+        self.assertEqual(data["total_rows"], 4)
+        self.assertNotIn("time_display", data)
+        self.record["revision"] += 1
+        self.record["state"]["candles"][-1]["volume"] += 10
+        self.save()
+        ref = data["result_pagination"]["data_result_ref"]
+        with patch("server.fetch_candles", side_effect=AssertionError("no refetch")):
+            self.assertEqual(read_data_page(ref, "rows", offset=2)["items"], expected[2:])
+        self.assertTrue(asyncio.run(server.get_chart_context(self.token, detail="ohlcv", candle_scope="none")).isError)
+
     def test_public_tool_is_read_only_and_never_fetches_or_publishes(self):
         before = self.path.read_text()
         with patch("server.fetch_candles", side_effect=AssertionError("no fetch")), patch("server.publish_chart", side_effect=AssertionError("no publish")):

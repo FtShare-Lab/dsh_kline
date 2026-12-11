@@ -19,7 +19,7 @@ def edit_interaction(data: dict, change: dict | None = None) -> dict:
     states = {
         "not_requested": ("prepared", "修改方案已准备，尚未执行。", "read_current_context_before_apply"),
         "queued": ("pending", "修改已排队，尚未确认完成。", "check_original_candidate_status"),
-        "delivered": ("pending", "修改已送达网页，尚未确认完成。", "check_original_candidate_status"),
+        "delivered": ("pending", "修改已送达，但尚未收到图表确认。请查询原操作，不要重复提交。", "check_original_candidate_status"),
         "rejected": ("not_confirmed", "本次修改被拒绝，未获成功确认。", "read_current_context_before_new_edit"),
         "failed": ("not_confirmed", "本次修改失败，请先检查失败原因。", "inspect_failure_do_not_resend"),
         "outcome_unknown": ("unknown", "本次修改结果尚不确定，不要重复执行。", "check_original_candidate_status_do_not_resend"),

@@ -33,7 +33,7 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
     directory = application_path(context_ref, "a" * 32).parent.parent / "tasks"
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     path = directory / (sha256(request_id.encode()).hexdigest() + ".json")
-    intent = {"symbol": symbol, "drawings": [r.model_dump() for r in requests]}
+    intent = {"symbol": symbol, "drawings": [r.model_dump(exclude={"extend_to_latest"} if r.extend_to_latest is None else set()) for r in requests]}
     lock = path.with_suffix(".lock")
     try:
         descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -91,7 +91,17 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
             chart_service._atomic_runtime_json(path, record)
         candidate = record["candidate"]
         # request_apply is itself single-delivery and safe after a lost response.
-        status = request_chart_apply(context_ref, candidate)
+        try:
+            status = request_chart_apply(context_ref, candidate)
+        except LineError as exc:
+            receipt = getattr(exc, "receipt", {})
+            if receipt.get("apply_status") == "not_requested":
+                items = [{**item, "status": "not_applied"} if item["status"] == "selected" else item for item in record["items"]]
+                record["result"] = {"ok": False, "error": exc.code, "status": "not_applied", "message": str(exc),
+                                    "chart_modified": False, "items": items, **receipt}
+                chart_service._atomic_runtime_json(path, record)
+                return record["result"]
+            raise
         deadline = asyncio.get_running_loop().time() + wait_ms / 1000
         while status["apply_status"] in {"queued", "delivered"} and asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(.1)
@@ -100,6 +110,9 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
                   "candidate_chart_session": candidate, "history_session": status.get("history_session"), "items": record["items"],
                   "chart_modified": status["apply_status"] == "applied", "render_verified": False,
                   "drawing_feedback": status.get("drawing_feedback")}
+        if status["apply_status"] in {"delivered", "outcome_unknown"}:
+            result.update(chart_modified=None, message="图表是否已修改尚未确认。请核对原操作，不要重发。",
+                          next_action="check_original_candidate_status_do_not_resend")
         for item in result["items"]:
             if item["status"] != "no_candidate":
                 item["status"] = status["apply_status"]

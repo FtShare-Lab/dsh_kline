@@ -1,5 +1,11 @@
 # 图表函数：确定性计算与受保护绘图
 
+## 分页读行情、关图与通道显示
+
+- `get_chart_context(context_ref, detail="ohlcv", page_size=50)` 从最早一根已加载 K 线开始，列序为时间、开、高、低、收、量。时间单位为 Unix 秒，交易所时区随表返回。后续调用 `read_data_result(data_result_ref, path="rows", offset=50, limit=50)` 读取同一快照，无需再拉行情。数据引用有时效，只用于读取。绘图前重新读取当前版本。
+- 如果原图已关闭，应用回执会区分「没有发送」与「结果待确认」。仅在已核对原操作没有发送时，才重新打开并准备新操作。不自动跨视图应用旧候选。
+- 通道默认只画锚点区间。工作台勾选「延伸到最新 K 线」，或在通道编辑／自动通道请求上设置 `extend_to_latest=true`，会按原每根斜率以虚线延伸至最后一根已加载 K 线。若下沿将触及零，只显示至最后一根两条边界仍为正的 K 线。原锚点、预览区间和筛选规则保持不变。
+
 ## Agent 快速使用
 
 - 只需确认当前图或版本时，调用 `get_chart_context(context_ref)`。默认摘要返回当前视图、标的、周期、版本和下一步。读取 K 线、日期、锚点或对象清单时传 `detail="full"`。DSH 显式传 `candle_scope`、`limit` 或测量区间仍返回详细结果。
@@ -144,3 +150,113 @@ labeled_polyline → labeled_polyline。调用参数 points 中每个点都有�
 自动化分别检查独立公式价位、重复结果一致性、函数引用绘图、稳定 ID 续改 / 删除、单点修改不改变邻点、来源隔离、错误拒绝、跨语言应用回执、对象反馈、恢复检查点及渲染模板。真实网页自然语言验收另行记录，不用隔离测试冒充网页通过。
 
 耗时字段包含读取 / 校验 / 保存结果，不能当作纯算法耗时。token 与端到端提速尚无对照数据，不宣称已节省。本文描述 v0.5.0 发布候选；新指标计算以 TA-Lib 口径为准，旧快照保持原状。自动分析算法的专业质量仍另行验收。
+
+## Detailed agent reference
+
+### Region measurements and source checks
+
+Read the current conversation's live browser observation without fetching or changing charts.
+
+    By default return a small observation for revision checks. Explicit candle_scope, limit or region requests select full detail.
+    Use detail="full" for candles, object IDs, anchors, selection and capabilities. source_status.edit_authorized only describes the source handoff.
+    Read fresh context before analysis and again before edits if the view may have changed.
+    When the user asks to find a drawing region, the HOST may choose a candidate from actual
+    candles; the plugin does not choose/classify it. Before asking approval for that chosen
+    region, call this with paired region_start_time/region_end_time to check numeric claims.
+    A proposal-first request must not prepare/apply drawings before confirmation. A direct
+    drawing request may select and apply the newest suitable candidate without another prompt. Keep ordinary
+    proposals concise; avoid arbitrary universal pattern thresholds and internal IDs.
+    During remount this read may follow the broker-proven unique active view in the SAME conversation.
+    Use the returned context_ref for later calls. This is read-only: guarded writes never follow old refs.
+    If no such proof exists, use a newly injected current-view reference, NOT another market fetch or analyze call.
+    Visible candles are actual viewport-index rows, not all loaded candles; unknown viewport
+    stays unknown. Limit samples the last rows with explicit truncation. Stored object inventory
+    is not proof of rendering; live_view_editable=false. No old-snapshot or global-latest fallback.
+    data_provenance reports provider metadata and browser-input vs displayed intervals, not
+    vendor-native granularity. local_aggregation (e.g. day -> week) explains a normal interval
+    difference, not stale data by itself; aggregation completeness is NOT verified. Unknown
+    providers/transforms must not be guessed. This metadata is not source-snapshot alignment
+    or edit authorization; guarded edits still require exact current candles and AI inventory.
+    After local period/range/symbol changes the browser can seal and confirm its current
+    source without fetching or drawing. A pending/unconfirmed source is not editable: wait
+    for fresh context, never refetch or fall back to old snapshot tools. Source binding does
+    not approve a drawing proposal or move existing objects into a different period.
+    Use time_display's exchange-local ISO/date labels when reporting dates; do not
+    mentally convert Unix seconds or guess dates. Minute anchors require exact ISO times.
+    Optional paired region times measure the full loaded region (max 4000 bars), independently
+    of returned candle sampling. source_status is allowlisted diagnostic metadata only:
+    checking means wait for a fresh report, blocked means follow next_action; an uncertain
+    drawing outcome must be checked via get_chart_edit_status, never resent automatically.
+    Source aligned is not drawing approval, pixel proof, vendor freshness or a guard bypass.
+    Recheck only republishes/checks the current browser chart; it does not fetch quotes or queue drawings.
+    Body envelope != common body intersection; volume net change
+    != monotonic change. Measurements do not select/classify a platform or authorize drawing.
+    boundary_evidence gives an actual bar's exchange-local date/ISO, source_fields (open/close/low/high),
+    price and matched_bar_count for each extreme; ties use the first matching bar, not a unique
+    or preferred drawing anchor. Cite these, not guessed dates. body_overlap's candidate lower
+    is max(body lows), candidate upper is min(body highs): lower>upper is EMPTY (no shared
+    price shared by EVERY body), equality is a POINT, lower<upper is a RANGE. Never turn exists=false/relation=empty
+    into a shared point. These diagnostic candidates are not drawable bounds when empty.
+    Empty common intersection does NOT imply a gap uncovered by ANY body. The candidate
+    difference is not an uncovered gap; union coverage is not measured. Report the measured
+    result with its witnesses, not extra coverage claims. A claim about a specific bar must
+    be checked against that bar's actual open/close values, not inferred from the intersection.
+
+### Guarded edits
+
+LOW-LEVEL entry for explicit coordinates and existing-object changes.
+
+    For automatic shapes or multiple named drawing tools prefer draw_chart.
+    Handles browser-chart drawing creates/updates/deletes, including Fibonacci and labeled paths.
+    Explicitly requested bulk cleanup: edit={kind:all_drawings,action:delete}; deletes
+    all drawings on this guarded current chart, not other symbols or conversations.
+    Read the inventory first; prepare/apply/status and revision guards still apply.
+
+    Read get_chart_context first, then prepare here, apply_chart_edit, get_chart_edit_status.
+    Undo/redo: kind=drawing_history, action=update, history_session=the ORIGINAL
+    confirmed operation token, history_direction=undo or redo; omit object_id,
+    name and color. Redo uses the same original token, not the undo receipt.
+    Never simulate undo by another ordinary coordinate update.
+    Includes literal requests; legacy create/update/delete_* tools edit snapshots, NOT the current view.
+    Prepare, NOT APPLY, one current-view drawing candidate with revision/alignment guards.
+
+    For proposal-first requests, call only AFTER the user approves the host's stated candidate.
+    For direct drawing requests, select the newest suitable result and continue without another prompt;
+    read fresh current context first, and preserve independently saved approved coordinates
+    and user overrides. If relevant state changed, reassess before preparing. The host reasons,
+    the executor does not choose points or validate pattern quality.
+    Accept edit.result_ref from run_chart_function instead of direct anchors/bounds/ratios;
+    name/color and applicable display switches may accompany a result reference.
+    For selected channel/range/price-pattern candidates use edit.candidate_result_ref, candidate_number
+    (1-based) and user_confirmed_candidate=true with action=create or update; do not copy candidate coordinates.
+    An unconfirmed or stale candidate remains analysis only and cannot create a drawing.
+    For series_line, create or change source/condition using the price_series_line result_ref;
+    style-only updates and delete use the stable object_id. Calculation and indicator registration
+    do not prove canvas pixels visible.
+    A finite SMA/EMA(close, 2..200) result may use edit.ta_result_ref for series_line; a finite
+    BBANDS(close, SMA middle) result may use it for one price_band containing upper/middle/lower.
+    Both require an explicit drawing request and selectable_render_targets for the chosen kind.
+    Do not pass other TA outputs, manually copy series values or conflate these AI objects with
+    the built-in indicator toggles.
+    For conditional_annotation, create or recompute an existing text/number/icon annotation using
+    its result_ref with matching edit.kind; style-only edits and deletion use object_id.
+    For price_band, use its result_ref with edit.kind=price_band to create/recompute one bounded
+    price-pane object; style-only updates and deletion use its stable object_id.
+    For price_sticks, use its result_ref with edit.kind=price_sticks; its independent strokes share
+    one stable object_id. Style-only updates and deletion do not recompute the price series.
+    For Fibonacci geometry use the function result; style-only edits/delete need no recalculation.
+    For labeled_polyline creation use run_chart_function and edit.result_ref. To move one point,
+    pass current object_id + point_label + point_time/point_price. A new current-chart
+    labeled_polyline result_ref may replace the whole group under the same object_id;
+    direct copied point arrays remain disallowed for updates.
+    Point labels are group-local; ambiguous group names require clarification. ABC/1..5 labels
+    are user/host-specified annotations, not algorithmically recognized or validated waves.
+    For explicit point labels, text_annotation uses anchor_time + anchor_price + annotation_text;
+    number_annotation uses anchor_time + anchor_price + annotation_value. Both update/delete by object_id
+    and display literal user-provided content; the plugin does not calculate the value or select anchors.
+    icon_annotation uses anchor_time + anchor_price + annotation_icon (arrow_up, arrow_down or diamond),
+    and follows the same guarded create/update/delete flow.
+    Reuses deterministic AI drawing families. Reject stale/ambiguous/inactive contexts,
+    unaligned snapshots, manual objects and parallel edits from a consumed revision.
+    A replay returns the same candidate, never publishes another. Unknown publication outcomes
+    stop retries. No fetching or automatic chart selection. Use apply_chart_edit explicitly next.

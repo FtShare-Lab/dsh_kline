@@ -81,7 +81,7 @@ def read_current_chart_context(context_ref, **kwargs):
 
 def read_chart_context(context_ref: str, *, candle_scope: str = "visible", limit: int = 200,
                        region_start_time: str | None = None, region_end_time: str | None = None,
-                       channel_candidate: dict[str, Any] | None = None) -> dict[str, Any]:
+                       channel_candidate: dict[str, Any] | None = None, compact_rows: bool = False) -> dict[str, Any]:
     if not isinstance(context_ref, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", context_ref):
         raise LineError("context_ref_required", "请使用当前对话运行时上下文提供的 context_ref，不要使用 chart_session 或猜测其他对话。")
     if candle_scope not in {"visible", "loaded", "none"} or isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 4000:
@@ -135,7 +135,7 @@ def read_chart_context(context_ref: str, *, candle_scope: str = "visible", limit
         else: view_range = {"available": False, "reason": "not_reported"}
         objects = state.get("drawings", []) if state["state"] == "ready" else []
         if not isinstance(objects, list) or len(objects) > 512: raise ValueError("drawings")
-        drawing_keys = {"id", "kind", "origin", "name", "color", "interval", "price", "time", "text", "value", "icon", "start_time", "end_time", "lower_price", "upper_price", "show_fill", "show_midline", "series_hash", "band_hash", "sticks_hash", "geometry_hash", "rule_version", "as_of", "bar_count"}
+        drawing_keys = {"id", "kind", "origin", "name", "color", "interval", "price", "time", "text", "value", "icon", "start_time", "end_time", "lower_price", "upper_price", "show_fill", "show_midline", "extend_to_latest", "series_hash", "band_hash", "sticks_hash", "geometry_hash", "rule_version", "as_of", "bar_count"}
         drawings = []
         for obj in objects:
             item = {k: deepcopy(obj[k]) for k in drawing_keys if k in obj}
@@ -190,6 +190,9 @@ def read_chart_context(context_ref: str, *, candle_scope: str = "visible", limit
     # Keep raw candles untouched for strict source-alignment checks. Supply a
     # separate deterministic display map so the host need not guess dates.
     from tools.exchange_time import time_display
+    if compact_rows:
+        result["candles"] = rows
+        return result
     result["time_display"] = time_display(result.get("symbol"), rows, drawings, sample=selected[-limit:], visible=visible)
     provenance = result.get("data_provenance") or {}
     result["time_display"].update({key: provenance[key] for key in ("bar_time_convention", "trading_date") if key in provenance})

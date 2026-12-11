@@ -48,6 +48,14 @@ class ChannelTests(unittest.TestCase):
         self.assertEqual(monday["width"], 2)
         self.assertEqual(p["chartCommands"][:2], original["chartCommands"])
 
+    def test_extend_option_preserves_original_geometry_and_is_reversible(self):
+        base, original = create()
+        enabled, changed = edit_channel(base, "update", channel_id=original["id"], extend_to_latest=True)
+        self.assertTrue(changed.pop("extend_to_latest"))
+        self.assertEqual(original, changed)
+        _, reverted = edit_channel(enabled, "update", channel_id=original["id"], extend_to_latest=False)
+        self.assertEqual(original, reverted)
+
     def test_descending_lower_anchor_and_horizontal_channel(self):
         _, down = create(start_price=34, end_price=31, parallel_time="2026-09-14", parallel_price=30)
         self.assertEqual(down["direction"], "descending")

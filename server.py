@@ -1025,6 +1025,10 @@ def _drawing_error(exc: LineError) -> types.CallToolResult:
     if exc.code in {"chart_view_inactive", "chart_context_revision_conflict", "chart_view_stabilizing"}:
         data["next_action"] = "read_fresh_current_conversation_context"
         data["retry_mutation"] = False
+    receipt = getattr(exc, "receipt", None)
+    if receipt:
+        data.update(receipt)
+        data["interaction"].update(next_action=receipt["next_action"], message=str(exc))
     return _result(data, f"{exc} · error={exc.code} · " + json.dumps(data, ensure_ascii=False, separators=(",", ":")), error=True)
 
 
@@ -1112,58 +1116,26 @@ async def get_chart_context(
     region_start_time: Annotated[str | None, Field(strict=True, description="可选：宿主选定测量区域的已有K线起点；与region_end_time同时填写") ] = None,
     region_end_time: Annotated[str | None, Field(strict=True, description="可选：测量终点；精确时间规则同画线，不吸附、不扩充行情") ] = None,
     wait_for_stable: Annotated[bool, Field(description="默认等观察版本短暂稳定再返回；不重试绘图写入，不放宽版本校验")] = True,
-    detail: Literal["summary", "full"] | None = None,
+    detail: Literal["summary", "full", "ohlcv"] | None = None,
+    page_size: Annotated[int, Field(ge=1, le=200, strict=True)] | None = None,
 ) -> types.CallToolResult:
-    """Read the current conversation's live browser observation without fetching or changing charts.
-
-    By default return a small observation for revision checks. Explicit candle_scope, limit or region requests select full detail.
-    Use detail="full" for candles, object IDs, anchors, selection and capabilities. source_status.edit_authorized only describes the source handoff.
-    Read fresh context before analysis and again before edits if the view may have changed.
-    When the user asks to find a drawing region, the HOST may choose a candidate from actual
-    candles; the plugin does not choose/classify it. Before asking approval for that chosen
-    region, call this with paired region_start_time/region_end_time to check numeric claims.
-    A proposal-first request must not prepare/apply drawings before confirmation. A direct
-    drawing request may select and apply the newest suitable candidate without another prompt. Keep ordinary
-    proposals concise; avoid arbitrary universal pattern thresholds and internal IDs.
-    During remount this read may follow the broker-proven unique active view in the SAME conversation.
-    Use the returned context_ref for later calls. This is read-only: guarded writes never follow old refs.
-    If no such proof exists, use a newly injected current-view reference, NOT another market fetch or analyze call.
-    Visible candles are actual viewport-index rows, not all loaded candles; unknown viewport
-    stays unknown. Limit samples the last rows with explicit truncation. Stored object inventory
-    is not proof of rendering; live_view_editable=false. No old-snapshot or global-latest fallback.
-    data_provenance reports provider metadata and browser-input vs displayed intervals, not
-    vendor-native granularity. local_aggregation (e.g. day -> week) explains a normal interval
-    difference, not stale data by itself; aggregation completeness is NOT verified. Unknown
-    providers/transforms must not be guessed. This metadata is not source-snapshot alignment
-    or edit authorization; guarded edits still require exact current candles and AI inventory.
-    After local period/range/symbol changes the browser can seal and confirm its current
-    source without fetching or drawing. A pending/unconfirmed source is not editable: wait
-    for fresh context, never refetch or fall back to old snapshot tools. Source binding does
-    not approve a drawing proposal or move existing objects into a different period.
-    Use time_display's exchange-local ISO/date labels when reporting dates; do not
-    mentally convert Unix seconds or guess dates. Minute anchors require exact ISO times.
-    Optional paired region times measure the full loaded region (max 4000 bars), independently
-    of returned candle sampling. source_status is allowlisted diagnostic metadata only:
-    checking means wait for a fresh report, blocked means follow next_action; an uncertain
-    drawing outcome must be checked via get_chart_edit_status, never resent automatically.
-    Source aligned is not drawing approval, pixel proof, vendor freshness or a guard bypass.
-    Recheck only republishes/checks the current browser chart; it does not fetch quotes or queue drawings.
-    Body envelope != common body intersection; volume net change
-    != monotonic change. Measurements do not select/classify a platform or authorize drawing.
-    boundary_evidence gives an actual bar's exchange-local date/ISO, source_fields (open/close/low/high),
-    price and matched_bar_count for each extreme; ties use the first matching bar, not a unique
-    or preferred drawing anchor. Cite these, not guessed dates. body_overlap's candidate lower
-    is max(body lows), candidate upper is min(body highs): lower>upper is EMPTY (no shared
-    price shared by EVERY body), equality is a POINT, lower<upper is a RANGE. Never turn exists=false/relation=empty
-    into a shared point. These diagnostic candidates are not drawable bounds when empty.
-    Empty common intersection does NOT imply a gap uncovered by ANY body. The candidate
-    difference is not an uncovered gap; union coverage is not measured. Report the measured
-    result with its witnesses, not extra coverage claims. A claim about a specific bar must
-    be checked against that bar's actual open/close values, not inferred from the intersection.
+    """Read current revision and source session. Use detail=ohlcv for loaded OHLCV rows, oldest first.
+    page_size is 1–200 (default 50). Continue the same snapshot with read_data_result(path="rows").
+    Use full for drawings and dated anchors. Explicit scope, limit or region selects full detail.
+    The HOST may choose a candidate; paired region_start_time/region_end_time return measurements and boundary_evidence.
+    For a remount use the returned context_ref, NOT another market fetch. Source checks never authorize writes.
     """
     try:
         from tools.context_response import context_response
         explicit = any(v is not None for v in (candle_scope, limit, region_start_time, region_end_time))
+        if page_size is not None and detail != "ohlcv" or detail == "ohlcv" and explicit:
+            raise LineError("invalid_context_arguments", "detail=ohlcv 使用 page_size 分页，不接受采样或测量参数。")
+        if detail == "ohlcv":
+            from tools.context_response import candle_page
+            data = await stable_observation(lambda: read_current_chart_context(context_ref, candle_scope="none", compact_rows=True),
+                                            wait=wait_for_stable, retry_inactive=True)
+            page = candle_page(data, page_size or 50)
+            return _result(page, json_text(page), error=not page["ok"])
         if detail == "summary" and explicit:
             raise LineError("invalid_context_arguments", "摘要不接受 K 线采样或区域参数；使用 detail=full。")
         summary = detail == "summary" or (detail is None and not explicit)
@@ -1391,7 +1363,7 @@ async def draw_chart(context_ref: str, symbol: str,
     """
     try:
         data = await draw_many(context_ref, symbol, request_id, drawings)
-        return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(data, ensure_ascii=False))], structuredContent=data)
+        return _result(data, json_text(data), error=not data.get("ok"))
     except (LineError, ValueError, TypeError, OSError) as exc:
         return _drawing_error(exc if isinstance(exc, LineError) else LineError("drawing_task_failed", "绘图任务未获完成确认，请核对原任务。"))
 
@@ -1405,62 +1377,11 @@ async def prepare_chart_edit(
     request_id: Annotated[str, Field(min_length=1, max_length=128, description="同一次准备及重试使用同一 ID；不同参数不可复用")],
     edit: ChartEdit,
 ) -> types.CallToolResult:
-    """LOW-LEVEL entry for explicit coordinates and existing-object changes.
-
-    For automatic shapes or multiple named drawing tools prefer draw_chart.
-    Handles browser-chart drawing creates/updates/deletes, including Fibonacci and labeled paths.
-    Explicitly requested bulk cleanup: edit={kind:all_drawings,action:delete}; deletes
-    all drawings on this guarded current chart, not other symbols or conversations.
-    Read the inventory first; prepare/apply/status and revision guards still apply.
-
-    Read get_chart_context first, then prepare here, apply_chart_edit, get_chart_edit_status.
-    Undo/redo: kind=drawing_history, action=update, history_session=the ORIGINAL
-    confirmed operation token, history_direction=undo or redo; omit object_id,
-    name and color. Redo uses the same original token, not the undo receipt.
-    Never simulate undo by another ordinary coordinate update.
-    Includes literal requests; legacy create/update/delete_* tools edit snapshots, NOT the current view.
-    Prepare, NOT APPLY, one current-view drawing candidate with revision/alignment guards.
-
-    For proposal-first requests, call only AFTER the user approves the host's stated candidate.
-    For direct drawing requests, select the newest suitable result and continue without another prompt;
-    read fresh current context first, and preserve independently saved approved coordinates
-    and user overrides. If relevant state changed, reassess before preparing. The host reasons,
-    the executor does not choose points or validate pattern quality.
-    Accept edit.result_ref from run_chart_function instead of direct anchors/bounds/ratios;
-    name/color and applicable display switches may accompany a result reference.
-    For selected channel/range/price-pattern candidates use edit.candidate_result_ref, candidate_number
-    (1-based) and user_confirmed_candidate=true with action=create or update; do not copy candidate coordinates.
-    An unconfirmed or stale candidate remains analysis only and cannot create a drawing.
-    For series_line, create or change source/condition using the price_series_line result_ref;
-    style-only updates and delete use the stable object_id. Calculation and indicator registration
-    do not prove canvas pixels visible.
-    A finite SMA/EMA(close, 2..200) result may use edit.ta_result_ref for series_line; a finite
-    BBANDS(close, SMA middle) result may use it for one price_band containing upper/middle/lower.
-    Both require an explicit drawing request and selectable_render_targets for the chosen kind.
-    Do not pass other TA outputs, manually copy series values or conflate these AI objects with
-    the built-in indicator toggles.
-    For conditional_annotation, create or recompute an existing text/number/icon annotation using
-    its result_ref with matching edit.kind; style-only edits and deletion use object_id.
-    For price_band, use its result_ref with edit.kind=price_band to create/recompute one bounded
-    price-pane object; style-only updates and deletion use its stable object_id.
-    For price_sticks, use its result_ref with edit.kind=price_sticks; its independent strokes share
-    one stable object_id. Style-only updates and deletion do not recompute the price series.
-    For Fibonacci geometry use the function result; style-only edits/delete need no recalculation.
-    For labeled_polyline creation use run_chart_function and edit.result_ref. To move one point,
-    pass current object_id + point_label + point_time/point_price. A new current-chart
-    labeled_polyline result_ref may replace the whole group under the same object_id;
-    direct copied point arrays remain disallowed for updates.
-    Point labels are group-local; ambiguous group names require clarification. ABC/1..5 labels
-    are user/host-specified annotations, not algorithmically recognized or validated waves.
-    For explicit point labels, text_annotation uses anchor_time + anchor_price + annotation_text;
-    number_annotation uses anchor_time + anchor_price + annotation_value. Both update/delete by object_id
-    and display literal user-provided content; the plugin does not calculate the value or select anchors.
-    icon_annotation uses anchor_time + anchor_price + annotation_icon (arrow_up, arrow_down or diamond),
-    and follows the same guarded create/update/delete flow.
-    Reuses deterministic AI drawing families. Reject stale/ambiguous/inactive contexts,
-    unaligned snapshots, manual objects and parallel edits from a consumed revision.
-    A replay returns the same candidate, never publishes another. Unknown publication outcomes
-    stop retries. No fetching or automatic chart selection. Use apply_chart_edit explicitly next.
+    """LOW-LEVEL entry for explicit coordinates or existing AI objects. Prefer draw_chart for automatic shapes.
+    Read the current revision and source first. For proposal-first requests prepare only AFTER the user approves.
+    For direct drawing requests use the stated geometry or bound result_ref. Batch children may each use their own reference.
+    A prepared candidate has not changed the view. Apply its candidate_chart_session and check status; never resend an unknown outcome.
+    For undo/redo use the original confirmed history_session. Read inventory before bulk deletion.
     """
     try:
         data = prepare_guarded_chart_edit(context_ref, expected_revision, chart_session, symbol, request_id, edit)
@@ -1475,6 +1396,7 @@ async def prepare_chart_edit(
 async def apply_chart_edit(context_ref: str, candidate_chart_session: str) -> types.CallToolResult:
     """Queue exactly this prepared candidate for its owning live view, never select a global chart.
 
+    Relay interrupted-apply messages to the user in chat. Reopen and reassess only after proven non-dispatch.
     Idempotent for this immutable candidate. Queued/delivered do not prove application.
     history_session is populated only after the owning view confirms applied;
     history_state=awaiting_confirmation explains a null token. Read status next.
@@ -1528,7 +1450,7 @@ async def create_horizontal_line(
     color: Annotated[ColorInput, Field(description="按用户颜色填写；蓝色/info、绿色/success、橙色/warning、红色/danger；success不是成功状态")] = "info",
     request_id: Annotated[str | None, Field(min_length=1, max_length=128, description="可选重试标识；相同操作重试使用同一值")] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Creates a full-width horizontal line snapshot.
@@ -1545,7 +1467,7 @@ async def update_horizontal_line(
     name: Annotated[str | None, Field(max_length=48, description="修改为用户完整指定名称，不缩写")] = None,
     color: Annotated[ColorInput | None, Field(description="仅在用户要求改色时填写，可直接传绿色/红色等；success=绿色")] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Move/rename/recolor one snapshot AI line by ID.
@@ -1555,7 +1477,7 @@ async def update_horizontal_line(
 
 @mcp.tool(name="delete_horizontal_line")
 async def delete_horizontal_line(chart_session: str, symbol: str, line_id: str) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Delete one AI line from the snapshot, not the live UI.
@@ -1574,7 +1496,7 @@ async def create_trend_line(
     color: Annotated[ColorInput, Field(description="用户指定颜色；蓝色/info、绿色/success、橙色/warning、红色/danger")] = "info",
     request_id: Annotated[str | None, Field(min_length=1, max_length=128)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1603,7 +1525,7 @@ async def update_trend_line(
     name: Annotated[str | None, Field(max_length=48, description="用户指定的完整名称，不缩写")] = None,
     color: Annotated[ColorInput | None, Field(description="仅修改所请求颜色；绿色/green/success同义，红色/red/danger同义")] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1618,7 +1540,7 @@ async def update_trend_line(
 
 @mcp.tool(name="delete_trend_line")
 async def delete_trend_line(chart_session: str, symbol: str, line_id: str) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Delete one AI trend segment from the snapshot.
@@ -1641,7 +1563,7 @@ async def create_channel(
     show_midline: Annotated[bool, Field(strict=True, description="是否显示通道中线，默认显示")] = True,
     request_id: Annotated[str | None, Field(min_length=1, max_length=128)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1677,7 +1599,7 @@ async def update_channel(
     color: Annotated[ColorInput | None, Field(description="可直接传绿色/红色等；省略表示不改色")] = None,
     show_midline: Annotated[bool | None, Field(strict=True)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1695,7 +1617,7 @@ async def update_channel(
 
 @mcp.tool(name="delete_channel")
 async def delete_channel(chart_session: str, symbol: str, channel_id: str) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Delete one whole AI channel from the snapshot.
@@ -1716,7 +1638,7 @@ async def create_rectangle(
     show_fill: Annotated[bool, Field(strict=True, description="是否显示淡色填充，默认显示；关闭后保留完整边框")] = True,
     request_id: Annotated[str | None, Field(min_length=1, max_length=128)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1749,7 +1671,7 @@ async def update_rectangle(
     color: Annotated[ColorInput | None, Field(description="仅修改所请求颜色；绿色/green/success同义")] = None,
     show_fill: Annotated[bool | None, Field(strict=True)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1765,7 +1687,7 @@ async def update_rectangle(
 
 @mcp.tool(name="delete_rectangle")
 async def delete_rectangle(chart_session: str, symbol: str, rectangle_id: str) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Delete one whole AI rectangle from the snapshot.

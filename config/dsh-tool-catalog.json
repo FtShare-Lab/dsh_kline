@@ -470,6 +470,19 @@
                 "title": "Direction",
                 "type": "string"
               },
+              "extend_to_latest": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Channel display only. Project to the latest loaded candle.",
+                "title": "Extend To Latest"
+              },
               "lookback_bars": {
                 "default": 240,
                 "maximum": 300,
@@ -1281,7 +1294,7 @@
       "annotations": {
         "readOnlyHint": true
       },
-      "description": "Read the current conversation's live browser observation without fetching or changing charts.\n\nBy default return a small observation for revision checks. Explicit candle_scope, limit or region requests select full detail.\nUse detail=\"full\" for candles, object IDs, anchors, selection and capabilities. source_status.edit_authorized only describes the source handoff.\nRead fresh context before analysis and again before edits if the view may have changed.\nWhen the user asks to find a drawing region, the HOST may choose a candidate from actual\ncandles; the plugin does not choose/classify it. Before asking approval for that chosen\nregion, call this with paired region_start_time/region_end_time to check numeric claims.\nA proposal-first request must not prepare/apply drawings before confirmation. A direct\ndrawing request may select and apply the newest suitable candidate without another prompt. Keep ordinary\nproposals concise; avoid arbitrary universal pattern thresholds and internal IDs.\nDuring remount this read may follow the broker-proven unique active view in the SAME conversation.\nUse the returned context_ref for later calls. This is read-only: guarded writes never follow old refs.\nIf no such proof exists, use a newly injected current-view reference, NOT another market fetch or analyze call.\nVisible candles are actual viewport-index rows, not all loaded candles; unknown viewport\nstays unknown. Limit samples the last rows with explicit truncation. Stored object inventory\nis not proof of rendering; live_view_editable=false. No old-snapshot or global-latest fallback.\ndata_provenance reports provider metadata and browser-input vs displayed intervals, not\nvendor-native granularity. local_aggregation (e.g. day -> week) explains a normal interval\ndifference, not stale data by itself; aggregation completeness is NOT verified. Unknown\nproviders/transforms must not be guessed. This metadata is not source-snapshot alignment\nor edit authorization; guarded edits still require exact current candles and AI inventory.\nAfter local period/range/symbol changes the browser can seal and confirm its current\nsource without fetching or drawing. A pending/unconfirmed source is not editable: wait\nfor fresh context, never refetch or fall back to old snapshot tools. Source binding does\nnot approve a drawing proposal or move existing objects into a different period.\nUse time_display's exchange-local ISO/date labels when reporting dates; do not\nmentally convert Unix seconds or guess dates. Minute anchors require exact ISO times.\nOptional paired region times measure the full loaded region (max 4000 bars), independently\nof returned candle sampling. source_status is allowlisted diagnostic metadata only:\nchecking means wait for a fresh report, blocked means follow next_action; an uncertain\ndrawing outcome must be checked via get_chart_edit_status, never resent automatically.\nSource aligned is not drawing approval, pixel proof, vendor freshness or a guard bypass.\nRecheck only republishes/checks the current browser chart; it does not fetch quotes or queue drawings.\nBody envelope != common body intersection; volume net change\n!= monotonic change. Measurements do not select/classify a platform or authorize drawing.\nboundary_evidence gives an actual bar's exchange-local date/ISO, source_fields (open/close/low/high),\nprice and matched_bar_count for each extreme; ties use the first matching bar, not a unique\nor preferred drawing anchor. Cite these, not guessed dates. body_overlap's candidate lower\nis max(body lows), candidate upper is min(body highs): lower>upper is EMPTY (no shared\nprice shared by EVERY body), equality is a POINT, lower<upper is a RANGE. Never turn exists=false/relation=empty\ninto a shared point. These diagnostic candidates are not drawable bounds when empty.\nEmpty common intersection does NOT imply a gap uncovered by ANY body. The candidate\ndifference is not an uncovered gap; union coverage is not measured. Report the measured\nresult with its witnesses, not extra coverage claims. A claim about a specific bar must\nbe checked against that bar's actual open/close values, not inferred from the intersection.",
+      "description": "Read current revision and source session. Use detail=ohlcv for loaded OHLCV rows, oldest first.\npage_size is 1–200 (default 50). Continue the same snapshot with read_data_result(path=\"rows\").\nUse full for drawings and dated anchors. Explicit scope, limit or region selects full detail.\nThe HOST may choose a candidate; paired region_start_time/region_end_time return measurements and boundary_evidence.\nFor a remount use the returned context_ref, NOT another market fetch. Source checks never authorize writes.",
       "inputSchema": {
         "properties": {
           "candle_scope": {
@@ -1311,7 +1324,8 @@
               {
                 "enum": [
                   "summary",
-                  "full"
+                  "full",
+                  "ohlcv"
                 ],
                 "type": "string"
               },
@@ -1335,6 +1349,20 @@
             ],
             "default": null,
             "title": "Limit"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 200,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Page Size"
           },
           "region_end_time": {
             "anyOf": [
@@ -2446,6 +2474,19 @@
                 "title": "Direction",
                 "type": "string"
               },
+              "extend_to_latest": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Channel display only. Project to the latest loaded candle.",
+                "title": "Extend To Latest"
+              },
               "lookback_bars": {
                 "default": 240,
                 "maximum": 300,
@@ -2592,7 +2633,7 @@
       "name": "draw_chart"
     },
     {
-      "description": "LOW-LEVEL entry for explicit coordinates and existing-object changes.\n\nFor automatic shapes or multiple named drawing tools prefer draw_chart.\nHandles browser-chart drawing creates/updates/deletes, including Fibonacci and labeled paths.\nExplicitly requested bulk cleanup: edit={kind:all_drawings,action:delete}; deletes\nall drawings on this guarded current chart, not other symbols or conversations.\nRead the inventory first; prepare/apply/status and revision guards still apply.\n\nRead get_chart_context first, then prepare here, apply_chart_edit, get_chart_edit_status.\nUndo/redo: kind=drawing_history, action=update, history_session=the ORIGINAL\nconfirmed operation token, history_direction=undo or redo; omit object_id,\nname and color. Redo uses the same original token, not the undo receipt.\nNever simulate undo by another ordinary coordinate update.\nIncludes literal requests; legacy create/update/delete_* tools edit snapshots, NOT the current view.\nPrepare, NOT APPLY, one current-view drawing candidate with revision/alignment guards.\n\nFor proposal-first requests, call only AFTER the user approves the host's stated candidate.\nFor direct drawing requests, select the newest suitable result and continue without another prompt;\nread fresh current context first, and preserve independently saved approved coordinates\nand user overrides. If relevant state changed, reassess before preparing. The host reasons,\nthe executor does not choose points or validate pattern quality.\nAccept edit.result_ref from run_chart_function instead of direct anchors/bounds/ratios;\nname/color and applicable display switches may accompany a result reference.\nFor selected channel/range/price-pattern candidates use edit.candidate_result_ref, candidate_number\n(1-based) and user_confirmed_candidate=true with action=create or update; do not copy candidate coordinates.\nAn unconfirmed or stale candidate remains analysis only and cannot create a drawing.\nFor series_line, create or change source/condition using the price_series_line result_ref;\nstyle-only updates and delete use the stable object_id. Calculation and indicator registration\ndo not prove canvas pixels visible.\nA finite SMA/EMA(close, 2..200) result may use edit.ta_result_ref for series_line; a finite\nBBANDS(close, SMA middle) result may use it for one price_band containing upper/middle/lower.\nBoth require an explicit drawing request and selectable_render_targets for the chosen kind.\nDo not pass other TA outputs, manually copy series values or conflate these AI objects with\nthe built-in indicator toggles.\nFor conditional_annotation, create or recompute an existing text/number/icon annotation using\nits result_ref with matching edit.kind; style-only edits and deletion use object_id.\nFor price_band, use its result_ref with edit.kind=price_band to create/recompute one bounded\nprice-pane object; style-only updates and deletion use its stable object_id.\nFor price_sticks, use its result_ref with edit.kind=price_sticks; its independent strokes share\none stable object_id. Style-only updates and deletion do not recompute the price series.\nFor Fibonacci geometry use the function result; style-only edits/delete need no recalculation.\nFor labeled_polyline creation use run_chart_function and edit.result_ref. To move one point,\npass current object_id + point_label + point_time/point_price. A new current-chart\nlabeled_polyline result_ref may replace the whole group under the same object_id;\ndirect copied point arrays remain disallowed for updates.\nPoint labels are group-local; ambiguous group names require clarification. ABC/1..5 labels\nare user/host-specified annotations, not algorithmically recognized or validated waves.\nFor explicit point labels, text_annotation uses anchor_time + anchor_price + annotation_text;\nnumber_annotation uses anchor_time + anchor_price + annotation_value. Both update/delete by object_id\nand display literal user-provided content; the plugin does not calculate the value or select anchors.\nicon_annotation uses anchor_time + anchor_price + annotation_icon (arrow_up, arrow_down or diamond),\nand follows the same guarded create/update/delete flow.\nReuses deterministic AI drawing families. Reject stale/ambiguous/inactive contexts,\nunaligned snapshots, manual objects and parallel edits from a consumed revision.\nA replay returns the same candidate, never publishes another. Unknown publication outcomes\nstop retries. No fetching or automatic chart selection. Use apply_chart_edit explicitly next.",
+      "description": "LOW-LEVEL entry for explicit coordinates or existing AI objects. Prefer draw_chart for automatic shapes.\nRead the current revision and source first. For proposal-first requests prepare only AFTER the user approves.\nFor direct drawing requests use the stated geometry or bound result_ref. Batch children may each use their own reference.\nA prepared candidate has not changed the view. Apply its candidate_chart_session and check status; never resend an unknown outcome.\nFor undo/redo use the original confirmed history_session. Read inventory before bulk deletion.",
       "inputSchema": {
         "$defs": {
           "ChartEdit": {
@@ -2798,6 +2839,19 @@
                 ],
                 "default": null,
                 "title": "End Time"
+              },
+              "extend_to_latest": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Channel only. Extend its display to the latest loaded bar without changing anchors.",
+                "title": "Extend To Latest"
               },
               "history_direction": {
                 "anyOf": [
@@ -3196,7 +3250,7 @@
       "name": "prepare_chart_edit"
     },
     {
-      "description": "Queue exactly this prepared candidate for its owning live view, never select a global chart.\n\nIdempotent for this immutable candidate. Queued/delivered do not prove application.\nhistory_session is populated only after the owning view confirms applied;\nhistory_state=awaiting_confirmation explains a null token. Read status next.\nRead get_chart_edit_status; applied confirms view state only, not screen pixels.\nUnknown outcomes stop automatic retries. No candle fetch or ordinary renderer bypass.",
+      "description": "Queue exactly this prepared candidate for its owning live view, never select a global chart.\n\nRelay interrupted-apply messages to the user in chat. Reopen and reassess only after proven non-dispatch.\nIdempotent for this immutable candidate. Queued/delivered do not prove application.\nhistory_session is populated only after the owning view confirms applied;\nhistory_state=awaiting_confirmation explains a null token. Read status next.\nRead get_chart_edit_status; applied confirms view state only, not screen pixels.\nUnknown outcomes stop automatic retries. No candle fetch or ordinary renderer bypass.",
       "inputSchema": {
         "properties": {
           "candidate_chart_session": {
@@ -3277,7 +3331,7 @@
       "name": "get_horizontal_lines"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Creates a full-width horizontal line snapshot.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Creates a full-width horizontal line snapshot.",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -3350,7 +3404,7 @@
       "name": "create_horizontal_line"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Move/rename/recolor one snapshot AI line by ID.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Move/rename/recolor one snapshot AI line by ID.",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -3433,7 +3487,7 @@
       "name": "update_horizontal_line"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Delete one AI line from the snapshot, not the live UI.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Delete one AI line from the snapshot, not the live UI.",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -3460,7 +3514,7 @@
       "name": "delete_horizontal_line"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nDraw an exact finite two-point segment. No rays, auto anchors, channels or market fetches.\n\nUse the latest chart_session in this conversation and perform mutations sequentially.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nDraw an exact finite two-point segment. No rays, auto anchors, channels or market fetches.\n\nUse the latest chart_session in this conversation and perform mutations sequentially.",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -3572,7 +3626,7 @@
       "name": "get_trend_lines"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nModify only supplied anchors/name/color by AI trend line ID. Preserve all other shapes.\n\nSame exact time rules as create_trend_line. Use latest chart_session, never the old parent.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nModify only supplied anchors/name/color by AI trend line ID. Preserve all other shapes.\n\nSame exact time rules as create_trend_line. Use latest chart_session, never the old parent.",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -3690,7 +3744,7 @@
       "name": "update_trend_line"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Delete one AI trend segment from the snapshot.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Delete one AI trend segment from the snapshot.",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -3717,7 +3771,7 @@
       "name": "delete_trend_line"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nCreate one finite parallel channel (ascending/descending/horizontal) from three explicit anchors.\n\nExact bar-time rules as trend lines. Uses candle-index spacing and linear prices, not calendar\nelapsed time; no rays, log-price geometry, automatic identification or invented anchors.\nRead returned upper/lower edges; verify user-requested fields via verify_chart_drawings.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nCreate one finite parallel channel (ascending/descending/horizontal) from three explicit anchors.\n\nExact bar-time rules as trend lines. Uses candle-index spacing and linear prices, not calendar\nelapsed time; no rays, log-price geometry, automatic identification or invented anchors.\nRead returned upper/lower edges; verify user-requested fields via verify_chart_drawings.",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -3849,7 +3903,7 @@
       "name": "get_channels"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nEdit one channel atomically; recalculate parallel boundaries from its three explicit anchors.\n\nUnspecified anchors remain fixed. Changing baseline may change width relative to the unchanged\nthird anchor. To change width adjust parallel_price; no partial updates on invalid geometry.\nUse latest chart_session and verify original user-requested fields after publication.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nEdit one channel atomically; recalculate parallel boundaries from its three explicit anchors.\n\nUnspecified anchors remain fixed. Changing baseline may change width relative to the unchanged\nthird anchor. To change width adjust parallel_price; no partial updates on invalid geometry.\nUse latest chart_session and verify original user-requested fields after publication.",
       "inputSchema": {
         "properties": {
           "channel_id": {
@@ -4005,7 +4059,7 @@
       "name": "update_channel"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Delete one whole AI channel from the snapshot.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Delete one whole AI channel from the snapshot.",
       "inputSchema": {
         "properties": {
           "channel_id": {
@@ -4032,7 +4086,7 @@
       "name": "delete_channel"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nCreate one finite time/price rectangle using explicit user or approved-proposal bounds.\n\nThe executor does no pattern recognition: the host may analyze real candles when authorized,\npropose exact bounds, and honor a user's request to confirm before drawing. No invented bars or rays.\nOwns all four edges and optional fill under one stable ID. Verify the original requested/approved\nname/color/time/bounds/show_fill via verify_chart_drawings(kind='rectangle').",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nCreate one finite time/price rectangle using explicit user or approved-proposal bounds.\n\nThe executor does no pattern recognition: the host may analyze real candles when authorized,\npropose exact bounds, and honor a user's request to confirm before drawing. No invented bars or rays.\nOwns all four edges and optional fill under one stable ID. Verify the original requested/approved\nname/color/time/bounds/show_fill via verify_chart_drawings(kind='rectangle').",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -4153,7 +4207,7 @@
       "name": "get_rectangles"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nAtomically edit one platform rectangle by ID; unspecified bounds/style remain fixed.\n\nChange one bound or both together; invalid time/price order rejects the whole update.\nUse the latest chart_session and verify original requested fields, not copied actual values.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool.\nAtomically edit one platform rectangle by ID; unspecified bounds/style remain fixed.\n\nChange one bound or both together; invalid time/price order rejects the whole update.\nUse the latest chart_session and verify original requested fields, not copied actual values.",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -4284,7 +4338,7 @@
       "name": "update_rectangle"
     },
     {
-      "description": "LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Delete one whole AI rectangle from the snapshot.",
+      "description": "LEGACY SNAPSHOT ONLY. Deprecated for current charts.\n\nFor current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.\nOnly explicit snapshot-editing requests use this tool. Delete one whole AI rectangle from the snapshot.",
       "inputSchema": {
         "properties": {
           "chart_session": {
@@ -4404,6 +4458,19 @@
                 "description": "删除后填 false，并且不传其他期望参数",
                 "title": "Exists",
                 "type": "boolean"
+              },
+              "extend_to_latest": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Channel only. Extend its display to the latest loaded bar without changing anchors.",
+                "title": "Extend To Latest"
               },
               "icon": {
                 "anyOf": [

@@ -341,11 +341,18 @@ if not IS_CLI:
         except Exception as exc: return failure(exc)
 
     @mcp.tool(name="get_chart_context", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
-    async def get_chart_context(context_ref: str, wait_for_stable: bool = True, detail: Literal["summary", "full"] = "summary") -> Annotated[types.CallToolResult, ToolOutput]:
-        """Read revision, source_chart_session and next action. Set detail=full for candles, anchors and object inventory."""
+    async def get_chart_context(context_ref: str, wait_for_stable: bool = True, detail: Literal["summary", "full", "ohlcv"] = "summary",
+                                page_size: Annotated[int, Field(ge=1, le=200, strict=True)] | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
+        """Read revision, source_chart_session and next action. Use detail=ohlcv for compact loaded bars (page_size 1–200, default 50). Continue rows via read_data_result. Use full for object inventory."""
         from tools.context_response import context_response
         try:
-            data = await stable_observation(lambda: STORE.context(context_ref, summary=detail == "summary"), wait=wait_for_stable)
+            if page_size is not None and detail != "ohlcv":
+                raise LineError("invalid_context_arguments", "page_size 只适用于 detail=ohlcv。")
+            data = await stable_observation(lambda: STORE.context(context_ref, summary=detail == "summary", compact_rows=detail == "ohlcv"), wait=wait_for_stable)
+            if detail == "ohlcv":
+                from tools.context_response import candle_page
+                page = candle_page(data, page_size or 50)
+                return result(page, json_text(page), error=not page["ok"])
             return result(context_response(data, summary=detail == "summary"), "get_chart_context ok", chart=True)
         except Exception as exc: return failure(exc)
 
@@ -401,6 +408,12 @@ if not IS_CLI:
     @mcp.tool(name="apply_chart_edit", structured_output=True)
     async def apply_chart_edit(context_ref: str, candidate_chart_session: str) -> Annotated[types.CallToolResult, ToolOutput]:
         try: return result(STORE.apply(context_ref, candidate_chart_session), "apply_chart_edit committed; UI receipt pending", chart=True)
+        except LineError as exc:
+            if exc.code == "chart_context_unavailable":
+                return result({"ok": False, "error": exc.code, "apply_status": "outcome_unknown", "retry_mutation": False,
+                               "message": "原图表会话已关闭或过期，无法核实此前是否已应用。重新打开后先核对图形，不要重发。"},
+                              "原会话不可用，未重发", error=True)
+            return failure(exc)
         except Exception as exc: return failure(exc)
 
     @mcp.tool(name="get_chart_edit_status", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)

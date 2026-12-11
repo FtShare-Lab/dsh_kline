@@ -53,8 +53,9 @@ export function projectedCanvasVisibility(kind:string,command:any,expected:any,c
       segments=points.map((p:any,i:number)=>[p,points[(i+1)%4]])
       fillOverlap=command.show_fill!==false&&right>=0&&left<=width&&bottom>=0&&top<=height
     } else if(kind==='channel'||kind==='fibonacci_retracement') {
-      for(let i=0;i+1<points.length;i+=2)segments.push([points[i],points[i+1]])
-      if(kind==='channel'&&command.show_midline!==false&&points.length===4)segments.push([
+      if(kind==='channel' && points.length===6)segments.push([points[0],points[1]],[points[2],points[3]],[points[1],points[4]],[points[3],points[5]])
+      else for(let i=0;i+1<points.length;i+=2)segments.push([points[i],points[i+1]])
+      if(kind==='channel'&&command.show_midline!==false&&points.length>=4)segments.push([
         {x:(points[0].x+points[2].x)/2,y:(points[0].y+points[2].y)/2},
         {x:(points[1].x+points[3].x)/2,y:(points[1].y+points[3].y)/2}])
     } else segments=points.slice(1).map((p:any,i:number)=>[points[i],p])
@@ -119,6 +120,15 @@ function expectedOverlay(command:any, rows:any[], interval:string, times:Set<num
       : [command.from,command.to].map(point)
     if(type==='DRAW_AGENT_CHANNEL' && (command.geometry_basis!=='candle_index_linear_price'
       || !command.parallel || command.parallel.time<command.from.time || command.parallel.time>command.to.time))return {failure:'invalid_geometry'}
+  }
+  if(type==='DRAW_AGENT_CHANNEL' && command.extend_to_latest===true && times.has(command.to.time)) {
+    const end=rows.findIndex(r=>r.time===command.to.time), slope=command.slope_per_bar
+    let n=rows.length-1-end
+    if(slope<0)n=Math.min(n,Math.ceil(points[3].value/-slope)-1)
+    if(n>0 && Number.isFinite(slope)){
+      const projection=[points[1],points[3]].map(p=>({timestamp:rows[end+n].time*1000,value:p.value+slope*n}))
+      if(projection.every(p=>Number.isFinite(p.value)&&p.value>0))points.push(...projection)
+    }
   }
   if(points.some(p=>!Number.isFinite(p.timestamp) || !Number.isFinite(p.value) || p.value<=0))return {failure:'invalid_geometry'}
   if(sourceTimes.some(time=>!times.has(time)))return {skip:'anchors_not_loaded'}
@@ -193,6 +203,7 @@ export function collectDrawingFeedback(payload:any, context:any, chart:any, prev
         && actual.length===expected.points.length && actual.every((p:any,i:number)=>p.timestamp===expected.points[i].timestamp
           && Number.isFinite(p.value) && Math.abs(p.value-expected.points[i].value)<=Math.max(1,Math.abs(p.value))*1e-10)
         && overlay.extendData?.label===(cmd.label || '') && overlay.extendData?.colorName===(cmd.color || 'info')
+        && (drawing.kind!=='channel' || (overlay.extendData?.extendToLatest===true)===(cmd.extend_to_latest===true))
         && (drawing.kind!=='channel' || overlay.extendData?.showMidline===(cmd.show_midline!==false))
         && (drawing.kind!=='rectangle' || overlay.extendData?.showFill===(cmd.show_fill!==false))
         && (drawing.kind!=='fibonacci_retracement' || JSON.stringify(overlay.extendData?.levels)===JSON.stringify(cmd.levels))

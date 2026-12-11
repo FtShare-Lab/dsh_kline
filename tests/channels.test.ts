@@ -137,3 +137,23 @@ test('channels persist in redraw/cache and reset with symbol; automatic analysis
   const clear = html.slice(html.indexOf('function clearAnalysisAnnotations('),html.indexOf('function clearAnalysisAnnotations(')+1800)
   assert.doesNotMatch(clear,/DRAW_AGENT_CHANNEL|lastAgentChannels|agentChannels/)
 })
+
+test('latest extension projects in bar space, preserves measured anchors and matches feedback',()=>{
+  const source=html.slice(html.indexOf('function drawAgentChannelCommands('),html.indexOf('function isSupportResistanceLevel('))
+  const rows=[1,2,3,4,8,11].map(time=>({time,open:32,close:33,high:36,low:30,volume:1}))
+  let overlay:any
+  const kchart={removeOverlay(){},createOverlay:(o:any)=>(overlay=o),getOverlayById:()=>overlay}
+  const render=runInNewContext(source+'; drawAgentChannelCommands',{currentInterval:'day',currentCandles:rows,kchart})
+  const c={...channel(),extend_to_latest:true,slope_per_bar:1}, before=JSON.stringify(c)
+  const check=()=>{
+    render([c],true)
+    assert.deepEqual(Array.from(overlay.points,(p:any)=>[p.timestamp,p.value]).slice(0,4),[[1000,32],[4000,35],[1000,30],[4000,33]])
+    const feedback=collectDrawingFeedback({chartCommands:[c]}, {state:'ready',interval:'day',candles:rows,visible_range:{available:false}},kchart)
+    assert.equal(feedback.items[0].status,'created')
+    assert.equal(JSON.stringify(c),before)
+  }
+  check()
+  assert.deepEqual(Array.from(overlay.points,(p:any)=>[p.timestamp,p.value]).slice(4),[[11000,37],[11000,35]])
+  rows.push({...rows[0],time:15});check()
+  assert.deepEqual(Array.from(overlay.points,(p:any)=>[p.timestamp,p.value]).slice(4),[[15000,38],[15000,36]])
+})
