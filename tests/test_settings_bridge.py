@@ -203,6 +203,25 @@ class SettingsBridgeTests(unittest.TestCase):
         self.assertEqual(status["credential_source"], "plugin_store")
         self.assertTrue(status["can_clear"])
 
+    def test_desktop_status_reports_file_source_and_clear_ownership(self):
+        from chart_service import _tool_dispatch
+
+        external = write_credential(self.root / "external" / "key.json", "fixture-value")
+        write_credential(self.store_path(), "fixture-value")
+        for env, source, can_clear in [
+            ({"FTSHARE_API_KEY_FILE": str(external)}, "external_file", False),
+            ({"DSH_KLINE_SETTINGS_KEY_FILE": str(self.bridge)}, "settings_bridge", False),
+            ({}, "plugin_store", True),
+            ({"FTSHARE_API_KEY_FILE": str(self.root / "missing.json")}, "none", False),
+        ]:
+            with self.subTest(source=source), self.credential_env(**env):
+                status = _tool_dispatch("data_source_status", {})["providers"]["ftshare"]
+                self.assertEqual(status["credential_source"], source)
+                self.assertEqual(status["can_clear"], can_clear)
+                self.assertEqual(status["configured"], source != "none")
+                self.assertNotIn("fixture-value", str(status))
+                self.assertNotIn(str(self.root), str(status))
+
     def test_unusable_files_are_ignored(self):
         cases = {
             "malformed": "{not json",

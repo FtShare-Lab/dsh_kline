@@ -393,6 +393,8 @@ def _tool_dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 "available": bool(ftshare.get("available")),
                 "configured": bool(ftshare.get("configured")),
                 "persistent": bool(ftshare.get("persistent")),
+                "credential_source": ftshare.get("credential_source", "none"),
+                "can_clear": bool(ftshare.get("can_clear")),
                 "capabilities": ftshare_capabilities(),
                 "index_kline": ftshare_index_kline_available(),
                 "sdk_version": ftshare.get("sdk_version"),
