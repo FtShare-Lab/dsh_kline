@@ -72,7 +72,8 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
                 record["items"].append(item)
                 if not children:
                     item["diagnostic"] = candidate_diagnostic(request, summary)
-                    item["reasons"] = summary.get("rejection_counts", summary.get("limitations", []))
+                    if summary.get("limitations"):
+                        item["limitations"] = summary["limitations"]
                 edits.extend(children)
             if not edits:
                 record["result"] = {"ok": True, "status": "no_candidate", "items": record["items"], "chart_modified": False}
@@ -85,7 +86,11 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
             for item in record["items"]:
                 count = item["object_count"]
                 if count:
-                    ids = [obj.get("id") for obj in prepared["object"]["objects"][offset:offset + count]]
+                    objects = prepared["object"]["objects"][offset:offset + count]
+                    ids = [obj.get("id") for obj in objects]
+                    warnings = [{**w, "object_id": obj["id"]} for obj in objects for w in obj.get("warnings", [])]
+                    if warnings:
+                        item["warnings"] = warnings
                     item.update(object_id=ids[0], object_ids=ids)
                     offset += count
             chart_service._atomic_runtime_json(path, record)

@@ -12,6 +12,9 @@
 - 准备修改时，用观察返回的 `context_ref` 标识视图，把 `revision` 填入 `expected_revision`，把 `source_chart_session` 填入 `chart_session`。准备成功后，用回执的 `candidate_chart_session` 调用应用和状态查询。准备回执里的旧字段 `chart_session` 仍是同一值。DSH 的 `confirmed_chart_session` 给出宿主已确认的候选。Codex 分开报告状态提交和界面回执。撤销时使用原操作确认后返回的 `history_session`。
 - DSH 的 `source_status.edit_authorized=false` 表示来源交接本身不授予写权限。根据 `edit_guidance.next_action` 继续，由准备与应用步骤检查当前图、版本和对象归属。
 - 同一张图上的多个对象可合为一次 `drawing_batch`，每个子项可携带自己的 `result_ref`。例如，两条已分别计算的标注折线共用一次准备、应用和确认。任一子项无效，整批不会提交。不同的数据版本、视图和权限仍分别校验。
+- 批量删除指定图形时，用 `drawing_batch`、`action=delete`，在每个 `edits` 子项填写具体图形的 `kind`、`action=delete` 和当前图的 `object_id`。任一项无效时整批不生效，成功后一次撤销可恢复整批。原有外层 `action=create` 写法继续支持混合操作。
+- 创建水平线、趋势线、通道、矩形、斐波那契或标注折线时，相同类型和锚点会在准备回执中提示 `duplicate_geometry`，列出重合的对象 ID。继续应用会保留原对象和新对象。
+- 批量扫描的 `compact=true` 结果将成功行中完全相同的数据源、复权、日期等字段移到 `shared_success_metadata`，续页也包含这些字段。失败行和各标的的回退原因均单独保留。
 - 自动通道无候选时，先读 `diagnostic.message`。若能找到仅差一项规则的三锚点组合，`diagnostic.near_miss` 给出锚点、实测值与阈值，仅用于解释。若连这样的组合也没有，返回观察范围及可验证的原因。ABC 无候选时可查看最近最多八个已确认拐点，决定是否手动指定锚点，不据此宣称已识别波浪。
 - 批量扫自选可传 `scan_kline` 的 `request.compact=true`，保留收盘价、请求的均线、RSI、来源及回退、告警、单项错误和原始输入位置。需要其他指标明细时用完整模式。宿主容易截断长表时可加 `page_size=10`，再用 `read_data_result` 分页，不重复请求行情。
 - DSH 安装版默认隐藏旧的快照增删改工具。已有调用仍可使用原名，需要在工具清单显示时，为启动进程设置 `DSH_KLINE_SHOW_LEGACY_TOOLS=1`。Codex 使用受保护绘图工具。

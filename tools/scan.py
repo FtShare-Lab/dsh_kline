@@ -45,7 +45,7 @@ class ScanRequest(BaseModel):
     boll_std: Annotated[float, Field(ge=0.5, le=5)] = 2
     atr_period: Annotated[int, Field(ge=2, le=100)] = 14
     volume_ma: Annotated[int, Field(ge=2, le=200)] = 20
-    compact: bool = Field(default=False, strict=True, description="Return close, requested MAs, RSI, source, dates and warnings; preserve errors and input_indices.")
+    compact: bool = Field(default=False, strict=True, description="Return close, requested MAs, RSI, source, dates and warnings; shared_success_metadata applies only to successful rows. Errors and input_indices stay row-local.")
     page_size: Annotated[int, Field(ge=1, le=50, strict=True)] | None = Field(default=None,
         description="Optional first-page size for results. Continue with read_data_result, without fetching again.")
     concurrency: Annotated[int, Field(ge=1, le=4)] = 2
@@ -146,6 +146,10 @@ def scan_symbols(request: ScanRequest, *, fetch: Callable, resolve: Callable) ->
             "parameters": {"interval": request.interval, "limit": request.limit, "adjust": adjust,
                            "indicators": indicators, "metrics": metrics, "ma_periods": periods, **options},
             "results": results}
+    if request.compact:
+        shared = _extract_shared_metadata(results)
+        if shared:
+            report["shared_success_metadata"] = shared
     if request.page_size is not None:
         from core.result_pages import paged_result
         return paged_result(report, array_limit=request.page_size, array_path="results")
@@ -157,3 +161,16 @@ def _compact_row(row):
     return {**{k: row[k] for k in keep if row.get(k) is not None and row[k] != []},
             "time": row["latest"]["time"], "close": row["latest"]["close"],
             "ma": row["indicator_last"].get("ma", {}), "rsi": row["inspection"]["rsi"]}
+
+def _extract_shared_metadata(results):
+    successes = [row for row in results if row["ok"]]
+    if len(successes) < 2:
+        return {}
+    shared = {}
+    for key in ("source", "adjust", "as_of", "status", "freshness", "time"):
+        value = successes[0].get(key)
+        if value is not None and all(row.get(key) == value for row in successes):
+            shared[key] = value
+            for row in successes:
+                del row[key]
+    return shared

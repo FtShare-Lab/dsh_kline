@@ -40,7 +40,8 @@ def draw_many(store, context_ref, symbol, request_id, drawings):
         items.append(item)
         if not children:
             item["diagnostic"] = candidate_diagnostic(request, summary)
-            item["reasons"] = summary.get("rejection_counts", summary.get("limitations", []))
+            if summary.get("limitations"):
+                item["limitations"] = summary["limitations"]
         edits.extend(children)
     result = {"ok": True, "status": "no_candidate", "chart_modified": False, "items": items}
     if edits:
@@ -51,7 +52,11 @@ def draw_many(store, context_ref, symbol, request_id, drawings):
         for item in items:
             count = item["object_count"]
             if count:
-                ids = [obj.get("id") for obj in prepared["object"]["objects"][offset:offset + count]]
+                objects = prepared["object"]["objects"][offset:offset + count]
+                ids = [obj.get("id") for obj in objects]
+                warnings = [{**w, "object_id": obj["id"]} for obj in objects for w in obj.get("warnings", [])]
+                if warnings:
+                    item["warnings"] = warnings
                 item.update(status="applied", object_id=ids[0], object_ids=ids)
                 offset += count
         result.update(status="applied", chart_modified=True, context_ref=context_ref,

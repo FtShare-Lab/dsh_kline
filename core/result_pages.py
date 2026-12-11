@@ -60,6 +60,7 @@ def read_data_page(data_result_ref, path, *, offset=0, limit=100):
         if not record or monotonic() - record[0] > 1800:
             return {"ok": False, "error": "data_result_expired", "message": "结果引用不存在或已过期，请重新发起原查询；未补取行情。"}
         value = record[1]
+        shared = {"shared_success_metadata": deepcopy(value["shared_success_metadata"])} if path == "results" and "shared_success_metadata" in value else {}
         try:
             for key in path.split("."):
                 value = value[int(key)] if isinstance(value, list) else value[key]
@@ -68,10 +69,10 @@ def read_data_page(data_result_ref, path, *, offset=0, limit=100):
             return {"ok": False, "error": "invalid_result_path", "message": "请使用 result_pagination.arrays 中的数组路径。"}
         items = deepcopy(value[offset:offset + limit])
         total = len(value)
-        while len(items) > 1 and len(json_text(items).encode()) > 64 * 1024:
+        while len(items) > 1 and len(json_text({"items": items, **shared}).encode()) > 64 * 1024:
             items = items[:max(1, len(items) // 2)]
-        if len(json_text(items).encode()) > 64 * 1024:
+        if len(json_text({"items": items, **shared}).encode()) > 64 * 1024:
             return {"ok": False, "error": "tool_result_too_large", "message": "该条记录字段过长，请减少原查询字段。"}
     return {"ok": True, "data_result_ref": data_result_ref, "path": path, "offset": offset,
-            "returned": len(items), "total": total, "items": items,
+            "returned": len(items), "total": total, "items": items, **shared,
             "has_more": offset + len(items) < total, "next_offset": offset + len(items) if offset + len(items) < total else None}

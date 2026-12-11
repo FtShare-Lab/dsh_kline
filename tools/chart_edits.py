@@ -11,8 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import chart_service
 from core.adjustment import normalize_adjustment
-from core.drawing_interpretation import interpreted_edit_object
-from tools.drawing_requests import BatchChild
+from core.drawing_interpretation import prepared_edit_object
+from tools.drawing_requests import BatchChild, validate_batch
 from tools.chart_context import read_chart_context
 from tools.lines import ColorInput, LINE_COMMAND, LineError, edit_horizontal_line, validate_line_fields
 from tools.trend_lines import TREND_COMMAND, edit_trend_line
@@ -39,7 +39,7 @@ KINDS = {LINE_COMMAND: "horizontal_line", TREND_COMMAND: "trend_line",
 class ChartEdit(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["horizontal_line", "trend_line", "channel", "rectangle", "fibonacci_retracement", "labeled_polyline", "text_annotation", "number_annotation", "icon_annotation", "series_line", "price_band", "price_sticks", "price_pattern", "nine_count", "all_drawings", "drawing_batch", "drawing_history"]
-    action: Literal["create", "update", "delete"] = Field(description="普通图形用 create/update/delete；drawing_batch 用 create；drawing_history 用 update，且不填 object_id、name、color。")
+    action: Literal["create", "update", "delete"] = Field(description="普通图形用 create/update/delete；drawing_batch 混合操作用 create，纯删除可用 delete，每个删除项必须填 object_id；drawing_history 用 update，且不填 object_id、name、color。")
     object_id: str | None = Field(default=None, min_length=1, max_length=128,
                                  description="修改/删除使用当前观察中的 AI 稳定 ID；创建不填")
     name: str | None = Field(default=None, max_length=48)
@@ -78,7 +78,7 @@ class ChartEdit(BaseModel):
         description="用户明确要求直接绘图或选定候选时填 true；仅分析/提案请求不可填")
 
     edits: list[BatchChild] | None = Field(default=None, min_length=1, max_length=8,
-        description="One to eight edits on the same chart. Each child may carry its own result_ref. No nested batches. All edits succeed or none do.")
+        description="One to eight edits on the same chart. Each child may carry its own result_ref. Each delete requires its own object_id. No nested batches. All edits succeed or none do.")
     history_session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{32}$",
         description="原操作成功 applied 后返回的 history_session；值等于其准备结果 chart_session / 应用结果 candidate_chart_session。不是 context_ref；重做仍使用原操作引用")
     history_direction: Literal["undo", "redo"] | None = None
@@ -106,6 +106,9 @@ def edit_parameters(edit: ChartEdit) -> dict[str, Any]:
         "drawing_batch": {"edits"},
         "drawing_history": {"history_session", "history_direction"},
     }[edit.kind]
+    if edit.kind == "drawing_batch":
+        validate_batch(edit, fields)
+        return fields
     if fields.keys() - supported or edit.action == "delete" and fields:
         raise LineError("invalid_edit_fields", "参数不适用于该图形；删除只填类型、action，单对象删除另填 object_id。")
     if edit.kind == "labeled_polyline" and edit.action != "create" and (edit.points is not None or edit.result_ref is not None and edit.action != "update"):
@@ -128,11 +131,9 @@ def edit_parameters(edit: ChartEdit) -> dict[str, Any]:
         raise LineError("candidate_confirmation_required", "候选绘图需要用户直接绘图请求或明确选定候选，并填写原结果引用、序号及授权标记。")
     if edit.kind == "all_drawings" and (edit.action != "delete" or edit.object_id is not None):
         raise LineError("invalid_object_identity", "清空当前图只使用 all_drawings/delete，不指定单个对象 ID。")
-    if edit.kind in {"drawing_batch", "drawing_history"}:
-        required = {"edits"} if edit.kind == "drawing_batch" else {"history_session", "history_direction"}
-        actions = {"create"} if edit.kind == "drawing_batch" else {"update", "create"}
-        if edit.action not in actions or edit.object_id is not None or set(fields) != required:
-            raise LineError("invalid_drawing_transaction", "drawing_batch 使用 create 和 edits；drawing_history 使用 update、history_session、history_direction，不填 object_id 或样式。")
+    if edit.kind == "drawing_history" and (edit.action not in {"update", "create"} or edit.object_id is not None
+                                           or set(fields) != {"history_session", "history_direction"}):
+        raise LineError("invalid_drawing_transaction", "drawing_history 使用 update、history_session、history_direction，不填 object_id 或样式。")
     if edit.kind not in {"all_drawings", "drawing_batch", "drawing_history"} and (edit.action == "create" and edit.object_id is not None or edit.action != "create" and edit.object_id is None):
         raise LineError("invalid_object_identity", "创建不指定 object_id；修改/删除必须使用当前观察中的完整 AI ID。")
     _, name, color = validate_line_fields(name=edit.name, color=edit.color)
@@ -375,6 +376,7 @@ def prepare_chart_edit(context_ref: str, expected_revision: int, chart_session: 
         except (KeyError, TypeError, AttributeError):
             raise LineError("chart_snapshot_not_aligned", "来源快照字段无法安全核对，未准备修改。") from None
         edited, obj = _apply_prepared_edit(payload, context, context_ref, request_id, edit, params)
+        public_object = prepared_edit_object(edit, _public_edit_object(edit.kind, obj), payload, edited)
         # The new drawing candidate has its own guarded application proof.
         # Do not misidentify it as the unchanged root browser-source token.
         edited.pop("view_source_guard", None)
@@ -403,7 +405,7 @@ def prepare_chart_edit(context_ref: str, expected_revision: int, chart_session: 
                       "conversation_id": context["conversation_id"], "view_id": context["view_id"],
                       "chart_session": token, "candidate_chart_session": token, "parent_chart_session": chart_session, "symbol": payload["symbol"],
                       "interval": payload["interval"], "request_id": request_id, "edit": {"kind": edit.kind, "action": edit.action},
-                      "object": interpreted_edit_object(edit, _public_edit_object(edit.kind, obj)), "drawing_guard": guard,
+                      "object": public_object, "drawing_guard": guard,
                       "source_snapshot_alignment": "verified_for_preparation"}
             entry.update(status="prepared", result=result)
             chart_service._atomic_runtime_json(journal, {"entries": entries})

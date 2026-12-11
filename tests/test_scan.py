@@ -84,13 +84,17 @@ def test_small_scan_pages_return_full_global_mapping_without_refetch():
     seen = []
     def fetch(symbol, **kwargs):
         seen.append(symbol)
-        return fetched(symbol, **kwargs)
+        return {**fetched(symbol, **kwargs), "source": "fallback" if symbol == "C.US" else "fixture"}
     report = scan_symbols(ScanRequest(symbols=symbols, compact=True, page_size=1), fetch=fetch, resolve=resolve)
     assert len(report["results"]) == 1 and report["results"][0]["input_indices"] == [0, 2, 3]
     meta = report["result_pagination"]
     assert meta["arrays"] == [{"path": "results", "total": 3, "returned": 1}]
     page = read_data_page(meta["data_result_ref"], "results", offset=1, limit=2)
     assert [r["symbol"] for r in page["items"]] == ["B.US", "C.US"]
+    assert page["shared_success_metadata"] == report["shared_success_metadata"]
+    assert "time" in page["shared_success_metadata"] and "source" not in page["shared_success_metadata"]
+    assert [r["source"] for r in page["items"]] == ["fixture", "fallback"]
+    assert all("time" not in row for row in page["items"])
     assert sorted(seen) == ["A.US", "B.US", "C.US"]
 
 

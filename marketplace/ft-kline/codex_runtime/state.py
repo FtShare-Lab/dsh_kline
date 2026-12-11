@@ -18,8 +18,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from core.rows import validate_rows
-from core.drawing_interpretation import interpreted_edit_object
-from tools.drawing_requests import BatchChild
+from core.drawing_interpretation import prepared_edit_object
+from tools.drawing_requests import BatchChild, validate_batch
 from tools.automatic_analysis import candidate_edit_parameters, candidate_function_for_kind
 
 from tools.annotations import ANNOTATION_COMMAND, ANNOTATION_KINDS, edit_annotation
@@ -44,7 +44,7 @@ class CodexChartEdit(BaseModel):
     """The same public guarded-edit fields as DSH, without DSH transport state."""
     model_config = ConfigDict(extra="forbid")
     kind: Literal["horizontal_line", "trend_line", "channel", "rectangle", "fibonacci_retracement", "labeled_polyline", "text_annotation", "number_annotation", "icon_annotation", "series_line", "price_band", "price_sticks", "price_pattern", "nine_count", "all_drawings", "drawing_batch", "drawing_history"]
-    action: Literal["create", "update", "delete"] = Field(description="普通图形用 create/update/delete；drawing_batch 用 create；drawing_history 用 update，且不填 object_id、name、color。")
+    action: Literal["create", "update", "delete"] = Field(description="普通图形用 create/update/delete；drawing_batch 混合操作用 create，纯删除可用 delete，每个删除项必须填 object_id；drawing_history 用 update，且不填 object_id、name、color。")
     object_id: str | None = Field(default=None, min_length=1, max_length=128)
     name: str | None = Field(default=None, max_length=48)
     color: str | None = None
@@ -80,7 +80,7 @@ class CodexChartEdit(BaseModel):
         description="True only for a direct drawing request or an explicit candidate selection, never analysis-only")
 
     edits: list[BatchChild] | None = Field(default=None, min_length=1, max_length=8,
-        description="One to eight edits on the same chart. Each child may carry its own result_ref. No nested batches. All edits succeed or none do.")
+        description="One to eight edits on the same chart. Each child may carry its own result_ref. Each delete requires its own object_id. No nested batches. All edits succeed or none do.")
     history_session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{32}$", description="原操作 applied 且 UI 已确认后返回的 history_session；不是 context_ref；重做使用同一原操作引用")
     history_direction: Literal["undo", "redo"] | None = None
 
@@ -156,6 +156,9 @@ def _edit_parameters(edit: CodexChartEdit) -> dict[str, Any]:
         "icon_annotation": {"anchor_time", "anchor_price", "annotation_icon"},
         "series_line": set(), "price_band": set(), "price_sticks": set(), "price_pattern": set(), "nine_count": set(), "all_drawings": set(), "drawing_batch": {"edits"}, "drawing_history": {"history_session", "history_direction"},
     }[edit.kind]
+    if edit.kind == "drawing_batch":
+        validate_batch(edit, fields)
+        return fields
     if fields.keys() - allowed or (edit.action == "delete" and fields):
         raise LineError("invalid_edit_fields", "参数不适用于该图形；删除只填写对象标识。")
     if edit.kind == "labeled_polyline" and edit.action == "update" and edit.result_ref is not None and (
@@ -163,11 +166,9 @@ def _edit_parameters(edit: CodexChartEdit) -> dict[str, Any]:
         raise LineError("conflicting_function_parameters", "整组结果引用不能与直接锚点或单点修改混用。")
     if edit.kind == "all_drawings" and (edit.action != "delete" or edit.object_id is not None):
         raise LineError("invalid_object_identity", "清空当前图只使用 all_drawings/delete，不指定对象 ID。")
-    if edit.kind in {"drawing_batch", "drawing_history"}:
-        required = {"edits"} if edit.kind == "drawing_batch" else {"history_session", "history_direction"}
-        actions = {"create"} if edit.kind == "drawing_batch" else {"update", "create"}
-        if edit.action not in actions or edit.object_id is not None or set(fields) != required:
-            raise LineError("invalid_drawing_transaction", "drawing_batch 使用 create 和 edits；drawing_history 使用 update、history_session、history_direction，不填 object_id 或样式。")
+    if edit.kind == "drawing_history" and (edit.action not in {"update", "create"} or edit.object_id is not None
+                                           or set(fields) != {"history_session", "history_direction"}):
+        raise LineError("invalid_drawing_transaction", "drawing_history 使用 update、history_session、history_direction，不填 object_id 或样式。")
     if edit.kind not in {"all_drawings", "drawing_batch", "drawing_history"} and ((edit.action == "create") != (edit.object_id is None)):
         raise LineError("invalid_object_identity", "创建不指定 object_id；修改或删除必须使用当前图的稳定对象 ID。")
     candidate_fields = {"candidate_result_ref", "candidate_number", "user_confirmed_candidate"}
@@ -515,7 +516,7 @@ class CodexChartStore:
         if len(state.request_ids) >= 256:
             raise LineError("chart_edit_capacity", "当前图表的修改记录已达上限，请新建图表。")
         edited, object_value = self._edit_payload(state.payload, parsed, params, request_id)
-        object_value = interpreted_edit_object(parsed, object_value)
+        object_value = prepared_edit_object(parsed, object_value, state.payload, edited)
         edited.pop("drawing_history_event", None)
         edited.pop("drawing_focus_ids", None)
         if parsed.kind == "drawing_batch":

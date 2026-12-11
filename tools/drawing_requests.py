@@ -1,5 +1,6 @@
 """Common named drawing requests and analysis mapping for both hosts."""
 from typing import Annotated, Any, Literal
+from tools.lines import LineError
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # Keep the wire schema useful for agents while the host edit model validates
@@ -7,8 +8,22 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 BatchChild = Annotated[dict[str, Any], Field(json_schema_extra={
     "required": ["kind", "action"], "properties": {
         "kind": {"type": "string"}, "action": {"enum": ["create", "update", "delete"]},
+        "object_id": {"type": "string", "minLength": 1, "maxLength": 128,
+                      "description": "Stable ID from the current chart. Required for update and delete. Never deletes by kind."},
         "result_ref": {"type": "string", "pattern": "^[a-f0-9]{64}$",
                        "description": "The bound chart function result for this child."}}})]
+
+
+def validate_batch(edit, fields):
+    if edit.object_id is not None or set(fields) != {"edits"} or edit.action not in {"create", "delete"}:
+        raise LineError("invalid_drawing_transaction", "批次只填 kind、action、edits。混合操作用 create，定向删除可用 delete。")
+    if edit.action == "delete" and any(
+        child.get("action") != "delete" or set(child) != {"kind", "action", "object_id"}
+        or not isinstance(child["object_id"], str) or not child["object_id"].strip()
+        or child["kind"] in ("all_drawings", "drawing_history", "drawing_batch")
+        for child in edit.edits
+    ):
+        raise LineError("invalid_drawing_transaction", "批量删除的每项只填具体图形 kind、action=delete 和当前图的 object_id。")
 
 
 class DrawingRequest(BaseModel):

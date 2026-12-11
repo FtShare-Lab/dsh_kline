@@ -765,7 +765,7 @@
               },
               "compact": {
                 "default": false,
-                "description": "Return close, requested MAs, RSI, source, dates and warnings; preserve errors and input_indices.",
+                "description": "Return close, requested MAs, RSI, source, dates and warnings; shared_success_metadata applies only to successful rows. Errors and input_indices stay row-local.",
                 "title": "Compact",
                 "type": "boolean"
               },

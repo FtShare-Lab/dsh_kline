@@ -108,3 +108,19 @@ def test_codex_manual_calculation_exposes_same_evidence_as_guarded_preparation()
     prepared = store.prepare(**binding,request_id="manual-proof",edit={"kind":"labeled_polyline","action":"create",
                                                                      "result_ref":calculated["result_ref"]})
     assert prepared["object"]["interpretation"] == evidence
+
+
+def test_duplicate_polyline_geometry_ignores_point_names_but_not_price_time_or_interval():
+    from core.drawing_interpretation import prepared_edit_object
+    points = explicit_points()
+    base = {"type": "DRAW_AGENT_POLYLINE", "id": "existing", "interval": "day", "points": points}
+    other_interval = {**base, "interval": "week", "id": "weekly"}
+    different = {**base, "id": "different", "points": [{**points[0], "price": 4}, *points[1:]]}
+    fresh = {**base, "id": "new", "label": "relabelled", "color": "warning",
+             "points": [{**point, "label": str(i)} for i, point in enumerate(points)]}
+    source = {"chartCommands": [other_interval, base, different]}
+    candidate = {"chartCommands": [*source["chartCommands"], fresh]}
+    edit = ChartEdit(kind="labeled_polyline", action="create", result_ref="f"*64)
+    result = prepared_edit_object(edit, fresh, source, candidate)
+    assert result["warnings"][0]["matching_object_ids"] == ["existing"]
+    assert "warnings" not in fresh

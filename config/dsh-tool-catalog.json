@@ -295,7 +295,7 @@
               },
               "compact": {
                 "default": false,
-                "description": "Return close, requested MAs, RSI, source, dates and warnings; preserve errors and input_indices.",
+                "description": "Return close, requested MAs, RSI, source, dates and warnings; shared_success_metadata applies only to successful rows. Errors and input_indices stay row-local.",
                 "title": "Compact",
                 "type": "boolean"
               },
@@ -2640,7 +2640,7 @@
             "additionalProperties": false,
             "properties": {
               "action": {
-                "description": "普通图形用 create/update/delete；drawing_batch 用 create；drawing_history 用 update，且不填 object_id、name、color。",
+                "description": "普通图形用 create/update/delete；drawing_batch 混合操作用 create，纯删除可用 delete，每个删除项必须填 object_id；drawing_history 用 update，且不填 object_id、name、color。",
                 "enum": [
                   "create",
                   "update",
@@ -2791,6 +2791,12 @@
                         "kind": {
                           "type": "string"
                         },
+                        "object_id": {
+                          "description": "Stable ID from the current chart. Required for update and delete. Never deletes by kind.",
+                          "maxLength": 128,
+                          "minLength": 1,
+                          "type": "string"
+                        },
                         "result_ref": {
                           "description": "The bound chart function result for this child.",
                           "pattern": "^[a-f0-9]{64}$",
@@ -2812,7 +2818,7 @@
                   }
                 ],
                 "default": null,
-                "description": "One to eight edits on the same chart. Each child may carry its own result_ref. No nested batches. All edits succeed or none do.",
+                "description": "One to eight edits on the same chart. Each child may carry its own result_ref. Each delete requires its own object_id. No nested batches. All edits succeed or none do.",
                 "title": "Edits"
               },
               "end_price": {

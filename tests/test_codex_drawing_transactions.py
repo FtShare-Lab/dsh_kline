@@ -79,3 +79,44 @@ def test_codex_box_template_recalculates_three_objects_atomically_and_undoes_the
         assert undo['object']['resulting_object_count']==0 and undo['object']['affected_object_count']==3
         store.apply(state.context_ref,undo['chart_session'])
         assert not store.context(state.context_ref)['drawings']
+
+
+@pytest.mark.parametrize("outer", ["create", "delete"])
+def test_targeted_batch_delete_is_atomic_and_one_undo_restores_ids(outer):
+    store = CodexChartStore()
+    state = store.create(payload())
+
+    def prepare(edit, request):
+        return store.prepare(state.context_ref, state.revision, state.chart_session, "TEST.X", request, edit)
+
+    def apply(candidate):
+        store.apply(state.context_ref, candidate["chart_session"])
+        store.acknowledge(state.context_ref, candidate["chart_session"], rendered=True)
+
+    made = prepare({"kind": "drawing_batch", "action": "create", "edits": [
+        {"kind": "horizontal_line", "action": "create", "name": n, "price": p}
+        for n, p in zip("ABC", (100, 101, 100))]}, "three")
+    a, b, c = made["object"]["objects"]
+    assert c["warnings"][0]["matching_object_ids"] == [a["id"]]
+    assert "warnings" not in a and "warnings" not in b
+    apply(made)
+    original = deepcopy(state.payload["chartCommands"])
+    children = [{"kind": "horizontal_line", "action": "delete", "object_id": o["id"]} for o in (a, c)]
+    def batch(items):
+        return {"kind": "drawing_batch", "action": outer, "edits": items}
+    for second in (children[0], {**children[1], "object_id": "missing"},
+                   {**children[1], "kind": "channel"}, {"action": "delete", "kind": "horizontal_line"},
+                   {"action": "delete", "kind": "all_drawings"}, {**children[1], "price": 100}):
+        with pytest.raises(LineError):
+            prepare(batch([children[0], second]), "invalid")
+        assert state.payload["chartCommands"] == original and len(state.candidates) == 1
+    if outer == "delete":
+        with pytest.raises(LineError):
+            prepare(batch([children[0], {"kind": "horizontal_line", "action": "create", "price": 12}]), "mixed")
+    removed = prepare(batch(children), "remove")
+    apply(removed)
+    assert state.payload["chartCommands"] == [cmd for cmd in original if cmd.get("id") not in (a["id"], c["id"])]
+    undo = prepare({"kind": "drawing_history", "action": "update", "history_session": removed["chart_session"],
+                    "history_direction": "undo"}, "undo")
+    apply(undo)
+    assert state.payload["chartCommands"] == original

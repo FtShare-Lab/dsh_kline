@@ -198,7 +198,8 @@ def channel_candidates(
                         key = (not numeric, abs(observed / threshold - 1) if numeric else 0, -last, first, parallel_index)
                         if nearest_key is None or key < nearest_key:
                             nearest_key = key
-                            nearest = {"direction": name, "anchors": anchors, "eligible": False, "blocker": code,
+                            nearest = {"label": "最接近通过的单项受阻组合，仅供复核" if numeric else "仅一项规则未通过的组合，仅供复核",
+                                       "direction": name, "anchors": anchors, "eligible": False, "blocker": code,
                                        "observed": observed if not isinstance(observed, float) or math.isfinite(observed) else None,
                                        "threshold": threshold, "message": message}
                     continue

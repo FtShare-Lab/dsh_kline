@@ -41,6 +41,26 @@ class DrawingTransactionTests(unittest.TestCase):
         self.assertEqual(self.f.prepare(edit)["chart_session"], result["chart_session"])
         self.assertEqual(read_edit_status(self.f.ref, result["chart_session"])["apply_status"], "not_requested")
 
+    def test_targeted_batch_delete_keeps_other_lines_and_is_undoable(self):
+        created = self.f.prepare(ChartEdit(kind="drawing_batch", action="create", edits=[
+            {"kind": "horizontal_line", "action": "create", "price": price} for price in (31, 32)]))
+        first, second = created["object"]["objects"]
+        self.assertEqual(first["warnings"][0]["matching_object_ids"], [self.f.h["id"]])
+        before = self.apply_fixture(created)
+        def delete(ids, request):
+            return self.f.prepare(ChartEdit(kind="drawing_batch", action="delete", edits=[
+                {"kind": "horizontal_line", "action": "delete", "object_id": oid} for oid in ids]),
+                chart_session=created["chart_session"], expected_revision=2, request_id=request)
+        self.f.assert_code("drawing_not_editable", lambda: delete([first["id"], "missing"], "bad"))
+        self.assertEqual(len(self.f.published), 1)
+        removed = delete([first["id"], second["id"]], "remove")
+        after = self.apply_fixture(removed)
+        self.assertEqual(snapshot_inventory(after), snapshot_inventory(self.f.payload))
+        undo = self.f.prepare(ChartEdit(kind="drawing_history", action="update", history_direction="undo",
+                              history_session=removed["chart_session"]), chart_session=removed["chart_session"],
+                              expected_revision=3, request_id="undo")
+        self.assertEqual(self.apply_fixture(undo)["chartCommands"], before["chartCommands"])
+
     def test_invalid_second_edit_publishes_nothing(self):
         edit = ChartEdit(kind="drawing_batch", action="create", edits=[
             {"kind": "horizontal_line", "action": "create", "price": 29.0},
