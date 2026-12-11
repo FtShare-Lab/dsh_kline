@@ -72,15 +72,18 @@ def result(payload: dict[str, Any], text: str, *, error: bool = False, chart: bo
                                 _meta=APP_META if chart and not IS_CLI else None, isError=error)
 
 
-@mcp.tool(name="read_data_result", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
+# FastMCP reads raw docstrings. Register multiline descriptions explicitly so
+# Python 3.11–3.13 expose the same text as the startup catalogs.
+@mcp.tool(name="read_data_result", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True,
+    description=(
+        "Read a paginated array from this conversation's tool result; no fetching or chart writes.\n"
+        "\n"
+        "Use result_pagination.data_result_ref and its array path. Refs expire after\n"
+        "30 minutes. Never guess refs or substitute TA/drawing result refs.\n"
+    ))
 async def read_data_result(data_result_ref: str, path: str,
                            offset: Annotated[int, Field(ge=0)] = 0,
                            limit: Annotated[int, Field(ge=1, le=200)] = 100) -> Annotated[types.CallToolResult, ToolOutput]:
-    """Read a paginated array from this conversation's tool result; no fetching or chart writes.
-
-    Use result_pagination.data_result_ref and its array path. Refs expire after
-    30 minutes. Never guess refs or substitute TA/drawing result refs.
-    """
     data = read_data_page(data_result_ref, path, offset=offset, limit=limit)
     return result(data, json_text(data), error=not data["ok"])
 
@@ -303,14 +306,15 @@ async def analyze_kline_tool(symbol: str, interval: str = "day", interval_value:
     return result(_attach_chart(data, inherit_context_ref=context_ref), "analyze_kline ok", chart=True)
 
 
-@mcp.tool(name="scan_kline", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
+@mcp.tool(name="scan_kline", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True,
+    description=(
+        "Set request.compact=true for a watchlist table. Scan up to 50 symbols, returning MA/RSI snapshots without opening or changing an App.\n"
+        "\n"
+        "input_indices maps duplicate symbols back to the input list. Per-symbol\n"
+        "errors, dates and source metadata remain explicit. No automatic rankings.\n"
+        "context_ref may reuse this conversation's App credential; omit it in CLI.\n"
+    ))
 async def scan_kline_tool(request: ScanRequest, context_ref: str | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
-    """Set request.compact=true for a watchlist table. Scan up to 50 symbols, returning MA/RSI snapshots without opening or changing an App.
-
-    input_indices maps duplicate symbols back to the input list. Per-symbol
-    errors, dates and source metadata remain explicit. No automatic rankings.
-    context_ref may reuse this conversation's App credential; omit it in CLI.
-    """
     import json
     with _session_credential(context_ref):
         data = scan_symbols(request, fetch=fetch_candles, resolve=resolve_symbol)
@@ -393,15 +397,16 @@ if not IS_CLI:
         try: return result(draw_many_codex(STORE, context_ref, symbol, request_id, drawings), "drawing task completed; check item outcomes", chart=True)
         except (LineError, ValueError, TypeError) as exc: return failure(exc)
 
-    @mcp.tool(name="prepare_chart_edit", structured_output=True)
+    @mcp.tool(name="prepare_chart_edit", structured_output=True,
+        description=(
+            "Prepare a guarded current-chart edit. Read context first, then apply and check status.\n"
+            "\n"
+            "Explicit bulk cleanup uses edit={kind:all_drawings,action:delete}; removes\n"
+            "all drawings only on this chart. Read inventory first; never silently\n"
+            "use bulk cleanup when the user requested removal of a single object.\n"
+        ))
     async def prepare_chart_edit(context_ref: str, expected_revision: Annotated[int, Field(gt=0)], chart_session: str, symbol: str,
                                  request_id: Annotated[str, Field(min_length=1, max_length=128)], edit: CodexChartEdit) -> Annotated[types.CallToolResult, ToolOutput]:
-        """Prepare a guarded current-chart edit. Read context first, then apply and check status.
-
-        Explicit bulk cleanup uses edit={kind:all_drawings,action:delete}; removes
-        all drawings only on this chart. Read inventory first; never silently
-        use bulk cleanup when the user requested removal of a single object.
-        """
         try: return result(STORE.prepare(context_ref, expected_revision, chart_session, symbol, request_id, edit), "prepare_chart_edit ok", chart=True)
         except Exception as exc: return failure(exc)
 
