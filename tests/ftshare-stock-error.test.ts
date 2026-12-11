@@ -7,6 +7,7 @@ const html = readFileSync(new URL('../view/kline.html', import.meta.url), 'utf8'
 const source = html.slice(html.indexOf('function dataFetchFailureDetail('), html.indexOf('function clearDataFetchError('))
 const copy: Record<string, string> = {
   noKeyStockData: 'Configure a free FTShare key for stock candles',
+  freeIndexUnavailable: 'Public index feeds unavailable. Retry later.',
   freeStockUnavailable: 'BaoStock and Tencent did not return candles. Retry later.',
   ftshareMinuteKeyRequired: 'Minute bars require a key.',
   ftshareProbeRateLimited: 'Too many requests. Try again later.',
@@ -27,6 +28,7 @@ test('chart errors distinguish no key, configured rate limit and plan limits', (
   assert.equal(detail({ code: 'capability_limited', ftshare_key_configured: true }), copy.ftshareProbePlanLimited)
   assert.equal(detail({ code: 'capability_limited', ftshare_key_configured: false }), copy.ftshareAnonymousLimited)
   assert.equal(detail({ code: 'request_rejected', ftshare_key_configured: false }), copy.ftshareRequestRejected)
+  assert.equal(detail({ code: 'free_index_unavailable', ftshare_key_configured: false }), copy.freeIndexUnavailable)
   assert.equal(detail({ code: 'free_stock_unavailable', ftshare_key_configured: false }), copy.freeStockUnavailable)
   const minuteDetail: any = runInNewContext(source + '; dataFetchFailureDetail', {
     t: (key: string) => copy[key] || key,

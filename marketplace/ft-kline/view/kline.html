@@ -2310,6 +2310,7 @@ Object.assign(UI_COPY.zh, {
   ftshareMinuteKeyRequired: "分钟 K 需要有效 Key 和相应套餐权限；请检查数据源配置。",
   welcomeFtshareDetail: "免费注册后，在 API Key 管理页获取 Key 并粘贴连接。免费行情数据覆盖依接口与账号权限而定；也可先使用免 Key 的基础日 K。",
   noKeyStockData: "本次免费历史行情暂不可用。可重试，或在设置中配置 FTShare Key。",
+  freeIndexUnavailable: "公开指数行情源暂未返回数据，FTShare 匿名接口也不可用。请稍后重试。",
   freeStockUnavailable: "BaoStock 与腾讯备用源暂未返回这只股票的历史 K 线，请稍后重试。",
   ftshareNoKeyConnection: "FTShare 未配置 Key；沪深 A 股历史日 K 可尝试 BaoStock。",
   configureDataSource: "配置数据源",
@@ -2372,6 +2373,7 @@ Object.assign(UI_COPY.en, {
   ftshareMinuteKeyRequired: "Minute bars require a valid key and access under your plan. Check Data source settings.",
   welcomeFtshareDetail: "Register for free, get a key from API Key management, and paste it to connect. Free market data coverage depends on the endpoint and account access. You can also start with key-less daily charts.",
   noKeyStockData: "Free historical data is temporarily unavailable. Retry or configure an FTShare key in Settings.",
+  freeIndexUnavailable: "Public index feeds returned no data and FTShare anonymous access is unavailable. Please retry later.",
   freeStockUnavailable: "BaoStock and the Tencent fallback did not return historical candles for this stock. Please retry later.",
   ftshareNoKeyConnection: "No FTShare key is configured; historical daily A-share bars can use BaoStock.",
   configureDataSource: "Configure data source",
@@ -9837,6 +9839,7 @@ function showError(msg) {
 }
 function dataFetchFailureDetail(error) {
   const code = String(error?.code || error?.error_code || "").toLowerCase();
+  if (code === "free_index_unavailable") return t("freeIndexUnavailable");
   if (code === "free_stock_unavailable") return t("freeStockUnavailable");
   if (code === "request_rejected") return t("ftshareRequestRejected");
   if (error?.ftshare_key_configured === false && code === "capability_limited") return t("ftshareAnonymousLimited");

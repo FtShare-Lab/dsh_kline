@@ -99,8 +99,12 @@ try {
   assert.equal(catalog.result?.isError ?? false, false)
   assert.equal(catalog.result?.structuredContent?.total_catalog, 201)
   console.log('PASS pinned TA-Lib catalog: 201 functions')
+  const sources = await request('tools/call', {name:'data_source_status', arguments:{}})
+  assert.equal(sources.result?.structuredContent?.providers?.ftshare?.configured, false,
+    'The anonymous smoke must not discover a host or saved credential')
   const candles = await request('tools/call', {name:'fetch_candles', arguments:{symbol:'000001.XSHG', interval:'day',limit:10}})
-  assert.equal(candles.result?.isError ?? false, false)
+  assert.equal(candles.result?.isError ?? false, false,
+    'Anonymous index fetch failed: ' + JSON.stringify(candles.result?.content || []))
   const payload = candles.result?.structuredContent
   assert.ok(payload?.ok && payload.rows?.length > 0, 'Anonymous index candles unavailable')
   console.log(`PASS anonymous index candles: ${payload.rows.length} bars`)

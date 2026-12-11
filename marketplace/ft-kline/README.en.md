@@ -10,7 +10,7 @@ Without a key, public sources cover selected A-share, Hong Kong and US historica
 
 [Watchlist scans](#watchlist-scans-in-development-not-released) · [Drawing tools](#supported-drawing-tools) · [Agent drawing examples](#natural-language-drawing-in-action) · [Drawing workbench](#drawing-workbench-and-price-patterns) · [Market and comparison](#market-overview-and-chart-comparison) · [Install](#install) · [Community](#community-and-feedback) · [Documentation](#documentation)
 
-**Rename preview (unpublished).** The development package is `superkline`. The public v0.7.1 release still uses `@ftshare-lab/dsh-kline`. Keep your existing installation and avoid adding a second copy. See the [upgrade procedure and test coverage](docs/superkline-migration.md#english).
+**0.8.0 release candidate (unpublished).** The new package name is `superkline`. The public v0.7.1 release still uses `@ftshare-lab/dsh-kline`. Keep your existing installation and avoid adding a second copy. See the [upgrade procedure and test coverage](docs/superkline-migration.md#english).
 
 [Installation and downloads](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-en) · For DSH and Codex.
 
@@ -49,7 +49,7 @@ Ask for analysis to inspect a chart. Ask to draw when you want the agent to appl
 
 Inspect a watchlist group as a dated MA/RSI table without changing the chart. Save drawing recipes, recalculate them on another symbol, and undo a box plus its two boundary levels as one group. DeepSeek Harness can monitor one-shot price alerts while its local service runs, even with the chart closed; exit or sleep stops checks. Sampled public quotes may miss brief touches. Codex shares inspection and template calculations; templates last for the current MCP session and background alerts are unavailable after App closure.
 
-See [workflow and upgrade boundaries](docs/watchlist-workflows.md). Development package: `0.8.0-dev.20261210.7`; stable release remains `0.7.1`.
+See [workflow and upgrade boundaries](docs/watchlist-workflows.md). See also the [0.8.0 release notes](docs/release-notes-v0.8.0.md#english).
 
 ## Stable v0.7.1 settings
 

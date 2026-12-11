@@ -10,7 +10,7 @@
 
 [自选巡检](#自选巡检开发中尚未发布) · [绘图清单](#支持哪些绘图) · [Agent 画线实测](#自然语言绘图实测) · [绘图工作台](#绘图工作台与价格形态) · [大盘与对比](#大盘与主图对比) · [安装](#安装) · [社群](#交流与反馈) · [文档](#文档)
 
-**改名预览（尚未发布）**：开发包名为 `superkline`。当前公开稳定版 v0.7.1 仍使用 `@ftshare-lab/dsh-kline`。已安装用户请保留原插件，不要安装第二份。可查看[旧用户迁移说明与验收步骤](docs/superkline-migration.md)。
+**0.8.0 发布候选，尚未上线。** 新包名为 `superkline`。当前公开稳定版 v0.7.1 仍使用 `@ftshare-lab/dsh-kline`。已安装用户请保留原插件，不要安装第二份。可查看[旧用户迁移说明与验收步骤](docs/superkline-migration.md)。
 
 [安装入口与下载](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-zh) · 支持 DSH 与 Codex。
 
@@ -49,7 +49,7 @@
 
 自选侧栏新增「巡检当前分组」，按趋势、MA60位置、RSI温度出表，点开标的才切换图表；绘图面板支持保存规则模板与「箱体＋上下沿」整组应用、撤销。DeepSeek Harness 行情服务运行时可后台检查价格预警，关闭图表仍监测；退出或休眠停止，公开报价采样不能保证捕捉瞬时触价。Codex 共用巡检与模板计算，模板限当前 MCP 会话，暂不提供关闭后的后台预警。
 
-详情与旧图形升级边界见[自选工作流说明](docs/watchlist-workflows.md)。当前开发包 `0.8.0-dev.20261210.7`，稳定版仍为 `0.7.1`。
+详情与旧图形升级边界见[自选工作流说明](docs/watchlist-workflows.md)。参见 [0.8.0 候选版本更新说明](docs/release-notes-v0.8.0.md)。
 
 ## 稳定版 v0.7.1 的设置
 

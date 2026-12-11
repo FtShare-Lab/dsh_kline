@@ -3632,6 +3632,17 @@ def _fetch_candles_provider(
         free_foreign = _free_foreign_candles_result(symbol, **stock_options, after_ftshare_failure=True)
         if free_foreign is not None:
             return {**free_foreign, "ftshare_key_configured": True, "fallback_reason": primary.get("error") or "provider_unavailable"}
+    if (not key_configured and _canonical_market_symbol(symbol) in EM_INDEX_NAMES
+            and str(interval or "day").strip().lower() in {"day", "week", "month", "quarter", "year"}
+            and int(interval_value or 1) == 1):
+        return {
+            **primary,
+            "error": "free_index_unavailable", "error_code": "free_index_unavailable",
+            "source": "unavailable",
+            "message": "公开指数行情源暂未返回数据，FTShare 匿名接口也不可用。请稍后重试。",
+            "attempted_sources": ["eastmoney_free", "tencent_free", "ftshare"],
+            "upstream_error_code": primary.get("error_code") or primary.get("error"),
+        }
     if foreign_market(_canonical_market_symbol(symbol)) == "US" and adjust == "backward":
         limitation = "美股免费日 K 仅支持不复权和前复权；未将不复权冒充后复权。"
         primary = {**primary, "free_fallback_limitation": limitation,
