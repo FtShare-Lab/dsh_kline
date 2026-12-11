@@ -95,10 +95,12 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
             status = request_chart_apply(context_ref, candidate)
         except LineError as exc:
             receipt = getattr(exc, "receipt", {})
-            if receipt.get("apply_status") == "not_requested":
-                items = [{**item, "status": "not_applied"} if item["status"] == "selected" else item for item in record["items"]]
-                record["result"] = {"ok": False, "error": exc.code, "status": "not_applied", "message": str(exc),
-                                    "chart_modified": False, "items": items, **receipt}
+            if receipt.get("apply_status") in {"not_requested", "outcome_unknown"}:
+                unsent = receipt["apply_status"] == "not_requested"
+                outcome = "not_applied" if unsent else "outcome_unknown"
+                items = [{**item, "status": outcome} if item["status"] == "selected" else item for item in record["items"]]
+                record["result"] = {"ok": False, "error": exc.code, "status": outcome, "message": str(exc),
+                                    "chart_modified": False if unsent else None, "items": items, **receipt}
                 chart_service._atomic_runtime_json(path, record)
                 return record["result"]
             raise

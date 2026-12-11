@@ -41,6 +41,21 @@ class DrawingTaskTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result["items"][0]["diagnostic"]["reason"], "insufficient_confirmed_pivots")
             self.assertEqual(len(prepare.call_args.kwargs["edit"].edits), 1)
 
+    async def test_interrupted_task_replay_cannot_submit_after_reopen(self):
+        from tools.chart_applications import InterruptedApply
+        for status in ("not_requested", "outcome_unknown"):
+            token = "e" * 32
+            interrupted = InterruptedApply("chart_view_inactive", "view inactive", self.f.ref, token, status)
+            with patch("tools.drawing_tasks.run_function", return_value={"result_ref":"d"*64,"summary":{"candidates":[{}]}}), patch(
+                    "tools.drawing_tasks.prepare_chart_edit", return_value={"chart_session":token,"object":{"objects":[{"id":"CH"}]}}), patch(
+                    "tools.drawing_tasks.request_chart_apply", side_effect=interrupted) as apply:
+                args = (self.f.ref, self.f.payload["symbol"], "interrupted-" + status, [{"tool":"channel"}])
+                result = await draw_many(*args)
+                self.assertIs(result["chart_modified"], False if status == "not_requested" else None)
+                self.assertEqual(result["apply_status"], status)
+                self.assertTrue((await draw_many(*args))["replayed"])
+                self.assertEqual(apply.call_count, 1)
+
     async def test_pending_task_reuses_exact_candidate_and_can_be_checked_without_reanalysis(self):
         with patch("tools.drawing_tasks.run_function", return_value={"result_ref": "d" * 64, "summary": {"candidates": [{}]}}) as analyze, \
              patch("tools.drawing_tasks.prepare_chart_edit", return_value={"chart_session": "e" * 32, "object": {"objects": [{"id": "ABC"}]}}), \
