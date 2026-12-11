@@ -26,3 +26,15 @@
 本地准备候选不需要改仓库名。候选审核通过、准备公开发布时，可由仓库管理员将 dsh_kline 改为 SuperKLine。当前连接账号的仓库 admin 权限为 false。候选中的 repository、bugs、homepage 和市场图标来源已经指向规划中的新地址，发布前须确认新地址及旧地址跳转可用。不要在旧路径另建同名仓库。
 
 改名后核对 Codex 已添加的市场源和发行流程，再发布新包。官方 npm、镜像和全新安装通过后，最后切换带 previousNpm 的公开市场条目并从旧包实测升级。
+
+## 联网 smoke 排查与修复
+
+本次在全新临时安装中调用 data_source_status，断言 FTShare configured=false 后才取数，断言通过。没有读取或修改日常 Desktop 配置、用户 Key 或 QQQ 图。
+
+根因有两层。当前网络中，腾讯指数 JSON 接口返回 HTTP 501，响应是腾讯 WAF 拦截页，东方财富断开连接。两者无数据后，插件尝试 FTShare 匿名接口，后者返回 auth_required。原实现把最后一个接口的错误当作整体结果，导致无 Key 用户看到 Key 校验失败。
+
+修复后，无 Key、受支持指数的日及更长周期，在公开源与匿名接口都失败时返回 free_index_unavailable，保留 upstream_error_code 和 attempted_sources。已有 Key 的鉴权失败、分钟权限错误和身份校验拒绝不被覆盖。图表同步中英文提示。
+
+候选 TGZ 重新安装复测，凭据隔离断言通过，联网请求返回 free_index_unavailable。真实行情仍无数据，完整联网 smoke 继续以非零退出，不降级为通过或跳过。需要公开源恢复后再次联网验收。针对性 Python 4 项及 3 子测试、界面错误提示 Node 4 项通过。
+
+修复后的完整测试通过，Node 552 项，Python 776 项及 372 子测试，1 项跳过。重建 DSH TGZ 与 Codex ZIP，Codex 全新安装 smoke 通过，构建与市场副本校验通过。联网行情的正向取数仍被上述上游不可用阻断。

@@ -31,6 +31,28 @@ class FtshareKeyGuidanceTests(unittest.TestCase):
             result = fetch_candles("600519.XSHG")
         self.assertIs(result["ftshare_key_configured"], True)
 
+    def test_index_provider_outage_is_not_a_key_error(self):
+        for credential, interval, expected in [
+            ("none", "day", "free_index_unavailable"),
+            ("plugin_store", "day", "auth_required"),
+            ("none", "minute", "auth_required"),
+        ]:
+            with self.subTest(credential=credential, interval=interval), patch(
+                "tools.fetch._fetch_candles_ftshare", return_value={
+                    "ok": False, "error": "auth_required", "error_code": "auth_required",
+                    "message": "key rejected", "source": "ftshare",
+                }
+            ), patch("tools.fetch._free_index_candles_result", return_value=None), patch(
+                "tools.fetch._ftshare_credential_source", return_value=credential
+            ):
+                result = fetch_candles("000001.XSHG", interval=interval)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["error"], expected)
+                if credential == "none" and interval == "day":
+                    self.assertEqual(result["upstream_error_code"], "auth_required")
+                    self.assertEqual(result["attempted_sources"], ["eastmoney_free", "tencent_free", "ftshare"])
+                    self.assertFalse(result["ftshare_key_configured"])
+
     def test_keyless_index_uses_its_free_source_before_ftshare(self):
         with patch("tools.fetch._fetch_candles_ftshare") as primary, patch(
             "tools.fetch._free_index_candles_result", return_value={
