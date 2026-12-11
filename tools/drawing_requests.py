@@ -14,6 +14,20 @@ BatchChild = Annotated[dict[str, Any], Field(json_schema_extra={
                        "description": "The bound chart function result for this child."}}})]
 
 
+def require_editable_target(drawings, object_id, kind):
+    matches = [obj for obj in drawings if obj.get("id") == object_id]
+    if not matches:
+        raise LineError("id_not_found", f"当前图形清单中找不到 ID {object_id!r}。请重新读取对象清单。")
+    if len(matches) != 1:
+        raise LineError("ambiguous_drawing_id", f"当前图形清单中 ID {object_id!r} 不唯一。")
+    target = matches[0]
+    if target.get("origin") != "ai":
+        raise LineError("drawing_not_editable", f"ID {object_id!r} 对应的图形不可由 AI 修改或删除。")
+    if target["kind"] != kind:
+        raise LineError("drawing_kind_mismatch", f"ID {object_id!r} 的类型是 {target['kind']}，请求的类型是 {kind}。")
+    return target
+
+
 def validate_batch(edit, fields):
     if edit.object_id is not None or set(fields) != {"edits"} or edit.action not in {"create", "delete"}:
         raise LineError("invalid_drawing_transaction", "批次只填 kind、action、edits。混合操作用 create，定向删除可用 delete。")

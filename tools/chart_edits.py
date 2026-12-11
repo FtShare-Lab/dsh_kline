@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import chart_service
 from core.adjustment import normalize_adjustment
 from core.drawing_interpretation import prepared_edit_object
-from tools.drawing_requests import BatchChild, validate_batch
+from tools.drawing_requests import BatchChild, require_editable_target, validate_batch
 from tools.chart_context import read_chart_context
 from tools.lines import ColorInput, LINE_COMMAND, LineError, edit_horizontal_line, validate_line_fields
 from tools.trend_lines import TREND_COMMAND, edit_trend_line
@@ -263,11 +263,8 @@ def _apply_prepared_edit(payload, context, context_ref, request_id, edit, params
     if edit.kind == "drawing_history":
         from tools.drawing_history import restore_drawings
         return restore_drawings(payload, context, edit.history_session, edit.history_direction)
-    if edit.object_id is not None and not any(obj.get("origin") == "ai" and obj["kind"] == edit.kind
-        and obj["id"] == edit.object_id for obj in context["drawings"]):
-        raise LineError("drawing_not_editable", "目标不是当前观察中的该类型 AI 图形，手动/自动对象不允许修改。")
-    if edit.object_id is not None and edit.kind in {"channel", "rectangle", "fibonacci_retracement", "labeled_polyline", "series_line", "price_band", "price_sticks", "price_pattern", "nine_count", *ANNOTATION_KINDS}:
-        target = next(obj for obj in context["drawings"] if obj.get("origin") == "ai" and obj["id"] == edit.object_id)
+    target = require_editable_target(context["drawings"], edit.object_id, edit.kind) if edit.object_id is not None else None
+    if target is not None and edit.kind in {"channel", "rectangle", "fibonacci_retracement", "labeled_polyline", "series_line", "price_band", "price_sticks", "price_pattern", "nine_count", *ANNOTATION_KINDS}:
         if target.get("interval") != context["interval"]:
             raise LineError("drawing_interval_mismatch", "目标属于其他周期，当前周期不能改写或删除该对象；请明确切回其适用周期，不自动搬锚点。")
     editors = {"horizontal_line": (edit_horizontal_line, "line_id"), "trend_line": (edit_trend_line, "line_id"),

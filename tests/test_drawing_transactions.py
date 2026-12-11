@@ -1,8 +1,10 @@
+import asyncio
 from copy import deepcopy
 import unittest
 from unittest.mock import patch
 
 import chart_service
+import server
 import test_chart_edits as fixtures
 from tools.chart_edits import ChartEdit, snapshot_inventory
 from tools.chart_applications import application_path, read_edit_status
@@ -51,15 +53,52 @@ class DrawingTransactionTests(unittest.TestCase):
             return self.f.prepare(ChartEdit(kind="drawing_batch", action="delete", edits=[
                 {"kind": "horizontal_line", "action": "delete", "object_id": oid} for oid in ids]),
                 chart_session=created["chart_session"], expected_revision=2, request_id=request)
-        self.f.assert_code("drawing_not_editable", lambda: delete([first["id"], "missing"], "bad"))
+        self.f.assert_code("id_not_found", lambda: delete([first["id"], "missing"], "bad"))
         self.assertEqual(len(self.f.published), 1)
         removed = delete([first["id"], second["id"]], "remove")
+        from tools.drawing_interaction import edit_interaction
+        summary = removed["object"]["delete_summary"]
+        self.assertEqual((summary["matched_count"], summary["not_found_count"]), (2, 0))
+        self.assertEqual(edit_interaction(removed)["message"], "将删除 2 个对象，0 个未找到。尚未应用。")
+        self.assertEqual(snapshot_inventory(chart_service.read_chart_snapshot(created["chart_session"])), snapshot_inventory(before))
         after = self.apply_fixture(removed)
         self.assertEqual(snapshot_inventory(after), snapshot_inventory(self.f.payload))
         undo = self.f.prepare(ChartEdit(kind="drawing_history", action="update", history_direction="undo",
                               history_session=removed["chart_session"]), chart_session=removed["chart_session"],
                               expected_revision=3, request_id="undo")
         self.assertEqual(self.apply_fixture(undo)["chartCommands"], before["chartCommands"])
+
+    def test_public_delete_receipt_and_atomic_refusals(self):
+        manual = {"id": "manual:line", "kind": "horizontal_line", "origin": "manual", "price": 32}
+        self.f.record["state"]["drawings"].append(manual)
+        self.f.save_context()
+        initial = deepcopy(self.f.record)
+        first = {"kind": "horizontal_line", "action": "delete", "object_id": self.f.h["id"]}
+
+        def prepare(second):
+            return asyncio.run(server.prepare_chart_edit(self.f.ref, 1, self.f.token, self.f.payload["symbol"], "receipt",
+                ChartEdit(kind="drawing_batch", action="delete", edits=[first, second])))
+
+        with patch.object(chart_service, "publish_chart", side_effect=self.f.publish):
+            for second, code in [
+                ({**first, "object_id": "absent"}, "id_not_found"),
+                ({**first, "object_id": manual["id"]}, "drawing_not_editable"),
+                ({**first, "object_id": self.f.c["id"]}, "drawing_kind_mismatch"),
+                ({"kind": "horizontal_line", "action": "delete"}, "invalid_drawing_transaction"),
+            ]:
+                with self.subTest(code=code):
+                    response = prepare(second)
+                    self.assertTrue(response.isError)
+                    self.assertEqual(response.structuredContent["error"], code)
+                    self.assertNotIn("candidate_chart_session", response.structuredContent)
+                    self.assertEqual(self.f.published, [])
+            response = prepare({"kind": "channel", "action": "delete", "object_id": self.f.c["id"]})
+            self.assertFalse(response.isError)
+            self.assertTrue(response.content[0].text.startswith("将删除 2 个对象，0 个未找到。尚未应用。"))
+            self.assertEqual(response.structuredContent["apply_status"], "not_requested")
+            self.assertEqual(len(self.f.published), 1)
+        self.assertEqual(self.f.record, initial)
+        self.assertEqual(chart_service.read_chart_snapshot(self.f.token), self.f.payload)
 
     def test_invalid_second_edit_publishes_nothing(self):
         edit = ChartEdit(kind="drawing_batch", action="create", edits=[

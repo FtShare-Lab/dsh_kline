@@ -25,6 +25,10 @@ def edit_interaction(data: dict, change: dict | None = None) -> dict:
         "outcome_unknown": ("unknown", "本次修改结果尚不确定，不要重复执行。", "check_original_candidate_status_do_not_resend"),
     }
     value = states.get(status, ("unknown", "本次修改状态无法确认。", "stop_and_inspect"))
+    if status == "not_requested" and data.get("operation_status") == "prepared":
+        summary = (data.get("object") or {}).get("delete_summary")
+        if summary:
+            value = (value[0], summary["message"], value[2])
     if status == "rejected":
         reason = data.get("reason")
         if reason == "delivery_expired":
@@ -118,7 +122,7 @@ def error_interaction(code: str) -> dict:
                 "invalid_polyline_points", "invalid_point_label", "duplicate_point_label", "point_not_found", "point_label_required", "empty_point_update"}:
         next_action = "ask_user"
     elif code in {"chart_context_stale", "chart_view_inactive", "chart_context_revision_conflict",
-                  "chart_snapshot_not_aligned", "chart_context_unavailable", "ambiguous_chart_views"}:
+                  "chart_snapshot_not_aligned", "chart_context_unavailable", "ambiguous_chart_views", "id_not_found", "drawing_kind_mismatch"}:
         next_action = "read_current_context"
     elif code in {"chart_application_unavailable", "chart_edit_outcome_unknown"}:
         next_action = "check_original_candidate_status_do_not_resend"

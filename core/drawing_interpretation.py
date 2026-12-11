@@ -70,6 +70,10 @@ def _anchor_geometry(command):
 def prepared_edit_object(edit, obj, source, candidate):
     """Warn about identical geometry without changing stored commands, IDs or apply semantics."""
     result = interpreted_edit_object(edit, obj)
+    if edit.kind == "drawing_batch" and edit.edits and all(child["action"] == "delete" for child in edit.edits):
+        count = len(result["objects"])
+        result["delete_summary"] = {"matched_count": count, "not_found_count": 0,
+                                    "message": f"将删除 {count} 个对象，0 个未找到。尚未应用。"}
     children = zip(edit.edits, result["objects"]) if edit.kind == "drawing_batch" else [({"action": edit.action}, result)]
     commands = {c["id"]: c for c in candidate.get("chartCommands", []) if c.get("id")}
     seen = [c["id"] for c in source.get("chartCommands", []) if c.get("id") in commands]

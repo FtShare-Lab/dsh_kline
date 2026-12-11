@@ -107,13 +107,19 @@ def test_targeted_batch_delete_is_atomic_and_one_undo_restores_ids(outer):
     for second in (children[0], {**children[1], "object_id": "missing"},
                    {**children[1], "kind": "channel"}, {"action": "delete", "kind": "horizontal_line"},
                    {"action": "delete", "kind": "all_drawings"}, {**children[1], "price": 100}):
-        with pytest.raises(LineError):
+        with pytest.raises(LineError) as failure:
             prepare(batch([children[0], second]), "invalid")
+        if second.get("object_id") == "missing":
+            assert failure.value.code == "id_not_found" and "missing" in str(failure.value)
+        elif second["kind"] == "channel":
+            assert failure.value.code == "drawing_kind_mismatch"
         assert state.payload["chartCommands"] == original and len(state.candidates) == 1
     if outer == "delete":
         with pytest.raises(LineError):
             prepare(batch([children[0], {"kind": "horizontal_line", "action": "create", "price": 12}]), "mixed")
+    assert "delete_summary" not in made["object"]
     removed = prepare(batch(children), "remove")
+    assert removed["object"]["delete_summary"] == {"matched_count": 2, "not_found_count": 0, "message": "将删除 2 个对象，0 个未找到。尚未应用。"}
     apply(removed)
     assert state.payload["chartCommands"] == [cmd for cmd in original if cmd.get("id") not in (a["id"], c["id"])]
     undo = prepare({"kind": "drawing_history", "action": "update", "history_session": removed["chart_session"],

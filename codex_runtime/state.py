@@ -19,7 +19,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from core.rows import validate_rows
 from core.drawing_interpretation import prepared_edit_object
-from tools.drawing_requests import BatchChild, validate_batch
+from tools.drawing_requests import BatchChild, require_editable_target, validate_batch
 from tools.automatic_analysis import candidate_edit_parameters, candidate_function_for_kind
 
 from tools.annotations import ANNOTATION_COMMAND, ANNOTATION_KINDS, edit_annotation
@@ -468,7 +468,9 @@ class CodexChartStore:
                        "price_sticks": "sticks_id", "text_annotation": "annotation_id",
                        "price_pattern": "group_id", "nine_count": "group_id",
                        "number_annotation": "annotation_id", "icon_annotation": "annotation_id"}[edit.kind]
-        if edit.object_id is not None: arguments[argument_id] = edit.object_id
+        if edit.object_id is not None:
+            require_editable_target(_inventory(payload), edit.object_id, edit.kind)
+            arguments[argument_id] = edit.object_id
         if edit.action == "create": arguments["request_id"] = request_id
         if edit.kind == "horizontal_line": return edit_horizontal_line(payload, edit.action, **arguments)
         if edit.kind == "trend_line": return edit_trend_line(payload, edit.action, **arguments)
