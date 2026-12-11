@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+import { subscribeWorkbenchSeats, workbenchSeat } from './workbench-seat'
 import { klineTabTitle, KLINE_TAB_TITLE_ZH } from './sidebar-integration'
 import { KlineBrandIcon } from './brand-icon'
 import { readAutoOpen } from './mode-preferences'
@@ -42,11 +44,27 @@ export function ClassicShell({ sessions }: { sessions: Sessions }) {
 
 function KlineSidebar({ conversationId, sessions }: { conversationId?: string; sessions: Sessions }) {
   const [state, setState] = useState<SidebarState>(readState)
+  const target = useSyncExternalStore(subscribeWorkbenchSeats, () => workbenchSeat(sessions, conversationId))
+  const home = useRef<HTMLDivElement>(null)
+  const [container] = useState(() => {
+    const node = document.createElement('div')
+    node.style.height = '100%'
+    return node
+  })
+  // A stable portal keeps the live chart, viewport, drawings and agent
+  // publisher intact while the host moves its surface between the two seats.
+  useLayoutEffect(() => {
+    const parent = target ?? home.current
+    parent?.appendChild(container)
+    return () => { container.remove() }
+  }, [target, container])
+  const panelOpen = state.open && !target
+  const chartVisible = state.open || !!target
   const panelId = useId()
   const railLabel = klineTabTitle() === KLINE_TAB_TITLE_ZH
     ? (state.open ? '收起 K 线侧栏' : '打开 K 线侧栏')
     : (state.open ? 'Collapse chart sidebar' : 'Open chart sidebar')
-  const reveal = useCallback(() => { if (readAutoOpen()) setState(current => ({ ...current, open: true })) }, [])
+  const reveal = useCallback(() => { if (!workbenchSeat(sessions, conversationId) && readAutoOpen()) setState(current => ({ ...current, open: true })) }, [sessions, conversationId])
   const reference = useChartReference(sessions, conversationId, reveal)
   const [session, setSession] = useState<ChartSession>()
   const [workspaceIdentity, setWorkspaceIdentity] = useState<ChartIdentity>()
@@ -55,7 +73,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
   const drag = useRef<{ startX: number; startWidth: number }>()
   const compact = useCompactLayout()
   const panelWidth = compact ? window.innerWidth : state.width
-  const reservedWidth = state.open && !compact ? panelWidth : 0
+  const reservedWidth = panelOpen && !compact ? panelWidth : 0
 
   useEffect(() => {
     document.documentElement.style.setProperty('--dsh-kline-sidebar-width', `${reservedWidth}px`)
@@ -110,6 +128,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
       <button
         type="button"
         className={`dsh-kline-rail ${state.open ? 'is-open' : ''}`}
+        style={target ? {display:'none'} : undefined}
         aria-label={railLabel}
         aria-controls={panelId}
         aria-expanded={state.open}
@@ -120,10 +139,10 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
       </button>
       <aside
         id={panelId}
-        className={`dsh-kline-panel ${state.open ? '' : 'is-hidden'}`}
+        className={`dsh-kline-panel ${panelOpen ? '' : 'is-hidden'}`}
         style={{ width: panelWidth }}
         aria-label="K 线分析侧栏"
-        aria-hidden={!state.open}
+        aria-hidden={!panelOpen}
       >
         {!compact && (
           <div
@@ -175,16 +194,16 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
             <a href={update.url} target="_blank" rel="noreferrer">查看更新</a>
           </div>
         )}
-        <div className="dsh-kline-content">
-          {session ? (
+        <div className="dsh-kline-content" ref={home} />
+        {createPortal(session ? (
             <NativeKlineApp key={session.session} session={session} conversationId={conversationId ?? 'standalone'}
-              ownerConversationId={conversationId} visible={state.open}
+              ownerConversationId={conversationId} visible={chartVisible}
               onIdentity={(symbol, name) => setSession(current => current ? { ...current, symbol, name } : current)} />
           ) : available ? (
             <StandaloneKlineApp
               key={standaloneChartSession(conversationId)}
               conversationId={standaloneWorkspaceScope(conversationId)}
-              ownerConversationId={conversationId} visible={state.open}
+              ownerConversationId={conversationId} visible={chartVisible}
               onIdentity={setStandaloneIdentity}
             />
           ) : (
@@ -192,8 +211,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
               <strong>图表服务未连接</strong>
               <span>请检查图表服务的 MCP 状态</span>
             </div>
-          )}
-        </div>
+          ), container)}
       </aside>
     </>
   )

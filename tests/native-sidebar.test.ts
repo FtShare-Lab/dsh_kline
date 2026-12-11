@@ -187,11 +187,11 @@ test('without a usable host the plugin registers nothing and disposes safely', (
   assert.doesNotThrow(() => tab.dispose())
 })
 
-test('the body only mounts the active conversation in Tab mode and passes visibility down', () => {
+test('the active tab borrows the classic chart or mounts tab content, with host visibility and ownership checks', () => {
   assert.match(nativeSource, /const visible = useTabInfo\(\)\.tab\.visible/)
   assert.match(nativeSource, /const mode = resolveDisplayMode\(preference, true, host\)/)
   assert.match(nativeSource, /const activeConversation = useSyncExternalStore\(subscribe, \(\) => currentConversationId\(sessions\.list\.getSnapshot\(\)\)\)/)
-  assert.match(nativeSource, /mode !== 'better-sidebar'/)
+  assert.match(nativeSource, /mode === 'classic'\s*\? <ClassicChartTab sessions=\{sessions\} conversationId=\{sessionId\} visible=\{visible\} \/>/)
   assert.match(nativeSource, /activeConversation !== sessionId/)
   assert.match(nativeSource, /<KlineTabContent key=\{sessionId\} sessions=\{sessions\} conversationId=\{sessionId\} visible=\{visible\} \/>/)
   assert.ok(!nativeSource.includes('{visible && <KlineTabContent'))

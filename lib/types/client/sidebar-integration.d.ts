@@ -3,7 +3,6 @@ export declare const KLINE_TAB_ID = "ftshare-kline:chart";
 export declare const KLINE_TAB_TITLE_ZH = "\u8D85\u7EA7K\u7EBF\u52A9\u624B";
 export declare const KLINE_TAB_TITLE_EN = "Super K-Line";
 export declare function klineTabTitle(locale?: string): string;
-export declare function classicModeHint(): string;
 export declare function migrateKlineTabTitle(service: BetterSidebarService, tab: {
     id: string;
     type: string;

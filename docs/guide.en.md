@@ -125,6 +125,8 @@ Manual drawings and chart preferences are saved locally for each workspace. DSH 
 
 In **Settings → Chart interface**, choose Classic sidebar or Workspace tab and set whether to open the chart after analysis. Select **Save and reload** to apply. The refresh button beside the settings gear updates the current page’s data.
 
+Select **Super K-Line** in the side workspace to open the current chart. This also works with the classic sidebar as your default. Closing or switching away from the tab restores the previous sidebar state.
+
 [View the chart interface settings in DSH Desktop](images/superkline/en/interface.png)
 
 ### Sidebar compatibility
