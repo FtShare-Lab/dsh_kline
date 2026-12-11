@@ -116,7 +116,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
         title={railLabel}
         onClick={() => setOpen(!state.open)}
       >
-        <KlineBrandIcon size={18} />
+        <KlineBrandIcon size={21} />
       </button>
       <aside
         id={panelId}
@@ -319,7 +319,7 @@ function installStyles(): void {
     .dsh-kline-empty span { font-size: 12px; }
     /* The rail sits outside the panel, so it stays clickable without painting
        over fixed onboarding dialogs rendered inside the panel's shadow root. */
-    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 4px); display: inline-flex; width: 22px; height: 44px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 7px 2px 2px 7px; color: var(--dsw-alias-label-secondary, CanvasText); background: var(--dsw-specific-sidebar-fill, Canvas); box-shadow: none; cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
+    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 4px); display: inline-flex; width: 26px; height: 48px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 7px 2px 2px 7px; color: var(--dsw-alias-label-secondary, CanvasText); background: var(--dsw-specific-sidebar-fill, Canvas); box-shadow: none; cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
     .dsh-kline-rail::before { content: ""; position: absolute; inset: 0 0 0 -12px; }
     .dsh-kline-rail svg { pointer-events: none; }
     .dsh-kline-rail:focus-visible { outline: 2px solid var(--dsw-alias-interactive-bg-hover-accent, Highlight); outline-offset: -2px; }
