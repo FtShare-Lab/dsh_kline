@@ -417,29 +417,29 @@
   .settings-popover { position: absolute; z-index: 100; top: 0; right: 0; bottom: 31px; display: block; width: min(352px, calc(100% - 16px)); padding: 0 16px 20px; overflow-y: auto; border: 1px solid var(--border); border-right: 0; border-radius: 12px 0 0 12px; background: var(--bg); box-shadow: var(--shadow); color: var(--text-soft); font-size: 12px; line-height: 1.65; transform: translateX(100%); transition: transform 160ms ease; pointer-events: none; }
   .settings-popover.open { transform: translateX(0); pointer-events: auto; }
   .settings-popover [hidden] { display: none !important; }
-  .settings-heading { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; margin-bottom: 12px; border-bottom: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 16px; font-weight: 700; }
+  .settings-heading { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; margin-bottom: 6px; border-bottom: 0; background: var(--bg); color: var(--text); font-size: 16px; font-weight: 700; }
   .settings-heading-title { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
   .settings-heading-en { color: var(--text-soft); font-size: 11px; font-weight: 600; }
   .settings-close { width: 30px; min-width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; font-size: 20px; line-height: 1; }
   .settings-menu-list { display: grid; gap: 16px; }
   .settings-menu-group { display: grid; gap: 2px; min-width: 0; }
   .settings-group-title { margin: 0 10px 5px; color: var(--text-soft); font-size: 11px; font-weight: 650; letter-spacing: .04em; }
-  .settings-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; font-size: 13px; font-weight: 550; }
+  .settings-menu-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 9px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; font-size: 13px; font-weight: 550; }
   .settings-menu-item::after { content: ""; flex: 0 0 6px; width: 6px; height: 6px; margin-right: 3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); opacity: .55; }
   .settings-menu-item:hover { background: var(--bg-soft); }
-  .settings-menu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .settings-menu-item:focus-visible { outline: none; outline-offset: 1px; box-shadow: inset 3px 0 var(--accent); text-decoration: underline; text-underline-offset: 3px; }
   .settings-menu-item[aria-expanded="true"] { background: var(--bg-soft); color: var(--text); }
   .settings-menu-item[aria-expanded="true"]::after { transform: rotate(45deg); color: var(--accent); opacity: 1; }
   .settings-section[hidden], .settings-menu-list[hidden] { display: none; }
-  .settings-menu-group > .settings-section { margin: 0 0 8px; padding: 12px 10px; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .settings-menu-group > .settings-section { margin: 0 0 8px; padding: 4px 10px 10px 18px; border-bottom: 0; background: var(--bg); }
   .settings-about { padding-bottom: 12px; }
   .settings-about-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; color: var(--text); }
   .settings-about-brand img { width: 36px; height: 36px; }
   .settings-about-brand strong { font-size: 14px; font-weight: 650; }
   .settings-about-brand span { display: block; color: var(--text-soft); font-size: 11px; }
   .settings-hosts { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-  .settings-hosts span { padding: 3px 7px; border: 1px solid var(--border); border-radius: 5px; font-size: 11px; }
-  .settings-hosts [aria-current="true"] { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); background: color-mix(in srgb, var(--accent) 7%, var(--bg)); color: var(--text); }
+  .settings-hosts span { padding: 2px 0; border: 0; border-radius: 5px; font-size: 11px; }
+  .settings-hosts [aria-current="true"] { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); background: transparent; color: var(--text); font-weight: 650; }
   .settings-about p { margin: 0; }
   .settings-popover .settings-section > .settings-info, .settings-popover .settings-section > .settings-help { padding: 0; border: 0; background: transparent; }
   .settings-popover .settings-section > * + * { margin-top: 14px; }
@@ -451,22 +451,22 @@
   .settings-popover .settings-provider-status:empty { display: none; }
   .settings-popover .help-popover { font-size: 12px; }
   .settings-popover .settings-disclosure > summary { min-height: 32px; color: var(--text); }
-  .settings-popover .runtime-checks { padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; }
+  .settings-popover .runtime-checks { padding: 0; border: 0; border-radius: 8px; }
   .settings-popover .runtime-checks > div { padding: 7px 0; }
-  .settings-popover .runtime-checks > div + div { border-top: 1px solid var(--border); }
+  .settings-popover .runtime-checks > div + div { border-top: 0; }
   @media (prefers-reduced-motion: reduce) { .settings-popover { transition: none; } }
   .icon-glyph { display: block; width: 18px; height: 18px; flex: 0 0 18px; }
   .icon-glyph svg { display: block; width: 100%; height: 100%; }
-  .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; padding: 4px 0; border-top: 1px solid var(--border); }
+  .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; padding: 4px 0; border-top: 0; }
   .settings-row-label { color: var(--text); font-weight: 650; }
   .settings-row-label-en { margin-left: 4px; color: var(--text-soft); font-size: 10px; font-weight: 500; }
-  .settings-language-select { min-width: 112px; height: 28px; padding: 3px 22px 3px 7px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-soft); color: var(--text); font: inherit; font-size: 11px; }
-  .settings-language-select:focus { outline: 2px solid color-mix(in srgb, var(--accent) 42%, transparent); outline-offset: 0; border-color: var(--accent); }
+  .settings-language-select { min-width: 112px; height: 28px; padding: 3px 22px 3px 7px; border: 0; border-radius: 4px; background: var(--bg-soft); color: var(--text); font: inherit; font-size: 11px; cursor: pointer; }
+  .settings-language-select:focus { outline: none; outline-offset: 0; border-color: var(--accent); }
   .settings-source { padding: 8px 0 4px; border-top: 1px solid var(--border); }
   .settings-source-title { color: var(--text); font-weight: 650; }
   .settings-source-status { margin-top: 3px; }
   .settings-source-hint { margin-top: 5px; color: var(--text-soft); }
-  .settings-info { display: grid; gap: 4px; margin-top: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-soft); color: var(--text-soft); }
+  .settings-info { display: grid; gap: 4px; margin-top: 8px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text-soft); }
   .settings-info-title { color: var(--text); font-weight: 650; }
   .settings-info-hint { margin-top: 3px; color: var(--text-soft); }
   .settings-list { margin: 6px 0 0; padding-left: 18px; }
@@ -475,17 +475,19 @@
   .capability-row { display: grid; grid-template-columns: minmax(70px, .8fr) minmax(0, 1.2fr); gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
   .capability-row span:first-child { color: var(--text); font-weight: 600; }
   .capability-row span:last-child { color: var(--text-soft); }
-  .settings-section > .settings-source,
-  .settings-section > .settings-info,
-  .settings-section > .settings-help,
-  .settings-section > .settings-row { margin-top: 0; padding: 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-soft); }
-  .settings-section > * + * { margin-top: 6px; }
-  .settings-section > .settings-row { min-height: 34px; border-top: 1px solid var(--border); }
-  .settings-section > .settings-help { padding-top: 8px; border-top: 1px solid var(--border); }
+  .settings-popover .settings-row { margin: 0; padding: 4px 0; }
+  .settings-popover .btn:not(.primary) { border: 0; background: var(--bg-soft); }
+  .settings-popover .btn:not(.primary):hover { background: var(--border); }
+  .settings-popover .settings-close:not(:hover) { background: transparent; }
+  .settings-popover .settings-language-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  @media (forced-colors: active) {
+    .settings-menu-item:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+    .settings-popover select, .settings-popover .btn { border: 1px solid ButtonText; }
+  }
   .settings-version-value { color: var(--text); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .settings-link-row { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 7px; }
   .settings-link-row a { color: var(--accent); text-underline-offset: 2px; }
-  .settings-provider { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .settings-provider { margin-top: 8px; padding-top: 0; border-top: 0; }
   .settings-provider-title { color: var(--text); font-weight: 650; }
   .settings-provider-status-line { margin-top: 3px; color: var(--text-soft); font-size: 10px; }
   .settings-provider-input { width: 100%; min-width: 0; height: 28px; margin-top: 6px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; font-size: 11px; }
@@ -498,14 +500,14 @@
   .settings-provider-status.success { color: var(--up); }
   .settings-provider-status.error { color: var(--danger); }
   .settings-provider-note { margin-top: 4px; color: var(--text-soft); font-size: 10px; }
-  .source-intro { padding: 1px 0 9px; border-bottom: 1px solid var(--border); color: var(--text-soft); }
+  .source-intro { padding: 0; border-bottom: 0; color: var(--text-soft); }
   .source-intro strong { display: block; margin-bottom: 2px; color: var(--text); font-weight: 650; }
-  .source-autoload { margin: 8px 0 2px; padding: 8px 9px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--bg)); color: var(--text-soft); }
+  .source-autoload { margin: 8px 0 2px; padding: 0; border-left: 0; background: transparent; color: var(--text-soft); }
   .source-autoload strong { display: block; margin-bottom: 2px; color: var(--text); font-weight: 650; }
   .settings-disclosure { margin-top: 3px; background: transparent; }
   .settings-disclosure > summary { padding: 5px 0; color: var(--text-soft); font-weight: 600; cursor: pointer; }
   .settings-disclosure > summary::marker { color: var(--text-soft); }
-  .settings-disclosure-body { padding: 4px 0 7px; border-top: 1px solid var(--border); }
+  .settings-disclosure-body { padding: 4px 0 7px; border-top: 0; }
   .settings-disclosure .capability-table { margin-top: 4px; }
   .settings-help { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
   .help-popover { position: absolute; z-index: 45; right: 0; top: calc(100% + 6px); display: none; width: min(330px, calc(100vw - 28px)); padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); box-shadow: var(--shadow); color: var(--text-soft); font-size: 11px; line-height: 1.6; }
@@ -514,8 +516,8 @@
   .help-popover p { margin: 7px 0; }
   .help-popover a { color: var(--accent); }
   .help-popover .help-version { padding-top: 7px; border-top: 1px solid var(--border); }
-  .help-examples { display: grid; gap: 4px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
-  .help-examples code { display: block; padding: 4px 6px; border-radius: 4px; background: var(--bg-soft); color: var(--text); font: inherit; }
+  .help-examples { display: grid; gap: 4px; margin-top: 10px; padding-top: 8px; border-top: 0; }
+  .help-examples code { display: block; padding: 2px 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; }
   .indicator-heading { font-size: 12px; font-weight: 700; margin: 2px 0 7px; }
   .indicator-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; }
   .indicator-choice { display: flex; align-items: center; gap: 6px; min-height: 25px; cursor: pointer; font-size: 12px; }
@@ -1278,7 +1280,7 @@
           <button class="settings-menu-item" type="button" data-settings-section="theme" data-i18n="theme" aria-expanded="false">主题</button>
           <button class="settings-menu-item" type="button" data-settings-section="display" data-i18n="settingsMenuDisplay" aria-expanded="false">图表显示</button>
           <button class="settings-menu-item" id="interfaceSettingsBtn" type="button" data-settings-section="interface" data-i18n="interfaceTitle" aria-expanded="false" aria-controls="settingsSectionInterface" hidden>图表界面</button>
-          <button class="settings-menu-item" type="button" data-settings-section="language" data-i18n="language" aria-expanded="false">语言</button>
+          <button class="settings-menu-item" id="languageSettingsBtn" type="button" data-settings-section="language" data-i18n="language" aria-expanded="false">语言</button>
           </div>
           <div class="settings-menu-group">
           <div class="settings-group-title" data-i18n="settingsGroupSupport">帮助与更新</div>
@@ -1290,7 +1292,7 @@
         <section class="settings-section" id="settingsSectionOverview" hidden>
           <div class="settings-about">
             <div class="settings-about-brand"><img src="__KLINE_ICON_DATA__" alt="" /><div><strong data-i18n="productName">超级K线助手</strong><span data-i18n="welcomeFreeData">免费行情数据</span></div></div>
-            <p data-i18n="overviewIntro">在 DeepSeek Harness 或 Codex 中查看行情、分析走势，用自然语言绘图并继续修改。</p>
+            <p data-i18n="overviewIntro">查看行情，用自然语言绘图。</p>
             <div class="settings-hosts" aria-label="支持的应用" id="settingsHosts"><span id="settingsHarnessHost">DeepSeek Harness</span><span id="settingsCodexHost">Codex Desktop</span></div>
             <p class="settings-info-hint" data-i18n="overviewCoverage">免费覆盖依公开源、接口与账号权限而定。</p>
           </div>
@@ -1310,7 +1312,7 @@
           <details class="settings-disclosure">
             <summary data-i18n="localDataTitle">数据与备份</summary>
             <div class="settings-disclosure-body">
-            <div data-i18n="localDataDescription" data-settings-copy="localDataDescription">自选与分组保存在 DeepSeek Harness 中；绘图保存在当前浏览器，可导出备份。</div>
+            <div data-i18n="localDataDescription" data-settings-copy="localDataDescription">自选与分组跨对话保留。绘图保存在桌面应用内。导出不含工作台或 AI 绘图。</div>
             <div class="settings-provider-actions"><button class="btn" id="exportLocalDataBtn" type="button" data-i18n="exportLocalData">导出本机数据</button><button class="btn" id="importLocalDataBtn" type="button" data-i18n="importLocalData">导入本机数据</button><input id="importLocalDataInput" type="file" accept="application/json,.json" hidden /></div>
             <div class="settings-provider-status" id="localDataStatus" role="status" aria-live="polite"></div>
             </div>
@@ -1328,7 +1330,7 @@
         <section class="settings-section" id="settingsSectionSource" hidden>
           <div class="source-intro"><strong data-i18n="sourceIntroTitle">数据源简介</strong><span data-i18n="sourceIntro">未配置 FTShare Key 时，A 股可尝试 BaoStock，港美股可尝试腾讯免费日 K；分钟 K、新闻等按接口和权限提供。</span></div>
           <div class="settings-info"><div class="settings-info-title" id="settingsCurrentChartTitle">当前图数据</div><div id="settingsSourceStatus"></div></div>
-          <div class="source-autoload"><strong data-i18n="sourceAutoloadTitle">已有 Key 如何使用</strong><span data-i18n="sourceAutoload" data-settings-copy="sourceAutoload">优先使用 DeepSeek Harness 已有配置，再使用插件保存的 Key。不扫描其他应用或钥匙串。</span></div>
+          <div class="source-autoload"><strong data-i18n="sourceAutoloadTitle">已有 Key</strong><span data-i18n="sourceAutoload" data-settings-copy="sourceAutoload">优先使用 DeepSeek Harness 的 Key，其次使用插件保存的 Key。</span></div>
           <div class="settings-provider">
             <div class="settings-provider-title" data-i18n="ftshareConfigTitle">当前连接</div>
             <div class="settings-provider-status-line" id="ftshareAdapterStatus"></div>
@@ -1339,12 +1341,11 @@
         </section>
         <section class="settings-section" id="settingsSectionFtshare" hidden>
           <div class="settings-info">
-            <div class="settings-info-title" data-i18n="ftshareConfigMenuTitle">FTShare 配置</div>
             <div class="ftshare-onboarding-links">
               <a class="btn primary" id="ftshareAccountLink" data-ftshare-entry="settings" data-ftshare-destination="account" href="https://ftai.chat/login?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=settings&amp;redirect_uri=https%253A%252F%252Fftai.chat%252Fapi-keys%253Futm_source%253Ddsh_kline%2526utm_medium%253DAI%2526utm_campaign%253Ddsh%2526utm_content%253Dsettings" target="_blank" rel="noopener noreferrer" data-i18n="ftshareAccount">免费注册 / 登录</a>
               <a class="btn" id="ftshareWebsiteLink" data-ftshare-entry="settings" data-ftshare-destination="website" href="https://ftai.chat/?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=settings" target="_blank" rel="noopener noreferrer" data-i18n="ftshareWebsite">FtShare 官网</a>
             </div>
-            <div data-i18n="ftshareConnectSteps" data-settings-copy="ftshareConnectSteps">免费注册后获取 API Key，粘贴到下方连接。已有 Key 可直接填写。</div>
+            <div data-i18n="ftshareConnectSteps" data-settings-copy="ftshareConnectSteps">粘贴已有 Key，或免费注册获取 API Key。</div>
             <input class="settings-provider-input" id="ftshareApiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 FTSHARE_API_KEY（可选）" aria-label="FTShare API Key" />
             <label class="settings-provider-persist"><input id="ftsharePersistInput" type="checkbox" checked /><span data-i18n="ftsharePersist">保存到本机（推荐）</span></label>
             <div class="settings-provider-actions"><button class="btn primary" id="ftshareConfigureBtn" type="button" data-i18n="configureAndTest">配置并测试</button><button class="btn" id="ftshareClearBtn" type="button" data-i18n="clearConfig">清除</button></div>
@@ -1360,7 +1361,7 @@
           <div class="settings-help"><div class="help-popover" id="helpPopover" role="document" aria-label="使用帮助"></div></div>
         </section>
         <section class="settings-section" id="settingsSectionFeedback" hidden>
-          <div class="settings-info"><div class="settings-info-title" data-i18n="feedbackDescription">遇到问题？</div><p class="settings-info-hint" data-i18n="feedbackChecklist">请附应用与插件版本、操作步骤、报错截图。不要包含 API Key。</p><div class="settings-link-row"><a href="https://github.com/FTShare-Lab/dsh_kline/issues/new" target="_blank" rel="noopener noreferrer" data-i18n="feedbackOpen">提交反馈</a></div><div class="settings-info-hint" data-i18n="feedbackPrivacy">在 GitHub 填写，不会自动上传本机数据。</div></div>
+          <div class="settings-info"><p class="settings-info-hint" data-i18n="feedbackChecklist">附上版本、复现步骤和截图，请隐去 API Key。</p><div class="settings-link-row"><a href="https://github.com/FTShare-Lab/dsh_kline/issues/new" target="_blank" rel="noopener noreferrer" data-i18n="feedbackOpen">提交反馈</a></div><div class="settings-info-hint" data-i18n="feedbackPrivacy">在 GitHub 提交，不会自动上传本机数据。</div></div>
         </section>
         <section class="settings-section" id="settingsSectionTheme" hidden>
           <div class="settings-row"><label class="settings-row-label" for="themeToggle"><span data-i18n="themeCurrent">当前主题</span></label><select class="settings-language-select" id="themeToggle" aria-label="主题"><option value="host" data-i18n="followHost">跟随宿主（默认）</option><option value="light" data-i18n="themeLight">浅色</option><option value="dark" data-i18n="themeDark">深色</option></select></div>
@@ -1370,20 +1371,20 @@
           <div class="settings-info">
             <div class="settings-info-title" id="canvasHeightLabel">图表高度</div>
             <div class="settings-height-control"><span id="canvasHeightStatus" role="status">自适应窗口</span><button class="btn" id="canvasAutoHeightBtn" type="button" disabled>恢复自适应</button></div>
-            <div class="settings-info-hint" id="canvasHeightHint">拖动图表底部横条可调整高度，双击横条可恢复自适应。</div>
+            <div class="settings-info-hint" id="canvasHeightHint">拖动图表底边调整高度，双击恢复自适应。</div>
           </div>
         </section>
         <section class="settings-section" id="settingsSectionInterface" aria-labelledby="interfaceSettingsBtn" hidden>
           <p id="interfaceStatus" class="muted"></p>
           <label class="interface-option"><input type="radio" name="interfaceMode" value="classic"><span><b data-i18n="interfaceClassic">经典独立侧栏</b><small data-i18n="interfaceClassicHelp">保留右侧的蜡烛图按钮和宽度拖动体验。</small></span></label>
-          <label class="interface-option"><input type="radio" name="interfaceMode" value="better-sidebar"><span><b data-i18n="interfaceTab">工作台标签</b><small data-i18n="interfaceTabHelp">在新版工作台中以原生 Tab 打开 K 线助手。</small></span></label>
+          <label class="interface-option"><input type="radio" name="interfaceMode" value="better-sidebar"><span><b data-i18n="interfaceTab">工作台标签</b><small data-i18n="interfaceTabHelp">在工作台右侧标签中打开图表。</small></span></label>
           <p id="interfaceFallback" class="muted" hidden data-i18n="interfaceFallback">当前宿主没有可用的标签接口，暂时使用经典侧栏。</p>
           <label class="interface-option"><input id="interfaceAutoOpen" type="checkbox"><span data-i18n="interfaceAutoOpen">分析完成后自动打开 K 线 Tab（保持面板的展开状态）</span></label>
           <p id="interfaceSaveStatus" role="status"></p>
           <div class="welcome-actions"><button class="btn" id="interfaceCancel" type="button" data-i18n="cancel">取消</button><button class="btn primary" id="interfaceSave" type="button" data-i18n="interfaceSave">保存并刷新</button></div>
         </section>
         <section class="settings-section" id="settingsSectionLanguage" hidden>
-          <div class="settings-row"><label class="settings-row-label" for="languageToggle"><span data-i18n="languageCurrent">当前语言</span></label><select class="settings-language-select" id="languageToggle" aria-label="语言"><option value="host" data-i18n="followHost">跟随宿主（默认）</option><option value="zh">中文</option><option value="en">English</option></select></div>
+          <div class="settings-row"><select class="settings-language-select" id="languageToggle" aria-labelledby="languageSettingsBtn"><option value="host" data-i18n="followHost">跟随宿主（默认）</option><option value="zh">中文</option><option value="en">English</option></select></div>
         </section>
       </div>
     </div>
@@ -2053,7 +2054,7 @@ const RANGE_PRESETS = {
 const UI_COPY = {
   zh: {
     removeAlert:"删除预警", inspectWatchlist:"巡检当前分组", drawingTemplates:"模板", boxLevels:"箱体＋上下沿",
-    interfaceTab: "工作台标签", interfaceTitle: "图表界面", interfaceAuto: "自动（经典侧栏）", interfaceClassic: "经典独立侧栏（推荐）", interfaceAutoHelp: "兼容旧设置；默认保留随时可用的侧栏蜡烛图按钮。", interfaceClassicHelp: "新对话即可使用蜡烛图按钮，保留右侧展开和宽度拖动体验。", interfaceTabHelp: "在新版工作台中以原生 Tab 打开 K 线助手。", interfaceFallback: "当前宿主没有可用的标签接口，暂时使用经典侧栏。", interfaceAutoOpen: "分析完成后自动打开 K 线界面", interfaceSave: "保存并刷新", interfaceSaveFailed: "无法保存偏好，请允许浏览器本地存储后重试。", interfaceUpgrade: "K 线界面", interfaceUpgradeHelp: "默认使用经典独立侧栏，也可选择工作台标签。", interfaceWelcomeHint: "可在「设置 → 图表界面」切换显示方式。", interfaceKeep: "保持当前界面", interfaceChoose: "查看并选择界面", interfaceCurrent: "正在使用：{mode}",
+    interfaceTab: "工作台标签", interfaceTitle: "图表界面", interfaceAuto: "自动（经典侧栏）", interfaceClassic: "经典独立侧栏（推荐）", interfaceAutoHelp: "兼容旧设置；默认保留随时可用的侧栏蜡烛图按钮。", interfaceClassicHelp: "点击右侧图标打开，可拖动调整宽度。", interfaceTabHelp: "在工作台右侧标签中打开图表。", interfaceFallback: "当前宿主没有可用的标签接口，暂时使用经典侧栏。", interfaceAutoOpen: "分析完成后自动打开 K 线界面", interfaceSave: "保存并刷新", interfaceSaveFailed: "无法保存偏好，请允许浏览器本地存储后重试。", interfaceUpgrade: "K 线界面", interfaceUpgradeHelp: "默认使用经典独立侧栏，也可选择工作台标签。", interfaceWelcomeHint: "可在「设置 → 图表界面」切换显示方式。", interfaceKeep: "保持当前界面", interfaceChoose: "查看并选择界面", interfaceCurrent: "正在使用：{mode}",
     toolbarHint: "单击 K 线 · 再点终点选择区间 · 可查看区间统计",
     capDaily: "日 K", capIndicators: "技术指标", capMinute: "分钟 K", capNews: "新闻", capMarket: "大盘", capCompany: "公司资料", capAvailable: "当前可用", capSourceDependent: "取决于数据源", capLocked: "当前套餐未提供", capNotTested: "尚未测试",
     range1d: "1D", range5d: "5D", range10d: "10日", range30d: "30日", rangeYtd: "今年", range1y: "1年", range5y: "5年",
@@ -2066,7 +2067,7 @@ const UI_COPY = {
     volume: "量", volumeUnit: "成交量单位", switchVolume: "切换成交量单位", noResults: "未找到标的", searching: "搜索中…", loading: "加载 K 线…", fetchingData: "正在拉取数据…", renderingChart: "正在更新图表…", dataReady: "数据拉取完成", dataFailed: "数据拉取失败", retry: "重试", sessionOpen: "开盘", sessionClose: "收盘", intradayRangeFallback: "{range} 历史分钟数据暂未返回，已切换为 1D",
     switchToLight: "切换至日间模式", switchToDark: "切换至夜间模式", percentAxis: "涨跌幅", resizeCanvas: "调整画布高度",
     closeTab: "关闭标签页", chartTabs: "图表标签页", level: "价位", securityTabs: "标的内容", chart: "图表", news: "新闻", company: "简况", overview: "概览", financials: "财务", holders: "股东", latestFinancials: "核心财务", majorHolders: "主要股东", noWorkspaceData: "该页等待数据源提供标准化信息", workspaceLoading: "正在从当前数据源加载新闻与简况…", workspaceReady: "新闻与简况已更新", workspaceUnavailable: "温馨提示：当前数据源暂未提供新闻与简况数据", workspaceDataHint: "温馨提示：当前数据源暂未提供这部分信息", externalDataHint: "支持接入其他数据源，具体能力取决于数据源提供的内容", marketTickerUnavailable: "大盘行情将在数据源接入后展示", sourceEastmoneyFree: "东方财富免费行情", sourceTencentFree: "腾讯免费行情", openIndexChart: "查看 {name} K 线图", friendlyNotice: "温馨提示", ftshareMinuteKeyRequired: "FTShare 免费数据暂不支持分钟 K，请配置 FTSHARE_API_KEY 后重试。", help: "使用帮助", helpTitle: "使用帮助", helpVersion: "当前版本", helpRelease: "查看版本与更新", localPreview: "本地预览",
-    newsUnavailable: "温馨提示：当前数据源暂未提供新闻数据", newsUnavailableHint: "接入支持新闻的数据源后，即可在这里查看资讯。", newsEmpty: "当前标的暂无新闻数据", newsEmptyHint: "可以稍后重试，或切换到支持新闻的数据源。", companyUnavailable: "温馨提示：当前数据源暂未提供简况数据", companyUnavailableHint: "接入支持公司资料的数据源后，即可在这里查看。", companyEmpty: "当前标的暂无简况数据", companyEmptyHint: "可以稍后重试，或切换到支持公司资料的数据源。", settingsTitle: "设置", closeSettings: "关闭设置", language: "语言", theme: "主题", dataSource: "数据源", settingsSourceHint: "能力取决于当前数据源。", sourceConnected: "已连接", sourceUnavailable: "等待数据源", localDataTitle: "本机数据", localDataDescription: "自选和分组会保存在当前用户的插件中；画线和价格标记保存在当前浏览器。你可以导出备份，或在另一台设备导入。", exportLocalData: "导出本机数据", importLocalData: "导入本机数据", localDataExported: "本机数据已导出", localDataImported: "本机数据已导入", localDataInvalid: "文件格式不正确，未导入任何数据。", ftshareConfigTitle: "FTShare 连接", ftshareManage: "管理 FTShare 配置", testCurrentConnection: "测试当前连接", configureAndTest: "配置并测试", clearConfig: "清除", ftshareApiKeyPlaceholder: "粘贴 FTSHARE_API_KEY（可选）", ftshareApiKeyLabel: "FTShare API Key", ftsharePersist: "保存到本机（推荐）", ftshareConfigNote: "仅复用当前 DeepSeek Harness 服务可读取的配置；不会扫描其他应用、.env、shell 配置或钥匙串。", ftshareConfigured: "FTShare API Key 已配置并连接成功", ftshareConfiguredSaved: "已配置并保存，下次启动自动使用", ftshareCleared: "已清除插件保存的 FTShare 配置", ftshareStatusConfigured: "已安装 · API Key 已配置", ftshareStatusConfiguredSaved: "已安装 · 已保存，下次启动自动使用", ftshareStatusEnvironment: "已自动连接 · 使用宿主环境配置", ftshareStatusExternalFile: "已自动连接 · 使用指定凭据文件", ftshareStatusSettingsBridge: "已自动连接 · 使用 DeepSeek Harness FTShare 设置", ftshareStatusSession: "已连接 · 仅当前进程", ftshareStatusAnonymous: "已安装 · 使用免费数据", ftshareStatusMissing: "未安装 FTShare SDK", ftshareHintEnvironment: "当前 DeepSeek Harness 服务已读取 FTSHARE_API_KEY。Key 不会显示、保存或被插件清除。", ftshareHintExternalFile: "当前 DeepSeek Harness 服务从指定凭据文件读取 Key；请在宿主侧管理它。", ftshareHintSettingsBridge: "当前 Key 来自 DeepSeek Harness 的 FTShare 设置页；插件不会显示或清除它，请在设置中管理。", ftshareHintPluginStore: "此 Key 由插件安全保存到本机；可在这里清除。", ftshareHintSession: "此 Key 只在当前 DeepSeek Harness 进程有效，重启后失效。", ftshareHintAnonymous: "未检测到可由当前 DeepSeek Harness 服务读取的 FTShare Key；基础免费能力仍可使用。", ftshareConfigTesting: "正在测试 FTShare 连接…", ftshareConfigFailed: "FTShare 连接失败，请检查 API Key 或稍后重试。", ftshareConfigInvalid: "请输入 API Key，或点击清除恢复免费模式。", ftshareConfigProcessOnly: "配置仅对当前 DeepSeek Harness 进程生效", ftshareAccount: "免费注册 / 登录", ftshareConnectSteps: "免费注册 / 登录官网，在 API Key 管理页获取 Key，粘贴到下方连接。已有 Key 可直接填写。", ftshareWebsite: "FtShare 官网", ftshareDocs: "查看 API 文档", welcomeTitle: "欢迎使用超级K线助手", welcomeLead: "用自然语言查看行情、K 线、指标和标的信息。", welcomeItemChart: "先选择标的，再按需加载数据和分析图表。", welcomeItemSource: "支持 FTShare，也支持其他数据源提供标准化 OHLCV 数据。", welcomeItemWatchlist: "自选和分组会跨对话保留。", welcomeFtshareTitle: "免费注册 FTShare，获取 API Key", welcomeFtshareDetail: "FTShare 按套餐提供不同数据权限，具体可用能力以当前套餐和接口为准。", welcomeConfigure: "已有 Key，去配置", welcomeLater: "先使用基础行情",
+    newsUnavailable: "温馨提示：当前数据源暂未提供新闻数据", newsUnavailableHint: "接入支持新闻的数据源后，即可在这里查看资讯。", newsEmpty: "当前标的暂无新闻数据", newsEmptyHint: "可以稍后重试，或切换到支持新闻的数据源。", companyUnavailable: "温馨提示：当前数据源暂未提供简况数据", companyUnavailableHint: "接入支持公司资料的数据源后，即可在这里查看。", companyEmpty: "当前标的暂无简况数据", companyEmptyHint: "可以稍后重试，或切换到支持公司资料的数据源。", settingsTitle: "设置", closeSettings: "关闭设置", language: "语言", theme: "主题", dataSource: "数据源", settingsSourceHint: "能力取决于当前数据源。", sourceConnected: "已连接", sourceUnavailable: "等待数据源", localDataTitle: "本机数据", localDataDescription: "自选与分组跨对话保留。绘图保存在桌面应用内。导出不含工作台或 AI 绘图。", exportLocalData: "导出本机数据", importLocalData: "导入本机数据", localDataExported: "本机数据已导出", localDataImported: "本机数据已导入", localDataInvalid: "文件格式不正确，未导入任何数据。", ftshareConfigTitle: "FTShare 连接", ftshareManage: "管理 FTShare 配置", testCurrentConnection: "测试当前连接", configureAndTest: "配置并测试", clearConfig: "清除", ftshareApiKeyPlaceholder: "粘贴 FTSHARE_API_KEY（可选）", ftshareApiKeyLabel: "FTShare API Key", ftsharePersist: "保存到本机（推荐）", ftshareConfigNote: "仅复用当前 DeepSeek Harness 服务可读取的配置；不会扫描其他应用、.env、shell 配置或钥匙串。", ftshareConfigured: "FTShare API Key 已配置并连接成功", ftshareConfiguredSaved: "已配置并保存，下次启动自动使用", ftshareCleared: "已清除插件保存的 FTShare 配置", ftshareStatusConfigured: "已安装 · API Key 已配置", ftshareStatusConfiguredSaved: "已安装 · 已保存，下次启动自动使用", ftshareStatusEnvironment: "已自动连接 · 使用宿主环境配置", ftshareStatusExternalFile: "已自动连接 · 使用指定凭据文件", ftshareStatusSettingsBridge: "已自动连接 · 使用 DeepSeek Harness FTShare 设置", ftshareStatusSession: "已连接 · 仅当前进程", ftshareStatusAnonymous: "已安装 · 使用免费数据", ftshareStatusMissing: "未安装 FTShare SDK", ftshareHintEnvironment: "当前 DeepSeek Harness 服务已读取 FTSHARE_API_KEY。Key 不会显示、保存或被插件清除。", ftshareHintExternalFile: "当前 DeepSeek Harness 服务从指定凭据文件读取 Key；请在宿主侧管理它。", ftshareHintSettingsBridge: "当前 Key 来自 DeepSeek Harness 的 FTShare 设置页；插件不会显示或清除它，请在设置中管理。", ftshareHintPluginStore: "此 Key 由插件安全保存到本机；可在这里清除。", ftshareHintSession: "此 Key 只在当前 DeepSeek Harness 进程有效，重启后失效。", ftshareHintAnonymous: "未检测到可由当前 DeepSeek Harness 服务读取的 FTShare Key；基础免费能力仍可使用。", ftshareConfigTesting: "正在测试 FTShare 连接…", ftshareConfigFailed: "FTShare 连接失败，请检查 API Key 或稍后重试。", ftshareConfigInvalid: "请输入 API Key，或点击清除恢复免费模式。", ftshareConfigProcessOnly: "配置仅对当前 DeepSeek Harness 进程生效", ftshareAccount: "免费注册 / 登录", ftshareConnectSteps: "免费注册 / 登录官网，在 API Key 管理页获取 Key，粘贴到下方连接。已有 Key 可直接填写。", ftshareWebsite: "FtShare 官网", ftshareDocs: "查看 API 文档", welcomeTitle: "欢迎使用超级K线助手", welcomeLead: "用自然语言查看行情、K 线、指标和标的信息。", welcomeItemChart: "先选择标的，再按需加载数据和分析图表。", welcomeItemSource: "支持 FTShare，也支持其他数据源提供标准化 OHLCV 数据。", welcomeItemWatchlist: "自选和分组会跨对话保留。", welcomeFtshareTitle: "免费注册 FTShare，获取 API Key", welcomeFtshareDetail: "FTShare 按套餐提供不同数据权限，具体可用能力以当前套餐和接口为准。", welcomeConfigure: "已有 Key，去配置", welcomeLater: "先使用基础行情",
     watchlist: "自选", watchlistEmpty: "尚未添加自选标的", addWatch: "加入自选", removeWatch: "移出自选", defaultGroup: "默认分组", newGroup: "新建分组", renameGroup: "重命名分组", save: "保存", groupName: "分组名称", groupNameRequired: "请输入分组名称", groupNameExists: "该分组已存在", create: "创建", cancel: "取消", deleteGroup: "删除分组", deleteGroupConfirm: "删除此分组及其中全部标的？", openWatchlistRail: "展开自选侧栏", closeWatchlistRail: "收起自选侧栏",
     rangeLabel: "时间范围", intervalLabel: "K 线周期", custom: "自定义", apply: "应用", resetZoom: "重置缩放", alert: "预警", alertPrice: "价格", alertNote: "备注（可选）", alertEmpty: "当前标的暂无预警", alertAdded: "已添加价格预警", alertRemoved: "已移除价格预警", addWatchAtCandle: "加入自选", analyzeCandle: "分析此 K 线", marketUpdated: "更新", beijingTime: "北京时间", delayed: "延迟", closed: "收盘", stale: "过期", open: "开市", source: "数据源", refresh: "刷新", refreshing: "正在刷新", retrying: "刷新失败，保留上一份有效数据并自动重试", compare: "对比", comparePlaceholder: "搜索股票、指数或 ETF", compareEmpty: "暂无对比标的", compareLimit: "最多同时添加 12 条对比走势", compareAmbiguous: "找到多个标的，请输入完整名称或代码", compareNotFound: "未找到标的，请检查名称或代码", comparisonRemove: "移除对比", comparisonAligned: "对齐走势", comparisonToggle: "显示或隐藏", compareIndexUnavailable: "当前数据源暂不支持指数 K 线对比", compareReturn: "相对收益", compareAbsolute: "绝对价格", relativeStrength: "相对强弱", excessReturn: "超额收益", correlation: "收益相关性", lastPrice: "最新价", comparisonPerformance: "区间涨跌", comparisonPerformanceHint: "以首个共同交易点为 0%", comparisonAbsoluteHint: "各标的独立归一化至 0-100", intraday: "分时", intradayUnavailable: "分时范围内仅支持分钟 K", ftshareIntradayUnavailable: "当前接入的 FTShare 接口不支持此标的的分钟 K，并非 Key 无效。请切换到 30日或更长范围。", drawing: "画线", drawingName: "名称（可选）", drawingEmpty: "暂无保存的画线", drawingTrend: "趋势线", drawingHorizontal: "水平线", drawingRect: "矩形", drawingFibonacci: "斐波那契", drawingHintOne: "点击一根 K 线设置价位", drawingHintTwo: "再点击一根 K 线完成绘制", drawingSaved: "画线已保存", drawingCleared: "已清除画线", sortManual: "手动排序", sortChangeDesc: "涨幅从高到低", sortChangeAsc: "涨幅从低到高", batchOpen: "打开所选", batchSelectAll: "全选", batchDelete: "删除所选", batchMoveTo: "移动到…", batchRemoved: "已删除 {count} 只", batchMoved: "已移动 {count} 只", importDone: "已导入 {count} 只", groupSummary: "分组总览", noQuote: "暂无行情",
     sourceIntroTitle: "数据源简介", sourceIntro: "FTShare 是默认数据源；日 K 与常用指标可直接使用，分钟 K、新闻和其他内容取决于接口与套餐。", sourceAutoloadTitle: "自动使用已有的 FTShare Key", sourceAutoload: "本插件会先复用当前 DeepSeek Harness 可读取的 Key（宿主环境、指定凭据文件或 DeepSeek Harness 的 FTShare 设置）；若没有，再使用本插件此前保存到本机的 Key。Key 不会显示或上传。", ftshareConfigTitle: "当前连接", checkAvailability: "检测接口可用性", changeConfig: "更改配置", ftshareConfigDialogTitle: "更改 FTShare 配置", ftshareConfigMenuTitle: "FTShare 配置", sourceCapabilities: "接口可用性检测",
@@ -2074,7 +2075,7 @@ const UI_COPY = {
   },
   en: {
     removeAlert:"Remove alert", inspectWatchlist:"Inspect this group", drawingTemplates:"Templates", boxLevels:"Box + boundary levels",
-    interfaceTab: "Workspace tab", interfaceTitle: "Chart interface", interfaceAuto: "Automatic (classic sidebar)", interfaceClassic: "Classic sidebar (recommended)", interfaceAutoHelp: "For legacy settings; the always-available candlestick button remains the default.", interfaceClassicHelp: "Use the candlestick button from a new conversation, with the familiar draggable right sidebar.", interfaceTabHelp: "Open K-line Assistant as a native tab in the updated workbench.", interfaceFallback: "Workspace tabs are unavailable in this host. Using the classic sidebar.", interfaceAutoOpen: "Open the K-line interface after analysis", interfaceSave: "Save and reload", interfaceSaveFailed: "Could not save preferences. Allow browser local storage and try again.", interfaceUpgrade: "K-line interface", interfaceUpgradeHelp: "Classic sidebar is the default; choose a workspace tab for a tabbed workflow.", interfaceWelcomeHint: "Choose a display mode in Settings → Chart interface.", interfaceKeep: "Keep this interface", interfaceChoose: "Choose an interface", interfaceCurrent: "Using {mode}",
+    interfaceTab: "Workspace tab", interfaceTitle: "Chart interface", interfaceAuto: "Automatic (classic sidebar)", interfaceClassic: "Classic sidebar (recommended)", interfaceAutoHelp: "For legacy settings; the always-available candlestick button remains the default.", interfaceClassicHelp: "Open with the chart icon on the right. Drag to resize.", interfaceTabHelp: "Open charts in a workspace tab.", interfaceFallback: "Workspace tabs are unavailable in this host. Using the classic sidebar.", interfaceAutoOpen: "Open the K-line interface after analysis", interfaceSave: "Save and reload", interfaceSaveFailed: "Could not save preferences. Allow browser local storage and try again.", interfaceUpgrade: "K-line interface", interfaceUpgradeHelp: "Classic sidebar is the default; choose a workspace tab for a tabbed workflow.", interfaceWelcomeHint: "Choose a display mode in Settings → Chart interface.", interfaceKeep: "Keep this interface", interfaceChoose: "Choose an interface", interfaceCurrent: "Using {mode}",
     toolbarHint: "Click a candle, then another one for a range. Click annotations to cite them.",
     capDaily: "Daily K-lines", capIndicators: "Technical indicators", capMinute: "Minute K-lines", capNews: "News", capMarket: "Market data", capCompany: "Company data", capAvailable: "Available now", capSourceDependent: "Source dependent", capLocked: "Not included in current plan", capNotTested: "Not tested",
     range1d: "1D", range5d: "5D", range10d: "10D", range30d: "30D", rangeYtd: "YTD", range1y: "1Y", range5y: "5Y",
@@ -2087,7 +2088,7 @@ const UI_COPY = {
     volume: "Vol", volumeUnit: "Volume unit", switchVolume: "Switch volume unit", noResults: "No matching symbols", searching: "Searching…", loading: "Loading candles…", fetchingData: "Fetching market data…", renderingChart: "Updating chart…", dataReady: "Market data ready", dataFailed: "Market data unavailable", retry: "Retry", sessionOpen: "Open", sessionClose: "Close", intradayRangeFallback: "{range} minute history is unavailable; switched to 1D",
     switchToLight: "Switch to light mode", switchToDark: "Switch to dark mode", percentAxis: "Change %", resizeCanvas: "Resize chart height",
     closeTab: "Close tab", chartTabs: "Chart tabs", level: "Level", securityTabs: "Security content", chart: "Chart", news: "News", company: "Company", overview: "Overview", financials: "Financials", holders: "Holders", latestFinancials: "Key financials", majorHolders: "Major holders", noWorkspaceData: "This view is waiting for normalized data from the source", workspaceLoading: "Loading news and company information from the current source…", workspaceReady: "News and company information updated", workspaceUnavailable: "Notice: the current source has not provided news or company data", workspaceDataHint: "Notice: the current source has not provided this information", externalDataHint: "Other sources can be connected; available features depend on what they provide", marketTickerUnavailable: "Market data will appear when a source is connected", sourceEastmoneyFree: "Eastmoney free quotes", sourceTencentFree: "Tencent free quotes", openIndexChart: "Open {name} chart", friendlyNotice: "Notice", ftshareMinuteKeyRequired: "FTShare free data does not include minute bars. Set FTSHARE_API_KEY and retry.", help: "Help", helpTitle: "How to use", helpVersion: "Current version", helpRelease: "View releases and updates", localPreview: "Local preview",
-    newsUnavailable: "Notice: the current source has not provided news data", newsUnavailableHint: "Connect a source that supports news to view updates here.", newsEmpty: "No news is available for this symbol", newsEmptyHint: "Try again later or switch to a source that supports news.", companyUnavailable: "Notice: the current source has not provided company data", companyUnavailableHint: "Connect a source that supports company information to view it here.", companyEmpty: "No company information is available for this symbol", companyEmptyHint: "Try again later or switch to a source that supports company information.", settingsTitle: "Settings", closeSettings: "Close settings", language: "Language", theme: "Theme", dataSource: "Data source", settingsSourceHint: "Capabilities depend on the active source.", sourceConnected: "Connected", sourceUnavailable: "Waiting for source", localDataTitle: "Local data", localDataDescription: "Watchlists, groups, drawings, and price markers are saved in this browser. Export a backup or import it on another device.", exportLocalData: "Export local data", importLocalData: "Import local data", localDataExported: "Local data exported", localDataImported: "Local data imported", localDataInvalid: "The file format is invalid; nothing was imported.", ftshareConfigTitle: "FTShare connection", ftshareManage: "Manage FTShare configuration", testCurrentConnection: "Test current connection", configureAndTest: "Configure & test", clearConfig: "Clear", ftshareApiKeyPlaceholder: "Paste FTSHARE_API_KEY (optional)", ftshareApiKeyLabel: "FTShare API Key", ftsharePersist: "Save on this device (recommended)", ftshareConfigNote: "Only configurations readable by the current DeepSeek Harness service are reused. The plugin does not scan other apps, .env files, shell configuration, or keychains.", ftshareConfigured: "FTShare API Key configured and connection succeeded", ftshareConfiguredSaved: "Configured and saved; it will be reused after restart", ftshareCleared: "The FTShare configuration saved by this plugin was cleared", ftshareStatusConfigured: "Installed · API Key configured", ftshareStatusConfiguredSaved: "Installed · Saved for reuse after restart", ftshareStatusEnvironment: "Connected automatically · Host environment", ftshareStatusExternalFile: "Connected automatically · Specified credential file", ftshareStatusSettingsBridge: "Connected automatically · DeepSeek Harness FTShare settings", ftshareStatusSession: "Connected · Current process only", ftshareStatusAnonymous: "Installed · Free data mode", ftshareStatusMissing: "FTShare SDK not installed", ftshareHintEnvironment: "The current DeepSeek Harness service already has FTSHARE_API_KEY. It is never shown, saved, or cleared by the plugin.", ftshareHintExternalFile: "The current DeepSeek Harness service reads the key from a specified credential file; manage it in the host.", ftshareHintSettingsBridge: "The key comes from the DeepSeek Harness FTShare settings page; the plugin never shows or clears it.", ftshareHintPluginStore: "This key was securely saved locally by the plugin and can be cleared here.", ftshareHintSession: "This key works only for the current DeepSeek Harness process and is lost after restart.", ftshareHintAnonymous: "No FTShare key readable by the current DeepSeek Harness service was detected; basic free capability remains available.", ftshareConfigTesting: "Testing FTShare connection…", ftshareConfigFailed: "FTShare connection failed. Check the API Key or try again later.", ftshareConfigInvalid: "Enter an API Key, or click Clear to restore free mode.", ftshareConfigProcessOnly: "This configuration applies only to the current DeepSeek Harness process", ftshareAccount: "Register for free / Sign in", ftshareConnectSteps: "Register for free or sign in on the website, get a key from API Key management, then paste it below. Already have a key? Enter it directly.", ftshareWebsite: "FtShare website", ftshareDocs: "View API docs", welcomeTitle: "Welcome to Super K-Line", welcomeLead: "Use natural language to explore quotes, K-lines, indicators, and symbol information.", welcomeItemChart: "Choose a symbol first, then load data and chart analysis when needed.", welcomeItemSource: "FTShare is supported, and other sources can provide normalized OHLCV rows.", welcomeItemWatchlist: "Watchlists and groups are saved in this browser.", welcomeFtshareTitle: "Register for free and get an FTShare API key", welcomeFtshareDetail: "FTShare access is tiered; minute bars, news, market data, and fundamentals depend on the specific API and plan.", welcomeConfigure: "Have a key? Configure", welcomeLater: "Try basic charts first",
+    newsUnavailable: "Notice: the current source has not provided news data", newsUnavailableHint: "Connect a source that supports news to view updates here.", newsEmpty: "No news is available for this symbol", newsEmptyHint: "Try again later or switch to a source that supports news.", companyUnavailable: "Notice: the current source has not provided company data", companyUnavailableHint: "Connect a source that supports company information to view it here.", companyEmpty: "No company information is available for this symbol", companyEmptyHint: "Try again later or switch to a source that supports company information.", settingsTitle: "Settings", closeSettings: "Close settings", language: "Language", theme: "Theme", dataSource: "Data source", settingsSourceHint: "Capabilities depend on the active source.", sourceConnected: "Connected", sourceUnavailable: "Waiting for source", localDataTitle: "Local data", localDataDescription: "Watchlists and groups carry across chats. Drawings are saved in the desktop app. Exports exclude workbench and AI drawings.", exportLocalData: "Export local data", importLocalData: "Import local data", localDataExported: "Local data exported", localDataImported: "Local data imported", localDataInvalid: "The file format is invalid; nothing was imported.", ftshareConfigTitle: "FTShare connection", ftshareManage: "Manage FTShare configuration", testCurrentConnection: "Test current connection", configureAndTest: "Configure & test", clearConfig: "Clear", ftshareApiKeyPlaceholder: "Paste FTSHARE_API_KEY (optional)", ftshareApiKeyLabel: "FTShare API Key", ftsharePersist: "Save on this device (recommended)", ftshareConfigNote: "Only configurations readable by the current DeepSeek Harness service are reused. The plugin does not scan other apps, .env files, shell configuration, or keychains.", ftshareConfigured: "FTShare API Key configured and connection succeeded", ftshareConfiguredSaved: "Configured and saved; it will be reused after restart", ftshareCleared: "The FTShare configuration saved by this plugin was cleared", ftshareStatusConfigured: "Installed · API Key configured", ftshareStatusConfiguredSaved: "Installed · Saved for reuse after restart", ftshareStatusEnvironment: "Connected automatically · Host environment", ftshareStatusExternalFile: "Connected automatically · Specified credential file", ftshareStatusSettingsBridge: "Connected automatically · DeepSeek Harness FTShare settings", ftshareStatusSession: "Connected · Current process only", ftshareStatusAnonymous: "Installed · Free data mode", ftshareStatusMissing: "FTShare SDK not installed", ftshareHintEnvironment: "The current DeepSeek Harness service already has FTSHARE_API_KEY. It is never shown, saved, or cleared by the plugin.", ftshareHintExternalFile: "The current DeepSeek Harness service reads the key from a specified credential file; manage it in the host.", ftshareHintSettingsBridge: "The key comes from the DeepSeek Harness FTShare settings page; the plugin never shows or clears it.", ftshareHintPluginStore: "This key was securely saved locally by the plugin and can be cleared here.", ftshareHintSession: "This key works only for the current DeepSeek Harness process and is lost after restart.", ftshareHintAnonymous: "No FTShare key readable by the current DeepSeek Harness service was detected; basic free capability remains available.", ftshareConfigTesting: "Testing FTShare connection…", ftshareConfigFailed: "FTShare connection failed. Check the API Key or try again later.", ftshareConfigInvalid: "Enter an API Key, or click Clear to restore free mode.", ftshareConfigProcessOnly: "This configuration applies only to the current DeepSeek Harness process", ftshareAccount: "Register for free / Sign in", ftshareConnectSteps: "Register for free or sign in on the website, get a key from API Key management, then paste it below. Already have a key? Enter it directly.", ftshareWebsite: "FtShare website", ftshareDocs: "View API docs", welcomeTitle: "Welcome to Super K-Line", welcomeLead: "Use natural language to explore quotes, K-lines, indicators, and symbol information.", welcomeItemChart: "Choose a symbol first, then load data and chart analysis when needed.", welcomeItemSource: "FTShare is supported, and other sources can provide normalized OHLCV rows.", welcomeItemWatchlist: "Watchlists and groups are saved in this browser.", welcomeFtshareTitle: "Register for free and get an FTShare API key", welcomeFtshareDetail: "FTShare access is tiered; minute bars, news, market data, and fundamentals depend on the specific API and plan.", welcomeConfigure: "Have a key? Configure", welcomeLater: "Try basic charts first",
     watchlist: "Watchlist", watchlistEmpty: "No symbols in watchlist", addWatch: "Add to watchlist", removeWatch: "Remove from watchlist", defaultGroup: "Default", newGroup: "New group", renameGroup: "Rename group", save: "Save", groupName: "Group name", groupNameRequired: "Enter a group name", groupNameExists: "That group already exists", create: "Create", cancel: "Cancel", deleteGroup: "Delete group", deleteGroupConfirm: "Delete this group and all of its symbols?", openWatchlistRail: "Open watchlist sidebar", closeWatchlistRail: "Close watchlist sidebar",
     rangeLabel: "Range", intervalLabel: "Interval", custom: "Custom", apply: "Apply", resetZoom: "Reset zoom", alert: "Alerts", alertPrice: "Price", alertNote: "Note (optional)", alertEmpty: "No alerts for this symbol", alertAdded: "Price alert added", alertRemoved: "Price alert removed", addWatchAtCandle: "Add to watchlist", analyzeCandle: "Analyze this candle", marketUpdated: "Updated", beijingTime: "Beijing time", delayed: "Delayed", closed: "Closed", stale: "Stale", open: "Open", source: "Source", refresh: "Refresh", refreshing: "Refreshing", retrying: "Refresh failed; keeping the last valid data and retrying", compare: "Compare", comparePlaceholder: "Search stocks, indexes or ETFs", compareEmpty: "No comparison symbols", compareLimit: "Up to 12 comparison lines", compareAmbiguous: "Multiple symbols found; enter a full name or ticker", compareNotFound: "Symbol not found; check the name or ticker", comparisonRemove: "Remove comparison", comparisonAligned: "Aligned trends", comparisonToggle: "Show or hide", compareIndexUnavailable: "Index comparison is unavailable with the current data source", compareReturn: "Relative return", compareAbsolute: "Absolute price", relativeStrength: "Relative strength", excessReturn: "Excess return", correlation: "Return correlation", lastPrice: "Last price", comparisonPerformance: "Period return", comparisonPerformanceHint: "First shared point = 0%", comparisonAbsoluteHint: "Each symbol normalized to 0-100", intraday: "Intraday", intradayUnavailable: "Minute candles only for this range", ftshareIntradayUnavailable: "The connected FTShare endpoint does not support minute bars for this symbol; this does not mean the key is invalid. Choose 30-day or longer.", drawing: "Draw", drawingName: "Name (optional)", drawingEmpty: "No saved drawings", drawingTrend: "Trend line", drawingHorizontal: "Horizontal line", drawingRect: "Rectangle", drawingFibonacci: "Fibonacci", drawingHintOne: "Click a candle to set the level", drawingHintTwo: "Click another candle to finish", drawingSaved: "Drawing saved", drawingCleared: "Drawings cleared", sortManual: "Manual order", sortChangeDesc: "Change: high to low", sortChangeAsc: "Change: low to high", batchOpen: "Open selected", batchSelectAll: "Select all", batchDelete: "Delete selected", batchMoveTo: "Move to…", batchRemoved: "Removed {count}", batchMoved: "Moved {count}", importDone: "Imported {count}", groupSummary: "Group overview", noQuote: "No quote",
     sourceIntroTitle: "Data source", sourceIntro: "FTShare is the default source. Daily bars and common indicators are available; minute bars, news, and other data depend on the endpoint and plan.", sourceAutoloadTitle: "Automatically reuse an existing FTShare key", sourceAutoload: "At startup, Super K-Line first reuses a key readable by the current DeepSeek Harness service (host environment, a specified credential file, or the DeepSeek Harness FTShare settings); if none is available, it uses a key previously saved by this plugin. Keys are never shown or uploaded.", ftshareConfigTitle: "Current connection", checkAvailability: "Check API availability", changeConfig: "Change configuration", ftshareConfigDialogTitle: "Change FTShare configuration", ftshareConfigMenuTitle: "FTShare configuration", sourceCapabilities: "API availability checks",
@@ -2418,27 +2419,28 @@ Object.assign(UI_COPY.zh, {
   "settingsSupportedHosts": "支持的应用",
   "settingsCurrentApp": "当前应用：{host}",
   "settingsChangelog": "更新日志",
-  "overviewIntro": "在 DeepSeek Harness 或 Codex 中查看行情、分析走势，用自然语言绘图并继续修改。",
+  "overviewIntro": "查看行情，用自然语言绘图。",
   "overviewCoverage": "免费覆盖依公开源、接口与账号权限而定。",
   "overviewCapabilitiesTitle": "主要功能",
   "overviewCapabilityOne": "A 股、港股、美股与指数行情。",
   "overviewCapabilityTwo": "技术指标、支撑压力与多标的对比。",
-  "overviewCapabilityThree": "ABC、通道等绘图；选中、修改与撤销。",
+  "overviewCapabilityThree": "绘制、编辑和撤销 ABC 与通道等图形。",
   "overviewStart": "在对话中说“打开招商银行日 K”，或用顶部搜索栏选择标的。",
   "localDataTitle": "数据与备份",
-  "localDataDescription": "自选与分组保存在 DeepSeek Harness 中；绘图保存在当前浏览器，可导出备份。",
-  "localDataDescriptionCodex": "自选保留于当前图表会话；图形与偏好可导出备份，不承诺跨会话恢复。",
-  "sourceAutoloadTitle": "已有 Key 如何使用",
-  "sourceAutoload": "优先使用 DeepSeek Harness 已有配置，再使用插件保存的 Key。不扫描其他应用或钥匙串。",
+  "localDataDescription": "自选与分组跨对话保留。绘图保存在桌面应用内。导出不含工作台或 AI 绘图。",
+  "localDataDescriptionWeb": "自选与分组由 DeepSeek Harness 保存。绘图保存在此浏览器。导出不含工作台或 AI 绘图。",
+  "localDataDescriptionCodex": "自选仅限当前图表会话。可导出自选和图表偏好，不含工作台或 AI 绘图。",
+  "sourceAutoloadTitle": "已有 Key",
+  "sourceAutoload": "优先使用 DeepSeek Harness 的 Key，其次使用插件保存的 Key。",
   "sourceAutoloadCodex": "使用已配置的环境变量、明确指定的凭据文件或当前图表临时 Key，不读取其他应用配置。",
-  "ftshareConnectSteps": "免费注册后获取 API Key，粘贴到下方连接。已有 Key 可直接填写。",
+  "ftshareConnectSteps": "粘贴已有 Key，或免费注册获取 API Key。",
   "ftshareConnectStepsCodex": "免费注册后获取 API Key。此处输入仅用于当前图表会话，不写入磁盘。",
   "updateDescription": "在应用内插件页更新，重启 DeepSeek Harness 后生效。",
   "updateDescriptionCodex": "刷新 FTShare 插件源并更新，重新打开 Codex 后生效。",
   "feedbackDescription": "遇到问题？",
   "feedbackOpen": "提交反馈",
-  "feedbackChecklist": "请附应用与插件版本、操作步骤、报错截图。不要包含 API Key。",
-  "feedbackPrivacy": "在 GitHub 填写，不会自动上传本机数据。",
+  "feedbackChecklist": "附上版本、复现步骤和截图，请隐去 API Key。",
+  "feedbackPrivacy": "在 GitHub 提交，不会自动上传本机数据。",
   "helpStepOne": "搜索代码或名称，打开标的 K 线。",
   "helpStepTwo": "在对话中提出分析或绘图需求，继续选中、修改与撤销。",
   "helpStepThree": "1D / 5D 需要分钟行情权限；不可用时切换到 30日 或日线。",
@@ -2463,26 +2465,27 @@ Object.assign(UI_COPY.en, {
   "settingsSupportedHosts": "Supported apps",
   "settingsCurrentApp": "Current app: {host}",
   "settingsChangelog": "Changelog",
-  "overviewIntro": "Explore markets in DeepSeek Harness or Codex. Analyze, draw in natural language, then refine your chart.",
+  "overviewIntro": "Explore markets and draw on charts in natural language.",
   "overviewCoverage": "Free coverage depends on public sources, endpoints and account access.",
   "overviewCapabilitiesTitle": "What you can do",
   "overviewCapabilityOne": "A-share, Hong Kong and US stocks and indices.",
   "overviewCapabilityTwo": "Indicators, support/resistance and symbol comparisons.",
-  "overviewCapabilityThree": "Draw ABC waves and channels; select, edit and undo.",
+  "overviewCapabilityThree": "Draw, edit and undo ABC waves and channels.",
   "overviewStart": "Ask “Open a daily chart for AAPL”, or choose a symbol in the search bar.",
   "localDataTitle": "Data & backup",
-  "localDataDescription": "DeepSeek Harness saves watchlists and groups. Drawings stay in this browser; export a backup to move them.",
-  "localDataDescriptionCodex": "Watchlists belong to this chart session. Export chart data and preferences for backup; cross-session restoration is not guaranteed.",
-  "sourceAutoloadTitle": "Using an existing key",
-  "sourceAutoload": "Uses DeepSeek Harness credentials first, then a key saved by this plugin. Other apps and keychains are not scanned.",
+  "localDataDescription": "Watchlists and groups carry across chats. Drawings are saved in the desktop app. Exports exclude workbench and AI drawings.",
+  "localDataDescriptionWeb": "DeepSeek Harness saves watchlists and groups. Drawings are saved in this browser. Exports exclude workbench and AI drawings.",
+  "localDataDescriptionCodex": "Watchlists are session-only. You can export watchlists and chart preferences. Exports exclude workbench and AI drawings.",
+  "sourceAutoloadTitle": "Existing keys",
+  "sourceAutoload": "Uses the DeepSeek Harness key first, then the key saved by the plugin.",
   "sourceAutoloadCodex": "Uses configured environment variables, an explicitly selected credential file, or a temporary key for this chart. Other apps are not searched.",
-  "ftshareConnectSteps": "Register free to get an API key, then paste it below. Existing keys work directly.",
+  "ftshareConnectSteps": "Paste your API key or register for free to get one.",
   "ftshareConnectStepsCodex": "Register free to get an API key. A key entered here is used only in this chart session and is not written to disk.",
   "updateDescription": "Update on the Plugins page, then restart DeepSeek Harness.",
   "updateDescriptionCodex": "Refresh the FTShare plugin source, update the plugin, then reopen Codex.",
   "feedbackDescription": "Need help?",
   "feedbackOpen": "Report an issue",
-  "feedbackChecklist": "Include app/plugin versions, steps and an error screenshot. Leave out your API key.",
+  "feedbackChecklist": "Include versions, steps and a screenshot. Hide your API key.",
   "feedbackPrivacy": "Opens GitHub. Local data is not uploaded automatically.",
   "helpStepOne": "Search by symbol or name to open a chart.",
   "helpStepTwo": "Ask for analysis or drawings in the conversation. Select, edit or undo on the chart.",
@@ -3559,7 +3562,7 @@ function syncCanvasHeightControls() {
   button.disabled = automatic;
   document.getElementById("canvasHeightLabel").textContent = english ? "Chart height" : "图表高度";
   document.getElementById("canvasHeightStatus").textContent = english ? (automatic ? "Fit to window" : "Manually adjusted") : (automatic ? "自适应窗口" : "手动调整");
-  const hint = english ? "Drag the handle below the chart to resize; double-click to fit the window." : "拖动图表底部横条可调整高度，双击横条可恢复自适应。";
+  const hint = english ? "Drag the bottom edge to resize. Double-click to fit." : "拖动图表底边调整高度，双击恢复自适应。";
   document.getElementById("canvasHeightHint").textContent = hint;
   document.getElementById("canvasResizer")?.setAttribute("title", hint);
 }
@@ -11356,7 +11359,9 @@ function initInterfaceControls() {
 }
 function settingsText(key) {
   const hostKey = `${key}Codex`;
-  return window.__FT_KLINE_APP__ && UI_COPY[viewLanguage]?.[hostKey] ? t(hostKey) : t(key);
+  if (window.__FT_KLINE_APP__ && UI_COPY[viewLanguage]?.[hostKey]) return t(hostKey);
+  if (key === "localDataDescription" && window.location?.protocol !== "dsh-app:" && !/\bElectron\//i.test(window.navigator?.userAgent || "")) return t("localDataDescriptionWeb");
+  return t(key);
 }
 function renderSettingsPresentation() {
   const app = Boolean(window.__FT_KLINE_APP__);

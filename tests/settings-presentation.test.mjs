@@ -7,8 +7,8 @@ import { JSDOM } from 'jsdom'
 const html = readFileSync(new URL('../view/kline.html', import.meta.url), 'utf8')
 const copy = html.slice(html.indexOf('const UI_COPY ='), html.indexOf('const COMPANY_LABELS ='))
 const functions = html.slice(html.indexOf('function settingsText('), html.indexOf('function mountSettingsRail('))
-function fixture(app = false) {
-  const dom = new JSDOM(html, {url:'http://localhost/'})
+function fixture(app = false, url = 'http://localhost/') {
+  const dom = new JSDOM(html, {url})
   const {window} = dom
   if (app) window.__FT_KLINE_APP__ = {}
   const UI_COPY = runInNewContext(copy + '\nUI_COPY')
@@ -93,5 +93,27 @@ test('Codex connection failures point to reopening the chart instead of an unava
     const recovery=plan({error:'chart_session_unavailable'})
     assert.equal(recovery.action,app?'help':'runtime')
     assert.equal(recovery.hint,app?'settingsCodexRuntimeHint':'runtimeUnknownHint')
+  }
+})
+
+test('each host explains manual drawing storage in both languages',()=>{
+  for (const [url,app,words] of [
+    ['dsh-app://desktop/',false,[/桌面应用/,/desktop app/]],
+    ['https://example.test/',false,[/此浏览器/,/this browser/]],
+    ['https://example.test/',true,[/当前图表会话/,/session-only/]],
+  ]) {
+    const f=fixture(app,url)
+    try {
+      for (const [i,lang] of ['zh','en'].entries()) {
+        f.translate(lang)
+        const note=f.doc.querySelector('[data-settings-copy="localDataDescription"]').textContent
+        assert.match(note,words[i])
+        assert.match(note,lang==='zh'?/不含工作台或 AI 绘图/:/exclude workbench and AI drawings/)
+        const select=f.doc.getElementById('languageToggle')
+        const label=f.doc.getElementById(select.getAttribute('aria-labelledby'))
+        assert.equal(label?.dataset.settingsSection,'language')
+        assert.ok(label.textContent.trim())
+      }
+    } finally { f.window.close() }
   }
 })

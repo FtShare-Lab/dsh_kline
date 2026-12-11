@@ -111,6 +111,8 @@ Select the candlestick button to [open the sidebar](images/superkline/sidebar-cl
 
 Both entry points can operate on the same new drawing objects in the active chart. In the chart toolbar, **Draw** opens the drawing workbench: choose a tool to draw the latest eligible candidate, or pick candles and enter parameters manually. Drawings appear directly and remain when the controls close. Conversations retain separate chart states; watchlists remain user-level data.
 
+Manual drawings and chart preferences are saved locally for each workspace. DSH Desktop uses its own app storage. DSH Web uses the storage for the current site in your browser. Open **Settings → Overview & guide → Data & backup** to export watchlists, manual price levels and chart preferences. The export excludes drawings created by the drawing workbench or an AI agent.
+
 ## Using the chart
 
 1. Search for a company or ticker at the top.
