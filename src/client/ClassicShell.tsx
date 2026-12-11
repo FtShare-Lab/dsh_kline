@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { klineTabTitle, KLINE_TAB_TITLE_ZH } from './sidebar-integration'
 import { PACKAGE_VERSION } from './generated-view'
 import { currentConversationId, type Sessions } from './conversation'
@@ -40,6 +40,10 @@ export function ClassicShell({ sessions }: { sessions: Sessions }) {
 
 function KlineSidebar({ conversationId, sessions }: { conversationId?: string; sessions: Sessions }) {
   const [state, setState] = useState<SidebarState>(readState)
+  const panelId = useId()
+  const railLabel = klineTabTitle() === KLINE_TAB_TITLE_ZH
+    ? (state.open ? '收起 K 线侧栏' : '打开 K 线侧栏')
+    : (state.open ? 'Collapse chart sidebar' : 'Open chart sidebar')
   const reveal = useCallback(() => setState(current => ({ ...current, open: true })), [])
   const reference = useChartReference(sessions, conversationId, reveal)
   const [session, setSession] = useState<ChartSession>()
@@ -104,14 +108,24 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
       <button
         type="button"
         className={`dsh-kline-rail ${state.open ? 'is-open' : ''}`}
-        aria-label={state.open ? '收起 K 线侧栏' : '打开 K 线侧栏'}
+        aria-label={railLabel}
+        aria-controls={panelId}
         aria-expanded={state.open}
-        title={state.open ? '收起 K 线侧栏' : '打开 K 线侧栏'}
+        title={railLabel}
         onClick={() => setOpen(!state.open)}
       >
-        <span aria-hidden="true">K</span>
+        <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 7v3m0 7v3 M12 3v3m0 7v4 M19 5v5m0 5v4" />
+          <rect x="3" y="10" width="4" height="7" rx=".7" />
+          <rect x="10" y="6" width="4" height="7" rx=".7" fill="currentColor" />
+          <rect x="17" y="10" width="4" height="5" rx=".7" />
+        </svg>
+        <svg aria-hidden="true" focusable="false" width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d={state.open ? 'M4.5 2l3 3-3 3' : 'M7.5 2l-3 3 3 3'} />
+        </svg>
       </button>
       <aside
+        id={panelId}
         className={`dsh-kline-panel ${state.open ? '' : 'is-hidden'}`}
         style={{ width: panelWidth }}
         aria-label="K 线分析侧栏"
@@ -311,15 +325,16 @@ function installStyles(): void {
     .dsh-kline-empty span { font-size: 12px; }
     /* The rail sits outside the panel, so it stays clickable without painting
        over fixed onboarding dialogs rendered inside the panel's shadow root. */
-    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 10px); display: inline-flex; width: 32px; height: 88px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 6px; color: var(--dsw-alias-label-primary, #172033); background: var(--dsw-specific-sidebar-fill, #fff); box-shadow: 0 4px 14px rgb(19 32 54 / 10%); cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
-    .dsh-kline-rail span { font: 700 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 10px); display: inline-flex; flex-direction: column; gap: 2px; width: 34px; height: 52px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 9px; color: var(--dsw-alias-label-secondary, CanvasText); background: var(--dsw-specific-sidebar-fill, Canvas); box-shadow: 0 2px 6px rgb(19 32 54 / 8%); cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
+    .dsh-kline-rail svg { display: block; flex: none; pointer-events: none; }
+    .dsh-kline-rail:focus-visible { outline: 2px solid var(--dsw-alias-interactive-bg-hover-accent, Highlight); outline-offset: 2px; }
     .dsh-kline-rail:hover { background: var(--dsw-alias-interactive-bg-hover, #eef1f5); }
     .dsh-kline-resize { position: absolute; z-index: 3; top: 0; bottom: 0; left: -4px; width: 8px; cursor: col-resize; touch-action: none; }
     .dsh-kline-resize:hover, .dsh-kline-resize:focus-visible { background: var(--dsw-alias-interactive-bg-hover-accent, #4d6bfe); outline: 0; }
     @media (max-width: 900px) {
       #root { margin-right: var(--dsh-sidebar-width, 0px); }
       .dsh-kline-panel { right: 0; width: 100vw !important; }
-      .dsh-kline-rail { top: 74px; right: 10px; width: 36px; height: 36px; transform: none; }
+      .dsh-kline-rail { top: 74px; right: 10px; width: 44px; height: 44px; transform: none; }
       .dsh-kline-rail.is-open { display: none; }
       .dsh-kline-chart-shell { min-height: 280px; }
       .dsh-kline-chart { min-height: 280px; }

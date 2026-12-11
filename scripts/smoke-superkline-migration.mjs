@@ -121,7 +121,20 @@ async function chartSettings(first) {
   await dismiss()
   const skip=page.locator('#welcomeLaterBtn')
   if (first && await skip.isVisible()) await skip.click()
-  if (!first) assert.equal(await skip.isVisible(),false,'returning user should not see first-run onboarding')
+  if (!first) {
+    assert.equal(await skip.isVisible(),false,'returning user should not see first-run onboarding')
+    const panel = page.locator('aside.dsh-kline-panel')
+    assert.equal(await rail.getAttribute('aria-controls'), await panel.getAttribute('id'))
+    const openLabel = await rail.getAttribute('aria-label')
+    await rail.press('Space')
+    await page.waitForFunction(() => document.querySelector('button.dsh-kline-rail')?.getAttribute('aria-expanded') === 'false')
+    assert.equal(await panel.getAttribute('aria-hidden'), 'true')
+    assert.notEqual(await rail.getAttribute('aria-label'), openLabel)
+    await rail.press('Enter')
+    await page.waitForFunction(() => document.querySelector('button.dsh-kline-rail')?.getAttribute('aria-expanded') === 'true')
+    assert.equal(await panel.getAttribute('aria-hidden'), 'false')
+    assert.equal(await rail.getAttribute('aria-label'), openLabel)
+  }
   await page.locator('#settingsBtn').click()
   await page.locator('[data-settings-section="theme"]').click()
   if (first) {
