@@ -485,3 +485,60 @@ test('publisher retries an acknowledgment without repeating the local mutation',
     assert.equal(applied,1);assert.equal(posts,3)
   } finally {publisher.dispose();await new Promise(resolve=>setImmediate(resolve))}
 })
+
+test('background conversation keeps its binding, waits for the owner and receives one delivery',async()=>{
+  const f=await fixture()
+  try {
+    const parked=await f.broker.publish({...publication(2,null),conversation_parked:true})
+    assert.equal(parked.revision,f.revision)
+    const candidate=prepare(f.runtime,f.ref,f.revision)
+    queue(f.runtime,f.ref,candidate.chart_session)
+    assert.equal((await f.broker.publish({...publication(1,f.state),conversation_id:'B',view_id:'w'.repeat(32)})).application,undefined)
+    assert.equal((await f.broker.publish({...publication(3,null),conversation_parked:true})).application,undefined)
+    const waiting=status(f.runtime,f.ref,candidate.chart_session)
+    assert.equal(waiting.apply_status,'queued')
+    assert.equal(waiting.next_action,'return_to_original_conversation')
+    assert.equal(waiting.expires_at_ms-waiting.created_at_ms,600000)
+    const back=await f.broker.publish(publication(4,null))
+    assert.equal(back.application.candidate_chart_session,candidate.chart_session)
+    assert.equal(back.application.conversation_id,'A')
+    assert.equal((await f.broker.publish(publication(5,null))).application,undefined)
+  } finally {await f.cleanup()}
+})
+
+test('an expired or changed parked chart cannot deliver on return',async()=>{
+  for(const expired of [false,true]) {
+    const f=await fixture()
+    try {
+      const candidate=prepare(f.runtime,f.ref,f.revision)
+      queue(f.runtime,f.ref,candidate.chart_session)
+      await f.broker.publish({...publication(2,null),conversation_parked:true})
+      if(expired) {
+        const later=new ChartApplications(f.runtime,()=>Date.now()+601000)
+        assert.equal(await later.dispatch({ref:f.ref,view,conversation:'A',revision:1,active:true,applyCapable:true,ambiguous:false,state:sanitizeChartContext(f.state)}),undefined)
+      } else assert.equal((await f.broker.publish(publication(3,{...f.state,range_key:'changed'}))).application,undefined)
+      assert.equal(status(f.runtime,f.ref,candidate.chart_session).apply_status,'rejected')
+    } finally {await f.cleanup()}
+  }
+})
+
+test('a delivery in flight at a switch is consumed only after a fresh owner revision check',async()=>{
+  for(const newRevision of [1,2]) {
+    const c=command();let parked=false, applied=0, calls=0, receipt:any, release:any
+    const publisher=createChartContextPublisher({conversationId:'A',viewId:view,capture:base,isActive:()=>true,isParked:()=>parked,
+      apply:()=>{applied++;return {}},transport:async body=>{
+        if(++calls===1)return new Promise(resolve=>{release=()=>resolve({context_ref:c.context_ref,revision:1,application:c})})
+        if(body.receipt)receipt=body.receipt
+        return {context_ref:c.context_ref,revision:newRevision}
+      }})
+    try {
+      await until(()=>!!release);parked=true;release();await publisher.sync()
+      assert.equal(applied,0)
+      parked=false;await publisher.sync()
+      assert.equal(applied,newRevision===1 ? 1 : 0)
+      assert.ok(receipt)
+      if(newRevision===2)assert.equal(receipt.status,'rejected')
+      await publisher.sync();assert.equal(applied,newRevision===1 ? 1 : 0)
+    } finally {publisher.dispose()}
+  }
+})

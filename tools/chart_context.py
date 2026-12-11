@@ -171,6 +171,7 @@ def read_chart_context(context_ref: str, *, candle_scope: str = "visible", limit
     source = state.get("source_chart_session")
     result["data_provenance"] = sanitize_data_provenance(state)
     result.update(ok=True, context_ref=context_ref, conversation_id=saved.get("conversation_id"), view_id=saved.get("view_id"),
+                  conversation_parked=saved.get("conversation_parked") is True,
                   guarded_apply_supported=saved.get("guarded_apply_supported") is True,
                   drawing_workflow="prepare_then_apply" if saved.get("guarded_apply_supported") is True else "observation_only",
                   revision=saved.get("revision"), observed_at_ms=observed, age_ms=max(0, int(age)), state=state["state"],

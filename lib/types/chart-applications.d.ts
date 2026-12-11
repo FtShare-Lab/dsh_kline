@@ -4,6 +4,7 @@ export interface ApplicationView {
     view: string;
     revision: number;
     active: boolean;
+    parked?: boolean;
     ambiguous: boolean;
     applyCapable?: boolean;
     state: any;

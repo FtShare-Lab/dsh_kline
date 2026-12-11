@@ -4,7 +4,7 @@ import { drawingSourceKey, observationKey } from '../chart-observation.ts'
 import { sourceStatus, sanitizeSourceStatus } from '../chart-source-status.ts'
 export const CONTEXT_PUBLICATION_TIMEOUT_MS=8000
 interface Options {
-  conversationId?: string; capture: () => any; isActive: () => boolean
+  conversationId?: string; capture: () => any; isActive: () => boolean; isParked?: () => boolean
   transport?: (body: any, signal?:AbortSignal) => Promise<any>; viewId?: string
   publicationTimeoutMs?:number
   apply?:(payload:any,token:string)=>any; confirm?:(token:string)=>void; feedback?:()=>any
@@ -51,6 +51,7 @@ export function createChartContextPublisher(options: Options) {
   let disposed=false, pageHidden=false, busy=false, pending=false, sequence=0, lastState='', lastActive: boolean | undefined
   let scheduled=false, sourceRetryPending=false
   let lastCaptured: any
+  let heldDelivery:any
   let receipt:any
   let sourceReceipt:any
   let blockedSourceState='',lastSourceStatus=''
@@ -64,7 +65,7 @@ export function createChartContextPublisher(options: Options) {
   }
   const sourceCapable=Boolean(options.captureSource && options.bindSource && options.confirmSource)
   const applications=options.apply ? createChartApplyController({...options,viewId,apply:options.apply,
-    isActive:()=>!disposed && options.isActive(),confirm:token=>{if(!disposed)options.confirm?.(token)}}) : undefined
+    isActive:()=>!disposed && options.isActive() && !options.isParked?.(),confirm:token=>{if(!disposed)options.confirm?.(token)}}) : undefined
   async function flush() {
     if (busy) { pending=true; return }
     busy=true
@@ -77,6 +78,7 @@ export function createChartContextPublisher(options: Options) {
           sourceRetryPending=false;blockedSourceState='';lastState=''
         }
         const active=!disposed && !pageHidden && options.isActive()
+        const parked=active && options.isParked?.()===true
         const state=disposed ? lastCaptured ?? {state:'empty',candles:[],drawings:[]} : options.capture()
         lastCaptured=state
         const serialized=JSON.stringify(state)
@@ -87,7 +89,7 @@ export function createChartContextPublisher(options: Options) {
         }
         const sourcePayload=!disposed && active && changed && sourceCapable && serialized!==blockedSourceState ? options.captureSource?.() : undefined
         if(sourcePayload || sourceReceipt)reportSourceStatus(sourceStatus('source_handoff_pending'))
-        const response=await boundedPost({conversation_id:options.conversationId,view_id:viewId,sequence:++sequence,active,
+        const response=await boundedPost({conversation_id:options.conversationId,view_id:viewId,sequence:++sequence,active, ...(parked ? {conversation_parked:true} : {}),
           captured_at_ms:Date.now(),application_protocol:applications ? 'guarded-view-v1' : undefined,
           state:changed || lastActive === undefined || receipt || sourceReceipt ? state : null,
           ...(sourceCapable ? {source_protocol:'browser-source-v1'} : {}),
@@ -106,9 +108,17 @@ export function createChartContextPublisher(options: Options) {
           applications?.confirm(response.receipt);receipt=undefined
           lastState='' // Re-evaluate a deferred source handoff after a terminal application.
         }
-        if(response.application) {
-          receipt=applications?.consume(response.application,response)
-          if(receipt)pending=true
+        const delivery=response.application ?? heldDelivery
+        if(delivery) {
+          if(!disposed && options.isActive() && options.isParked?.() && delivery.expires_at_ms>=Date.now()) {
+            heldDelivery=delivery
+          } else {
+            heldDelivery=undefined
+            // A response already on the wire at the switch still belongs to A.
+            // Check the latest broker revision and local geometry before consuming it.
+            receipt=applications?.consume(delivery,response)
+            if(receipt)pending=true
+          }
         }
         if(sourceReceipt && response.source_receipt?.chart_session===sourceReceipt.chart_session
           && ['confirmed','rejected'].includes(response.source_receipt.status)) {

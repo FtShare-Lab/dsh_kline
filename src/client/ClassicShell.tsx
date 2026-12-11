@@ -39,12 +39,19 @@ export function ClassicShell({ sessions }: { sessions: Sessions }) {
   }, [])
   const list = useSyncExternalStore(listener => sessions.list.subscribe(listener), () => sessions.list.getSnapshot())
   const conversationId = currentConversationId(list)
-  return <KlineSidebar key={conversationId ?? 'no-conversation'} conversationId={conversationId} sessions={sessions} />
+  // Keep only the last two real conversation owners. The launcher has no owner.
+  const [owners, setOwners] = useState<string[]>([])
+  const recent = conversationId && owners.at(-1) !== conversationId
+    ? [...owners.filter(id => id !== conversationId), conversationId].slice(-2) : owners
+  if (recent !== owners) setOwners(recent)
+  return <>{recent.map(id => <KlineSidebar key={id} conversationId={id} sessions={sessions} parked={id !== conversationId} />)}
+    {!conversationId && <KlineSidebar sessions={sessions} parked={false} />}</>
 }
 
-function KlineSidebar({ conversationId, sessions }: { conversationId?: string; sessions: Sessions }) {
+function KlineSidebar({ conversationId, sessions, parked }: { conversationId?: string; sessions: Sessions; parked: boolean }) {
   const [state, setState] = useState<SidebarState>(readState)
-  const target = useSyncExternalStore(subscribeWorkbenchSeats, () => workbenchSeat(sessions, conversationId))
+  const offered = useSyncExternalStore(subscribeWorkbenchSeats, () => workbenchSeat(sessions, conversationId))
+  const target = parked ? undefined : offered
   const home = useRef<HTMLDivElement>(null)
   const [container] = useState(() => {
     const node = document.createElement('div')
@@ -54,12 +61,15 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
   // A stable portal keeps the live chart, viewport, drawings and agent
   // publisher intact while the host moves its surface between the two seats.
   useLayoutEffect(() => {
+    container.toggleAttribute('data-kline-parked', parked)
     const parent = target ?? home.current
     parent?.appendChild(container)
     return () => { container.remove() }
-  }, [target, container])
+  }, [target, container, parked])
   const panelOpen = state.open && !target
-  const chartVisible = state.open || !!target
+  const lastVisible = useRef(false)
+  if (!parked) lastVisible.current = state.open || !!target
+  const chartVisible = lastVisible.current
   const panelId = useId()
   const railLabel = klineTabTitle() === KLINE_TAB_TITLE_ZH
     ? (state.open ? '收起 K 线侧栏' : '打开 K 线侧栏')
@@ -76,9 +86,10 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
   const reservedWidth = panelOpen && !compact ? panelWidth : 0
 
   useEffect(() => {
+    if (parked) return
     document.documentElement.style.setProperty('--dsh-kline-sidebar-width', `${reservedWidth}px`)
     writeState(state)
-  }, [reservedWidth, state])
+  }, [reservedWidth, state, parked])
 
   useEffect(() => {
     let active = true
@@ -128,7 +139,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
       <button
         type="button"
         className={`dsh-kline-rail ${state.open ? 'is-open' : ''}`}
-        style={target ? {display:'none'} : undefined}
+        style={target || parked ? {display:'none'} : undefined}
         aria-label={railLabel}
         aria-controls={panelId}
         aria-expanded={state.open}
@@ -140,9 +151,10 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
       <aside
         id={panelId}
         className={`dsh-kline-panel ${panelOpen ? '' : 'is-hidden'}`}
-        style={{ width: panelWidth }}
+        ref={el => { if (el) el.inert = parked || !panelOpen }}
+        style={{ width: panelWidth, ...(parked ? {visibility:'hidden', pointerEvents:'none'} : {}) }}
         aria-label="K 线分析侧栏"
-        aria-hidden={!panelOpen}
+        aria-hidden={parked || !panelOpen}
       >
         {!compact && (
           <div

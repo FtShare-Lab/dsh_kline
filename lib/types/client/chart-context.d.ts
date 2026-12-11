@@ -3,6 +3,7 @@ interface Options {
     conversationId?: string;
     capture: () => any;
     isActive: () => boolean;
+    isParked?: () => boolean;
     transport?: (body: any, signal?: AbortSignal) => Promise<any>;
     viewId?: string;
     publicationTimeoutMs?: number;

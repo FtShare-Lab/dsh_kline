@@ -6,7 +6,7 @@ import { drawingInventory, observationKey } from './chart-observation.ts'
 import { sanitizeDrawingFeedback } from './drawing-feedback.ts'
 
 const TOKEN=/^[A-Za-z0-9_-]{32}$/
-export interface ApplicationView {ref:string; conversation:string; view:string; revision:number; active:boolean; ambiguous:boolean; applyCapable?:boolean; state:any}
+export interface ApplicationView {ref:string; conversation:string; view:string; revision:number; active:boolean; parked?:boolean; ambiguous:boolean; applyCapable?:boolean; state:any}
 const TERMINAL=new Set(['applied','rejected','failed','outcome_unknown'])
 export class ChartApplications {
   private runtime:string
@@ -120,6 +120,19 @@ export class ChartApplications {
     if(app.status!=='queued')return undefined // Never resend a delivery whose reply may have been lost.
     if(view.applyCapable!==true || !view.active || view.ambiguous || view.revision!==app.expected_revision || observationKey(view.state)!==observationKey(app.base_state)) {
       app.status='rejected';app.reason='dispatch_state_changed';await this.write(path,app);return undefined
+    }
+    if(view.parked) {
+      // Extend only an undelivered, fully aligned request. Limit the total wait
+      // from the original request; switching repeatedly never renews the budget.
+      if(!app.waiting_for_conversation) {
+        app.waiting_for_conversation=true;app.expires_at_ms=app.created_at_ms+10*60_000
+        await this.write(path,app)
+      }
+      return undefined
+    }
+    if(app.waiting_for_conversation) {
+      app.waiting_for_conversation=false
+      app.expires_at_ms=Math.min(app.expires_at_ms,this.now()+30_000)
     }
     const payload=await this.candidate(app)
     app.status='delivered';app.lease_id=randomBytes(24).toString('base64url');app.delivered_at_ms=this.now()
