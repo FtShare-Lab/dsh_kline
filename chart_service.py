@@ -114,6 +114,9 @@ CHART_API_ACTIONS = frozenset(
         "fetch_security_intelligence",
         "watchlist_get",
         "watchlist_save",
+        "scan_kline",
+        "drawing_templates",
+        "price_alerts",
         "market_ticker",
         "search_symbols",
         "symbol_directory",
@@ -316,6 +319,7 @@ def _http_analyze_kline(args: dict[str, Any]) -> dict[str, Any]:
 def _tool_dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name.startswith('workbench_'):
         try:
+            from tools.drawing_templates import template_drawings
             from tools.lines import LineError
             from tools.ta_functions import run_ta
             from tools.chart_functions import run_function
@@ -335,6 +339,12 @@ def _tool_dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 import asyncio
                 from tools.drawing_tasks import draw_many
                 return asyncio.run(draw_many(**args))
+            if name == 'workbench_apply_template':
+                import asyncio
+                from tools.template_store import load_template
+                from tools.drawing_tasks import draw_many
+                template = load_template(args['name'])
+                return asyncio.run(draw_many(args['context_ref'], args['symbol'], args['request_id'], template_drawings(template)))
             if name == 'workbench_prepare_edit':
                 edit = ChartEdit.model_validate(args['edit'])
                 curated = {'drawing_batch', 'drawing_history', 'horizontal_line', 'trend_line', 'channel', 'rectangle', 'fibonacci_retracement', 'labeled_polyline', 'series_line', 'price_band', 'price_pattern', 'nine_count'}
@@ -350,6 +360,21 @@ def _tool_dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
             return {'ok': False, 'error': getattr(exc, 'code', 'invalid_workbench_request'), 'message': str(exc)}
         except OSError:
             return {'ok': False, 'error': 'workbench_storage_unavailable', 'message': '绘图结果暂时无法保存，图表未修改。'}
+    if name in {"scan_kline", "drawing_templates", "price_alerts"}:
+        try:
+            if name == "scan_kline":
+                from tools.scan import ScanRequest, scan_symbols
+                from server import _resolve_symbol_input
+                return scan_symbols(ScanRequest.model_validate(args["request"]), fetch=fetch_candles, resolve=_resolve_symbol_input)
+            if name == "drawing_templates":
+                from tools.template_store import manage_templates
+                return manage_templates(**args)
+            from tools.price_alerts import manage_alerts
+            return manage_alerts(**args)
+        except (ValueError, TypeError, KeyError) as exc:
+            return {"ok": False, "error": getattr(exc, "code", "invalid_request"), "message": str(exc)}
+        except OSError:
+            return {"ok": False, "error": "user_state_unavailable", "message": "用户设置暂时无法读写，请检查磁盘空间和文件权限。"}
     if name == "calculate_chart_indicators":
         try:
             return calculate_chart_indicators(**args)
@@ -368,6 +393,8 @@ def _tool_dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 "available": bool(ftshare.get("available")),
                 "configured": bool(ftshare.get("configured")),
                 "persistent": bool(ftshare.get("persistent")),
+                "credential_source": ftshare.get("credential_source", "none"),
+                "can_clear": bool(ftshare.get("can_clear")),
                 "capabilities": ftshare_capabilities(),
                 "index_kline": ftshare_index_kline_available(),
                 "sdk_version": ftshare.get("sdk_version"),
@@ -534,6 +561,7 @@ class ChartService:
         self.port = int(self.httpd.server_address[1])
         self.thread = threading.Thread(target=self.httpd.serve_forever, name="dsh-kline-chart", daemon=True)
         self.thread.start()
+        self.alert_monitor = None
 
     def publish(self, payload: dict[str, Any]) -> tuple[str, str]:
         token = self.store.create(payload)
@@ -655,6 +683,10 @@ _registration_lock = threading.Lock()
 
 def _register_chart_service() -> None:
     service = ensure_chart_service()
+    if service.alert_monitor is None:
+        from tools.price_alerts import AlertMonitor
+        service.alert_monitor = AlertMonitor()
+        service.alert_monitor.start()
     _atomic_runtime_json(RUNTIME_SESSION_FILE, {
         "ok": True, "session": "", "process_id": os.getpid(),
         "host_process_id": HOST_PROCESS_ID,

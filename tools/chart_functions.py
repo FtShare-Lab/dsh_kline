@@ -3,6 +3,7 @@
 Results are host/view scoped, immutable, bounded, and never apply a drawing.
 """
 from __future__ import annotations
+from tools.nine_count import compact_nine_count
 
 from copy import deepcopy
 import hashlib
@@ -213,7 +214,9 @@ def _calculate(payload, function, parameters, *, candles=None, context=None):
     values = parameters.model_dump(exclude_none=True)
     values.pop("price_scale")
     if values.keys() - set(required + optional):
-        raise LineError("invalid_function_parameters", "参数不适用于该函数。")
+        unexpected = sorted(values.keys() - set(required + optional))
+        raise LineError("invalid_function_parameters",
+                        f"{function} 不支持参数：{', '.join(unexpected)}；合法参数：{', '.join(required + optional)}。")
     if any(k not in values for k in required):
         raise LineError("missing_anchor", "缺少明确锚点或边界；请向用户澄清，不自动选择。")
     if function in AUTOMATIC_ANALYSES:
@@ -328,7 +331,9 @@ def _calculate(payload, function, parameters, *, candles=None, context=None):
     normalized = {}
     if kind == "labeled_polyline":
         normalized = {"points": [{**p, "time": str(p["time"])} for p in obj["points"]]}
-        summary = {"points": deepcopy(obj["points"]), "point_count": len(obj["points"]), "automatic_wave_recognition": False}
+        from core.drawing_interpretation import polyline_interpretation
+        summary = {"points": deepcopy(obj["points"]), "point_count": len(obj["points"]), "automatic_wave_recognition": False,
+                   "interpretation": polyline_interpretation(obj["points"])}
     elif kind == "rectangle":
         normalized = {k: str(obj[k]) if k.endswith("_time") else obj[k] for k in required}
         summary = {k: obj[k] for k in required}
@@ -382,7 +387,9 @@ def run_function(context_ref, expected_revision, chart_session, symbol, function
     return {"ok": True, "result_ref": result_ref, "function": function,
             "function_version": calculation["function_version"],
             "result_usage": calculation["result_usage"],
-            "kind": calculation["kind"], "parameters": calculation["parameters"], "summary": calculation["summary"],
+            "kind": calculation["kind"], "parameters": calculation["parameters"], "summary": (
+                compact_nine_count(calculation["summary"])
+                if function == "nine_count" else calculation["summary"]),
             "data_fingerprint": record["binding"]["data_fingerprint"],
             "data_scope": {k: context.get(k) for k in ("symbol", "interval", "interval_value", "adjust", "loaded_range")},
             "calculation_ms": round((perf_counter() - started) * 1000, 3),

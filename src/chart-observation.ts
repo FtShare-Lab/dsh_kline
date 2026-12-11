@@ -46,7 +46,11 @@ export function sanitizeDataProvenance(raw: any): any {
     }
   }
   return { scope: 'browser_input_to_display', provider, source_interval: source, display_interval: display,
-    transformation, aggregation }
+    transformation, aggregation,
+    ...(typeof input?.bar_time_convention === 'string' && /^[a-z0-9_]{1,80}$/.test(input.bar_time_convention)
+      ? {bar_time_convention:input.bar_time_convention} : {}),
+    ...(typeof input?.trading_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.trading_date)
+      ? {trading_date:input.trading_date} : {}) }
 }
 
 export function sanitizeChartContext(raw: any): any {
@@ -124,6 +128,7 @@ export function sanitizeChartContext(raw: any): any {
     }
     for (const key of ['start_time', 'end_time']) if (drawing[key] != null) result[key] = time(drawing[key])
     for (const key of ['lower_price', 'upper_price']) if (drawing[key] != null) result[key] = number(drawing[key])
+    if (drawing.kind==='channel' && drawing.extend_to_latest===true) result.extend_to_latest=true
     for (const key of ['show_fill', 'show_midline']) if (typeof drawing[key] === 'boolean') result[key] = drawing[key]
     return result
   }) : []
@@ -196,6 +201,7 @@ export function drawingInventory(payload: any): any[] {
     else if (c.type === 'DRAW_AGENT_POLYLINE') d.points=c.points
     else {
       d.points=[c.from,c.to,...(c.parallel ? [c.parallel] : [])]
+      if(c.type==='DRAW_AGENT_CHANNEL' && c.extend_to_latest===true) d.extend_to_latest=true
       if(c.type==='DRAW_AGENT_CHANNEL') d.show_midline=c.show_midline
       if(c.type==='DRAW_AGENT_FIBONACCI') {d.ratios=c.ratios;d.levels=c.levels}
     }

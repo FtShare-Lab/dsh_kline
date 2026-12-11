@@ -7,7 +7,14 @@ from tools.lines import LineError
 def restore_drawings(payload, context, session, direction):
     from tools.chart_applications import read_application
 
-    receipt = read_application(context["context_ref"], session)
+    if session == context["context_ref"]:
+        raise LineError("invalid_history_reference", "history_session 不能填 context_ref；请使用原绘图操作 applied 后返回的 history_session（等于该次 candidate_chart_session）。")
+    try:
+        receipt = read_application(context["context_ref"], session)
+    except LineError as exc:
+        if exc.code == "chart_application_unavailable":
+            raise LineError(exc.code, "未找到该操作的应用记录；请使用原绘图操作 applied 后返回的 history_session，不是 context_ref 或当前图来源；未自动重发。") from None
+        raise
     if (receipt.get("status") != "applied" or receipt.get("confirmed_chart_session") != session
             or receipt.get("conversation_id") != context["conversation_id"]
             or receipt.get("view_id") != context["view_id"]):

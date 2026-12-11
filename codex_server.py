@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FT K-Line Codex MCP server.
+"""Super K-Line Codex MCP server.
 
 Desktop mode exposes a private MCP App and guarded drawing protocol.  CLI mode
 registers only analysis tools and intentionally has no chart resource or write
@@ -12,7 +12,7 @@ from contextlib import contextmanager
 import math
 import os
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 # Must precede the provider import: Codex may use an environment key or an
 # explicit file or in-memory App key, but never searches DSH/profile files.
@@ -40,7 +40,11 @@ from tools.fetch import (clear_provider_caches, data_source_capability_contract,
                          fetch_market_ticker, fetch_security_intelligence, fetch_security_workspace,
                          ftshare_index_kline_available, ftshare_status, symbol_directory, test_ftshare_connection)
 from tools.fetch import _read_ftshare_key_file, _valid_ftshare_key
+from tools.drawing_templates import template_drawings
 from tools.lines import LineError
+from tools.scan import ScanRequest, scan_symbols
+from core.stable_observation import stable_observation
+from core.result_pages import json_text, paged_result, read_data_page
 
 CLIENT = (os.environ.get("FT_KLINE_CLIENT") or "desktop").strip().lower()
 IS_CLI = CLIENT == "cli"
@@ -55,14 +59,33 @@ class ToolOutput(BaseModel):
 INSTRUCTIONS = (
     (Path(__file__).parent / "codex_runtime" / "desktop-instructions.txt").read_text(encoding="utf-8").strip()
     if not IS_CLI else
-    "Codex CLI provides FT K-Line market data, analysis and TA-Lib results only. CLI does not support interactive charts, current-chart context, or drawing writes."
+    "Codex CLI provides Super K-Line market data, analysis and TA-Lib results only. CLI does not support interactive charts, current-chart context, or drawing writes."
 )
 mcp = FastMCP("ft-kline", instructions=INSTRUCTIONS, json_response=True)
 
 
 def result(payload: dict[str, Any], text: str, *, error: bool = False, chart: bool = False) -> types.CallToolResult:
+    if not text.lstrip().startswith("{"):
+        model_payload = {key: value for key, value in payload.items() if key not in {"chart", "chart_payload"}}
+        text = text + " · " + json_text(paged_result(model_payload))
     return types.CallToolResult(content=[types.TextContent(type="text", text=text)], structuredContent=payload,
                                 _meta=APP_META if chart and not IS_CLI else None, isError=error)
+
+
+# FastMCP reads raw docstrings. Register multiline descriptions explicitly so
+# Python 3.11–3.13 expose the same text as the startup catalogs.
+@mcp.tool(name="read_data_result", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True,
+    description=(
+        "Read a paginated array from this conversation's tool result; no fetching or chart writes.\n"
+        "\n"
+        "Use result_pagination.data_result_ref and its array path. Refs expire after\n"
+        "30 minutes. Never guess refs or substitute TA/drawing result refs.\n"
+    ))
+async def read_data_result(data_result_ref: str, path: str,
+                           offset: Annotated[int, Field(ge=0)] = 0,
+                           limit: Annotated[int, Field(ge=1, le=200)] = 100) -> Annotated[types.CallToolResult, ToolOutput]:
+    data = read_data_page(data_result_ref, path, offset=offset, limit=limit)
+    return result(data, json_text(data), error=not data["ok"])
 
 
 def failure(exc: Exception) -> types.CallToolResult:
@@ -184,8 +207,9 @@ async def data_source_status() -> Annotated[types.CallToolResult, ToolOutput]:
 
 @mcp.tool(name="search_symbols", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
 async def search_symbols_tool(query: Annotated[str, Field(min_length=1, max_length=120)],
-                              limit: Annotated[int, Field(ge=1, le=20)] = 8) -> Annotated[types.CallToolResult, ToolOutput]:
-    with _session_credential(None): data = search_symbols(query, limit=limit)
+                              limit: Annotated[int, Field(ge=1, le=20)] = 8,
+                              market: Literal["CN", "HK", "US"] | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
+    with _session_credential(None): data = search_symbols(query, limit=limit, **({"market": market} if market else {}))
     return result(data, "search_symbols ok" if data.get("ok") else str(data.get("message") or data.get("error")), error=not data.get("ok", False))
 
 
@@ -282,12 +306,58 @@ async def analyze_kline_tool(symbol: str, interval: str = "day", interval_value:
     return result(_attach_chart(data, inherit_context_ref=context_ref), "analyze_kline ok", chart=True)
 
 
+@mcp.tool(name="scan_kline", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True,
+    description=(
+        "Set request.compact=true for a watchlist table. Scan up to 50 symbols, returning MA/RSI snapshots without opening or changing an App.\n"
+        "\n"
+        "input_indices maps duplicate symbols back to the input list. Per-symbol\n"
+        "errors, dates and source metadata remain explicit. No automatic rankings.\n"
+        "context_ref may reuse this conversation's App credential; omit it in CLI.\n"
+    ))
+async def scan_kline_tool(request: ScanRequest, context_ref: str | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
+    import json
+    with _session_credential(context_ref):
+        data = scan_symbols(request, fetch=fetch_candles, resolve=resolve_symbol)
+    return result(data, json.dumps(data, ensure_ascii=False, separators=(",", ":")), error=not data["ok"])
+
+
 if not IS_CLI:
     register_resource(mcp)
+    template_state = {}
+
+    @mcp.tool(name="drawing_templates", structured_output=True)
+    async def drawing_templates_tool(action: Literal["list", "save", "delete"], name: str | None = None,
+                                     drawings: list[DrawingRequest] | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
+        """Manage named target-recalculated recipes in this Codex MCP session. No DSH state is read."""
+        from tools.drawing_templates import template_operation
+        try:
+            data, _ = template_operation(template_state, action, name=name, drawings=[item.model_dump() for item in drawings] if drawings is not None else None)
+            return result({**data, "storage_scope": "codex_mcp_session"}, "drawing templates")
+        except Exception as exc: return failure(exc)
+
+    @mcp.tool(name="apply_drawing_template", structured_output=True)
+    async def apply_drawing_template_tool(context_ref: str, symbol: str, name: str, request_id: str) -> Annotated[types.CallToolResult, ToolOutput]:
+        """Recalculate a named recipe on the explicit target chart; atomic, undoable, no guessed coordinates."""
+        try:
+            item = next((item for item in template_state.get("templates", []) if item["name"] == name), None)
+            if item is None: raise LineError("template_not_found", "请先读取或保存模板。")
+            return result(draw_many_codex(STORE, context_ref, symbol, request_id, template_drawings(item)), "template task", chart=True)
+        except Exception as exc: return failure(exc)
 
     @mcp.tool(name="get_chart_context", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
-    async def get_chart_context(context_ref: str) -> Annotated[types.CallToolResult, ToolOutput]:
-        try: return result(STORE.context(context_ref), "get_chart_context ok", chart=True)
+    async def get_chart_context(context_ref: str, wait_for_stable: bool = True, detail: Literal["summary", "full", "ohlcv"] = "summary",
+                                page_size: Annotated[int, Field(ge=1, le=200, strict=True)] | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
+        """Read revision, source_chart_session and next action. Use detail=ohlcv for compact loaded bars (page_size 1–200, default 50). Continue rows via read_data_result. Use full for object inventory."""
+        from tools.context_response import context_response
+        try:
+            if page_size is not None and detail != "ohlcv":
+                raise LineError("invalid_context_arguments", "page_size 只适用于 detail=ohlcv。")
+            data = await stable_observation(lambda: STORE.context(context_ref, summary=detail == "summary", compact_rows=detail == "ohlcv"), wait=wait_for_stable)
+            if detail == "ohlcv":
+                from tools.context_response import candle_page
+                page = candle_page(data, page_size or 50)
+                return result(page, json_text(page), error=not page["ok"])
+            return result(context_response(data, summary=detail == "summary"), "get_chart_context ok", chart=True)
         except Exception as exc: return failure(exc)
 
     @mcp.tool(name="list_chart_functions", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
@@ -323,11 +393,18 @@ if not IS_CLI:
     @mcp.tool(name="draw_chart", structured_output=True)
     async def draw_chart(context_ref: str, symbol: str, request_id: str,
                          drawings: Annotated[list[DrawingRequest], Field(min_length=1, max_length=8)]) -> Annotated[types.CallToolResult, ToolOutput]:
-        """Analyze and draw 1–8 explicitly requested tools in one guarded task. Stable request_id prevents duplicates. Each tool uses shared analysis and reports applied/no_candidate. State commit and optional App receipt do not prove visible pixels. No fetching or guessed anchors."""
+        """Analyze and draw 1–8 explicitly requested tools in one guarded task. Stable request_id prevents duplicates. Each tool uses shared analysis and reports applied/no_candidate. State commit and optional App receipt do not prove visible pixels. No fetching or guessed anchors. ABC interpretation records price geometry, not Elliott subwave or wave-completion validation; failed review sequences are not drawable candidates."""
         try: return result(draw_many_codex(STORE, context_ref, symbol, request_id, drawings), "drawing task completed; check item outcomes", chart=True)
         except (LineError, ValueError, TypeError) as exc: return failure(exc)
 
-    @mcp.tool(name="prepare_chart_edit", structured_output=True)
+    @mcp.tool(name="prepare_chart_edit", structured_output=True,
+        description=(
+            "Prepare a guarded current-chart edit. Read context first, then apply and check status.\n"
+            "\n"
+            "Explicit bulk cleanup uses edit={kind:all_drawings,action:delete}; removes\n"
+            "all drawings only on this chart. Read inventory first; never silently\n"
+            "use bulk cleanup when the user requested removal of a single object.\n"
+        ))
     async def prepare_chart_edit(context_ref: str, expected_revision: Annotated[int, Field(gt=0)], chart_session: str, symbol: str,
                                  request_id: Annotated[str, Field(min_length=1, max_length=128)], edit: CodexChartEdit) -> Annotated[types.CallToolResult, ToolOutput]:
         try: return result(STORE.prepare(context_ref, expected_revision, chart_session, symbol, request_id, edit), "prepare_chart_edit ok", chart=True)
@@ -336,6 +413,12 @@ if not IS_CLI:
     @mcp.tool(name="apply_chart_edit", structured_output=True)
     async def apply_chart_edit(context_ref: str, candidate_chart_session: str) -> Annotated[types.CallToolResult, ToolOutput]:
         try: return result(STORE.apply(context_ref, candidate_chart_session), "apply_chart_edit committed; UI receipt pending", chart=True)
+        except LineError as exc:
+            if exc.code == "chart_context_unavailable":
+                return result({"ok": False, "error": exc.code, "apply_status": "outcome_unknown", "retry_mutation": False,
+                               "message": "原图表会话已关闭或过期，无法核实此前是否已应用。重新打开后先核对图形，不要重发。"},
+                              "原会话不可用，未重发", error=True)
+            return failure(exc)
         except Exception as exc: return failure(exc)
 
     @mcp.tool(name="get_chart_edit_status", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
@@ -352,7 +435,7 @@ if not IS_CLI:
         except Exception as exc: return failure(exc)
 
     APP_ACTIONS = frozenset({"activate", "observe", "close", "sync_chart_view", "analyze_kline", "search_symbols", "fetch_candles", "data_source_status",
-                             "symbol_directory", "watchlist_get", "watchlist_save", "fetch_market_ticker",
+                             "symbol_directory", "watchlist_get", "watchlist_save", "fetch_market_ticker", "scan_kline", "drawing_templates", "price_alerts", "workbench_apply_template",
                              "fetch_market_pulse", "fetch_market_board_detail", "fetch_security_intelligence",
                              "fetch_security_workspace", "fetch_comparison_candles", "market_ticker",
                              "calculate_chart_indicators", "calc_range", "analyze_key_levels", "test_ftshare_connection",
@@ -394,6 +477,22 @@ if not IS_CLI:
             elif action == "workbench_draw_many":
                 _app_context(arguments, app_instance)
                 data = draw_many_codex(STORE, **arguments)
+            elif action == "workbench_apply_template":
+                _app_context(arguments, app_instance)
+                item = next((item for item in template_state.get("templates", []) if item["name"] == arguments.get("name")), None)
+                if item is None: raise LineError("template_not_found", "请先保存模板。")
+                data = draw_many_codex(STORE, arguments["context_ref"], arguments["symbol"], arguments["request_id"], template_drawings(item))
+            elif action == "drawing_templates":
+                from tools.drawing_templates import template_operation
+                _app_context(arguments, app_instance, consume=True)
+                data, _ = template_operation(template_state, **arguments)
+                data["storage_scope"] = "codex_mcp_session"
+            elif action == "scan_kline":
+                ref = _app_context(arguments, app_instance, consume=True)
+                with _session_credential(ref): data = scan_symbols(ScanRequest.model_validate(arguments["request"]), fetch=fetch_candles, resolve=resolve_symbol)
+            elif action == "price_alerts":
+                _app_context(arguments, app_instance, consume=True)
+                data = {"ok": False, "error": "background_alerts_require_harness", "message": "后台监测需要本地 DeepSeek Harness 行情服务；Codex App 不提供关闭后推送。"}
             elif action == "workbench_prepare_edit":
                 _app_context(arguments, app_instance)
                 arguments["edit"] = CodexChartEdit.model_validate(arguments.get("edit"))

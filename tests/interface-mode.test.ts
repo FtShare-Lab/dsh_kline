@@ -106,12 +106,13 @@ test('acknowledging onboarding is once per device and does not erase chart or ke
   assert.equal(s.getItem('credential'), 'unchanged')
 })
 const html = readFileSync(new URL('../view/kline.html', import.meta.url), 'utf8')
-test('UI entry is text only, remains visible on narrow screens, and retains the product name', () => {
-  const button = html.match(/<button[^>]*id="interfaceBtn"[^>]*>(.*?)<\/button>/)?.[1]
-  assert.equal(button, '<span data-i18n="interfaceLabel">UI</span>')
-  assert.ok(!html.includes('interface-label') && !html.includes('interface-new'))
-  assert.ok(html.includes('productName: "非凸 K 线助手"'))
-  assert.ok(html.includes('productName: "FtAI K-Line"'))
+test('chart interface settings and localized tabs retain their product identity', () => {
+  assert.doesNotMatch(html, /id="interfaceBtn"|id="interfacePopover"/)
+  assert.match(html, /id="interfaceSettingsBtn"[^>]*data-settings-section="interface"[^>]*hidden/)
+  const section = html.match(/<section[^>]*id="settingsSectionInterface"[^>]*>([\s\S]*?)<\/section>/)![1]
+  for (const id of ['interfaceAutoOpen','interfaceCancel','interfaceSave','interfaceFallback']) assert.ok(section.includes('id="'+id+'"'))
+  assert.ok(html.includes('productName: "超级K线助手"'))
+  assert.ok(html.includes('productName: "Super K-Line"'))
   assert.ok(!html.includes('document.title = t("productName")'))
   const tab = readFileSync(new URL('../src/client/BetterSidebarTab.tsx', import.meta.url), 'utf8')
   assert.ok(tab.includes('title: klineTabTitle()'))
@@ -151,7 +152,7 @@ test('classic K rail cannot paint over a welcome dialog in the chart panel', () 
   const panel = Number(classic.match(/\.dsh-kline-panel \{ position: fixed; z-index: (\d+);/)?.[1])
   const rail = Number(classic.match(/\.dsh-kline-rail \{ position: fixed; z-index: (\d+);/)?.[1])
   assert.ok(Number.isFinite(panel) && Number.isFinite(rail) && panel > rail)
-  assert.match(classic, /\.dsh-kline-rail \{[^\n]*right: calc\(var\(--dsh-sidebar-width, 0px\) \+ var\(--dsh-kline-sidebar-width\) \+ 10px\)/)
+  assert.match(classic, /\.dsh-kline-rail \{[^\n]*right: calc\(var\(--dsh-sidebar-width, 0px\) \+ var\(--dsh-kline-sidebar-width\) \+ 4px\)/)
   assert.match(html, /\.welcome-backdrop \{ position: fixed; z-index: 75;/)
 })
 test('saved legacy titles migrate only in their own active session and preserve custom names', () => {
@@ -164,18 +165,25 @@ test('saved legacy titles migrate only in their own active session and preserve 
   migrateKlineTabTitle(service, {...tab,type:'editor'}, 'A')
   assert.equal(updates.length, 0)
   migrateKlineTabTitle(service, tab, 'A')
-  assert.deepEqual(updates, [['kline',{title:klineTabTitle()}]])
+  for (const title of ['非凸 K 线助手','FtAI K-Line','SuperKLine','SuperKLine · 超级K线助手']) migrateKlineTabTitle(service, {...tab,title}, 'A')
+  migrateKlineTabTitle(service, {...tab,title:klineTabTitle()}, 'A')
+  assert.deepEqual(updates, Array.from({length:5}, () => ['kline',{title:klineTabTitle()}]))
 })
-test('interface popup stays inside a narrow chart even when the trigger is not at its right edge', () => {
-  const start = html.indexOf('function positionInterfacePopover()')
-  const end = html.indexOf('\nfunction initInterfaceControls', start)
-  const panel = {offsetWidth:350, style:{} as Record<string,string>}
-  const elements = {viewShell:{getBoundingClientRect: () => ({top:0,right:390,width:390,height:600})}, interfaceBtn:{getBoundingClientRect: () => ({bottom:40,right:328})}, interfacePopover:panel}
-  const position = runInNewContext(`(${html.slice(start,end)})`, {document:{getElementById:(id: keyof typeof elements) => elements[id]}})
-  position()
-  assert.equal(panel.style.right, '28px')
-  assert.equal(panel.style.top, '46px')
-  assert.equal(panel.style.maxHeight, '542px')
+test('opening the settings section restores saved choices and clears a stale save error', () => {
+  const start = html.indexOf('function loadInterfaceSettings()')
+  const end = html.indexOf('function initInterfaceControls()',start)
+  const radios = ['classic','better-sidebar'].map(value=>({value,checked:false}))
+  const nodes: Record<string,any> = {settingsSectionInterface:{querySelectorAll:()=>radios},interfaceStatus:{},interfaceSaveStatus:{textContent:'error'},interfaceFallback:{},interfaceAutoOpen:{}}
+  const s = storage(); s.setItem(DISPLAY_MODE_KEY,'better-sidebar'); s.setItem(AUTO_OPEN_KEY,'false')
+  const load = runInNewContext('('+html.slice(start,end)+')',{window:{localStorage:s,__DSH_KLINE_INTERFACE__:{preference:'classic',available:false}},document:{getElementById:(id:string)=>nodes[id]},interfaceCurrentText:()=>'Classic'})
+  load()
+  assert.equal(radios[1].checked,true)
+  s.setItem(DISPLAY_MODE_KEY,'auto'); load()
+  assert.equal(radios[0].checked,true)
+  assert.doesNotMatch(html,/name="interfaceMode" value="auto"/)
+  assert.equal(nodes.interfaceAutoOpen.checked,false)
+  assert.equal(nodes.interfaceSaveStatus.textContent,'')
+  assert.equal(nodes.interfaceFallback.hidden,false)
 })
 test('the callable public sidebar API enables the tab even when feature metadata is stale', () => {
   assert.equal(isSidebarUsable(), false)
@@ -244,7 +252,7 @@ test('interface save validates preference, persists separate auto-open and reloa
   const init = runInNewContext(`(${html.slice(start, end)})`, {
     window: {__DSH_KLINE_INTERFACE__: {onboardingKind: () => 'none'}, localStorage:s, location:{reload: () => reloads++}, addEventListener() {}},
     document: {getElementById:node, querySelector:(query: string) => query.includes(':checked') ? {value:selection} : node('badge'), addEventListener() {}},
-    acknowledgeInterface: () => acknowledged++, closeInterfaceUpgrade() {}, setInterfaceOpen() {}, t:(key: string) => key,
+    acknowledgeInterface: () => acknowledged++, closeInterfaceUpgrade() {}, setSettingsOpen() {}, showSettingsSection() {}, t:(key: string) => key,
   })
   init()
   const save = handlers.get('interfaceSave:click')!

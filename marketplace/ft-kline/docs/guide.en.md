@@ -6,7 +6,7 @@
 
 ## Use with Codex
 
-The Codex plugin is `ft-kline`, available from the **FTShare** marketplace (`ftshare`). Add the GitHub source once, install the plugin, and use the same source for updates. No ZIP download or source build is required. This is a project-maintained marketplace, not a listing in OpenAI's official public plugin directory.
+The plugin displays as **Super K-Line** and keeps its Codex installation ID `ft-kline`. It is available from the **FTShare** marketplace (`ftshare`). Add the GitHub source once, install the plugin, and use the same source for updates. No ZIP download or source build is required. This is a project-maintained marketplace, not a listing in OpenAI's official public plugin directory.
 
 ### Install and verify
 
@@ -18,9 +18,9 @@ codex plugin marketplace add FTShare-Lab/dsh_kline --ref main
 codex plugin add ft-kline@ftshare
 ```
 
-3. Reopen Codex and ask for a daily chart and its data source. During first-time preparation, ask to check FT K-Line runtime status. Desktop users can expand the chart card, search symbols and use the drawing workbench; CLI returns data and analysis.
+3. Reopen Codex and ask for a daily chart and its data source. During first-time preparation, ask to check Super K-Line runtime status. Desktop users can expand the chart card, search symbols and use the drawing workbench; CLI returns data and analysis.
 
-After adding the source, you can also reopen the desktop app and select **FTShare → FT K-Line** in the Plugins page. Inspect the source and available plugins with:
+After adding the source, you can also reopen the desktop app and select **FTShare → Super K-Line** in the Plugins page. Inspect the source and available plugins with:
 
 ```bash
 codex plugin marketplace list
@@ -81,7 +81,7 @@ v0.6.5 adds an optional chart-panel mounting interface for host developers, with
 
 ### 1. Install and enable
 
-Find `dsh_kline` in the DeepSeek Harness plugin marketplace. If the catalog has not refreshed yet, install directly from GitHub:
+On Desktop, use the in-app plugin market. The public stable entry is still `dsh_kline`. Once Super K-Line is published, accept the rename on the existing entry. The following GitHub command applies only to standalone DSH Web:
 
 ```bash
 dsh plugin --profile web add github:FTShare-Lab/dsh_kline
@@ -91,7 +91,7 @@ The first launch prepares its runtime automatically. Later, update from the mark
 
 The plugin supports macOS, Linux, and native Windows. Install a working DSH Web host and Python 3.11 or newer first. On Windows, use the [python.org installer](https://www.python.org/downloads/windows/) with the Python Launcher enabled. Git Bash and WSL are not required. First-launch details are stored in `dsh_kline/bootstrap.log` under the user cache directory; the Windows default is `%LOCALAPPDATA%\dsh_kline\bootstrap.log`.
 
-![Install and update dsh_kline from the plugin marketplace](images/dsh-market.png)
+[![Settings and product name in the development build](images/superkline/en/settings.png)](images/superkline/en/settings.png)
 
 ### 2. Choose either entry point
 
@@ -105,9 +105,13 @@ The plugin supports macOS, Linux, and native Windows. Install a working DSH Web 
 - `Propose three anchors for a descending channel; explain the deviation and wait for my confirmation`
 - `Screen my watchlist for ABC candidates; verify one symbol's 0/A/B/C pivots on its daily chart before drawing, and tell me whether C is confirmed`
 
-**Open the workspace directly**: click the K button on the right, or choose **非凸 K 线助手 / dsh_kline** from the `+` menu where workspace Tabs are available. Search by name or ticker; exchange suffixes are not required.
+**Open the workspace directly**: click the candlestick button on the right, or choose **Super K-Line** from the `+` menu where workspace Tabs are available. Search by name or ticker; exchange suffixes are not required.
+
+Select the candlestick button to [open the sidebar](images/superkline/sidebar-closed.png). Select it again to [close the sidebar](images/superkline/sidebar-open.png).
 
 Both entry points can operate on the same new drawing objects in the active chart. In the chart toolbar, **Draw** opens the drawing workbench: choose a tool to draw the latest eligible candidate, or pick candles and enter parameters manually. Drawings appear directly and remain when the controls close. Conversations retain separate chart states; watchlists remain user-level data.
+
+Manual drawings and chart preferences are saved locally for each workspace. DSH Desktop uses its own app storage. DSH Web uses the storage for the current site in your browser. Open **Settings → Overview & guide → Data & backup** to export watchlists, manual price levels and chart preferences. The export excludes drawings created by the drawing workbench or an AI agent.
 
 ## Using the chart
 
@@ -119,11 +123,15 @@ Both entry points can operate on the same new drawing objects in the active char
 6. Select the star beside a symbol to add it to a watchlist.
 7. Under **Compare**, search for stocks, indices, or ETFs, or use an index shortcut to add lines to the main chart.
 
-Where a **UI** menu is available, choose Automatic, Classic sidebar, or workspace Tab. Automatic uses the best interface your current Harness supports; when Tabs are unavailable, the regular K-line sidebar continues to work.
+In **Settings → Chart interface**, choose Classic sidebar or Workspace tab and set whether to open the chart after analysis. Select **Save and reload** to apply. The refresh button beside the settings gear updates the current page’s data.
+
+Select **Super K-Line** in the side workspace to open the current chart. This also works with the classic sidebar as your default. Closing or switching away from the tab restores the previous sidebar state.
+
+[View the chart interface settings in DSH Desktop](images/superkline/en/interface.png)
 
 ### Sidebar compatibility
 
-Newer DeepSeek Harness versions provide native right-sidebar tabs: **Better Sidebar is not required**. Choose **Workspace tab** under **UI**; the classic K sidebar remains the default. Older hosts may use a compatible Better Sidebar integration, sharing the same chart content. Native auto-open was tested on DSH 0.2.1-rc.5, a prerelease host; this does not establish compatibility with every host version.
+Newer DeepSeek Harness versions provide native right-sidebar tabs: **Better Sidebar is not required**. Choose **Workspace tab** in **Settings → Chart interface**; the classic K sidebar remains the default. Older hosts may use a compatible Better Sidebar integration, sharing the same chart content. Native auto-open was tested on DSH 0.2.1-rc.5, a prerelease host; this does not establish compatibility with every host version.
 
 ## Quotes and data sources
 

@@ -130,17 +130,19 @@ test('MCP App consumes the ChatGPT compatibility result when ui/initialize has n
 })
 
 test('updates received during the initial render are replayed on mount before acknowledging them', async () => {
-  const listeners = new Map(), rendered = [], sent = []
+  const listeners = new Map(), rendered = [], sent = [], history = []
   const initial = { context_ref: 'ctx', chart_session: 's1', revision: 1, chartCommands: [] }
   const parent = { postMessage(message) {
     sent.push(message)
     if (message.id) queueMicrotask(() => listeners.get('message')({ source: parent, data: {
       jsonrpc: '2.0', id: message.id, result: message.method === 'ui/initialize'
         ? { toolResult: { structuredContent: initial } }
-        : { structuredContent: { ok: true, context_ref: 'ctx', chart_session: 's2', revision: 2 } },
+        : { structuredContent: { ok: true, context_ref: 'ctx', chart_session: 's2', revision: 2, ...(message.params?.arguments?.action === 'ack_render' ? { ui_receipt: 'rendered' } : {}) } },
     } }))
   } }
   const window = { parent, fetch: async () => ({}), addEventListener(type, handler) { listeners.set(type, handler) },
+    __DSH_KLINE_CHANGE_TARGETS__: () => { assert.deepEqual(rendered, []); return [{id:'P', label:'W-X-Y'}] },
+    __DSH_KLINE_RECORD_DRAWING__: (token, _event, _ids, targets) => history.push({token, targets}),
     handleToolResult: async result => rendered.push(result.structuredContent.revision) }
   const document = { readyState: 'complete', createElement: () => ({ dataset: {} }), getElementById: () => null,
     querySelector: () => null, documentElement: { lang: 'en' } }
@@ -155,6 +157,7 @@ test('updates received during the initial render are replayed on mount before ac
   await window.__FT_KLINE_APP__.mounted()
   assert.deepEqual(rendered, [2])
   assert.equal(sent.filter(item => item.params?.arguments?.action === 'ack_render').length, 1)
+  assert.deepEqual(history,[{token:'candidate',targets:[{id:'P',label:'W-X-Y'}]}])
   listeners.get('message')(delivery)
   assert.deepEqual(rendered, [2])
 })

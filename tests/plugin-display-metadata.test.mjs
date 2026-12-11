@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs'
 
 test('DSH can resolve localized names and a self-contained K-line avatar from the installed package',()=>{
   const pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url)))
-  assert.equal(pkg.name,'@ftshare-lab/dsh-kline')
-  for(const [lang,title] of [['zh','非凸 K 线助手'],['en','FT K-Line']]) {
-    const url=import.meta.resolve(`@ftshare-lab/dsh-kline/locale/${lang}.json`)
+  assert.equal(pkg.name,'superkline')
+  for(const [lang,title] of [['zh','超级K线助手'],['en','Super K-Line']]) {
+    const url=import.meta.resolve(`superkline/locale/${lang}.json`)
     const meta=JSON.parse(readFileSync(new URL(url))).meta
     assert.equal(meta.title,title)
     assert.match(meta.description,lang==='zh'?/^免费行情数据/:/^Free market data/)
@@ -27,4 +27,19 @@ test('shipped header and welcome embed the same packaged icon without a new HTTP
   assert.equal(images.length,2)
   const icon=readFileSync(new URL('../assets/dsh-kline-icon.svg',import.meta.url),'utf8')
   for(const image of images)assert.equal(Buffer.from(image[1],'base64').toString('utf8'),icon)
+})
+
+test('single-name catalog entries use the same brand and retain their installation IDs',()=>{
+  const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'))
+  const market=read('../docs/market-listing.json')
+  assert.equal(market.name,'Super K-Line')
+  assert.equal(market.npm,'superkline')
+  assert.deepEqual(market.previousNpm,['@ftshare-lab/dsh-kline'])
+  assert.match(market.description.zh,/超级K线助手/)
+  const codex=read('../plugins/ft-kline/.codex-plugin/plugin.json')
+  const plugin=read('../plugins/ft-kline/plugin.json')
+  assert.equal(codex.interface.displayName,'Super K-Line')
+  assert.equal(plugin.extensions['com.openai'].interface.displayName,codex.interface.displayName)
+  assert.equal(codex.name,'ft-kline')
+  assert.equal(plugin.name,codex.name)
 })

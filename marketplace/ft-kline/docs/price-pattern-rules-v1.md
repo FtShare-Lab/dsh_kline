@@ -38,3 +38,5 @@
 旧平台候选、普通矩形及已存对象不迁移。新保存对象是快照；行情或绑定变化会使待保存引用过期，已存快照保留原截止日，更新需重新分析。每图至多 20 个价格形态组及 1 个九转组。本版不提供 DeMARK 13 Countdown、目标价、胜率、自动交易、全市场扫描或后台提醒。
 
 参考：[双顶](https://www.tradingview.com/support/solutions/43000653211-chart-pattern-double-top/)、[头肩](https://www.tradingview.com/support/solutions/43000653213-chart-pattern-head-and-shoulders/)、[平台](https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/rectangle)、[九转比较口径](https://qhweb.eastmoney.com/help/2437550.html)。
+
+历史图例见 [MSFT 平台上破确认（v0.6.9 界面）](images/platform-breakout-msft-v0.6.9.png)。

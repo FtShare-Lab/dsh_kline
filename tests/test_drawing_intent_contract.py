@@ -42,7 +42,9 @@ class DrawingIntentContractTests(unittest.TestCase):
     def test_intersection_guidance_does_not_claim_union_coverage(self):
         # Contract visibility only; a real host retest is still required.
         context = next(t for t in asyncio.run(server.mcp.list_tools()) if t.name == "get_chart_context")
-        for guidance in (server.mcp.instructions, context.description):
+        from pathlib import Path
+        guide = (Path(server.__file__).parent / "docs/chart-functions.md").read_text()
+        for guidance in (server.mcp.instructions, guide):
             self.assertIn("EVERY body", guidance)
             self.assertIn("does NOT imply a gap uncovered by ANY body", guidance)
             self.assertIn("difference is not an uncovered gap", guidance)
@@ -60,8 +62,9 @@ class DrawingIntentContractTests(unittest.TestCase):
         self.assertIn("region_start_time/region_end_time", context.description)
         self.assertIn("NOT another market fetch", context.description)
         self.assertIn("boundary_evidence", context.description)
-        self.assertIn("lower>upper is EMPTY", context.description)
-        self.assertIn("Never turn exists=false/relation=empty", context.description)
+        self.assertIn("detail=ohlcv", context.description)
+        self.assertLess(len(context.description), 900)
+        self.assertLess(len(next(t for t in tools if t.name == "prepare_chart_edit").description), 900)
         self.assertIn("AFTER the user approves", next(t for t in tools if t.name == "prepare_chart_edit").description)
 
 

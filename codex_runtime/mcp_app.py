@@ -112,12 +112,13 @@ def _bridge() -> str:
       return;
     }
     if (!mounted) { buffered = { payload, candidate }; return; }
+    const targets = candidate ? window.__DSH_KLINE_CHANGE_TARGETS__?.(payload.chartCommands) : undefined;
     await window.handleToolResult({ structuredContent: payload });
     lastDeliveryKey = deliveryKey;
     await refreshObservation().catch(console.warn);
     if (candidate) {
       const receipt = await action('ack_render', { context_ref: payload.context_ref, candidate_chart_session: candidate, rendered: true }).catch(() => null);
-      if (receipt?.ui_receipt === 'rendered') window.__DSH_KLINE_RECORD_DRAWING__?.(candidate, payload.drawing_history_event || null, payload.drawing_focus_ids || []);
+      if (receipt?.ui_receipt === 'rendered' && window.__DSH_CHART_SESSION__ === payload) window.__DSH_KLINE_RECORD_DRAWING__?.(candidate, payload.drawing_history_event || null, payload.drawing_focus_ids || [], targets);
     }
   };
   const sessionOnlyPresentation = () => {
@@ -193,7 +194,7 @@ def mcp_app_html() -> str:
 
 
 def register_resource(mcp) -> None:
-    @mcp.resource(APP_RESOURCE_URI, name="ft_kline_chart_v7", title="FT K-Line", mime_type=MCP_APP_MIME, meta=APP_META)
+    @mcp.resource(APP_RESOURCE_URI, name="ft_kline_chart_v7", title="Super K-Line", mime_type=MCP_APP_MIME, meta=APP_META)
     def chart_resource() -> str:
         return mcp_app_html()
 

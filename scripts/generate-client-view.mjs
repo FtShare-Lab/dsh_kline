@@ -35,6 +35,7 @@ import { mergeHorizontalLineSnapshot } from './horizontal-lines'
 import { createChartContextPublisher } from './chart-context'
 import { collectDrawingFeedback } from '../drawing-feedback'
 import { drawingSourceKey } from '../chart-observation'
+import { rememberConfirmedDrawings, restoreConfirmedDrawings, markConfirmedDrawingReopen } from './drawing-library'
 export const PACKAGE_VERSION = ${JSON.stringify(packageJson.version)}
 
 const VIEW_STYLE = ${JSON.stringify(scopedStyle)}
@@ -46,6 +47,7 @@ export function mountKlineView(root, payload, dependencies = {}) {
   const host = root.host
   const storagePrefix = 'dsh-kline:conversation:' + encodeURIComponent(dependencies.conversationId || '')
   const viewKey = storagePrefix + ':view'
+  const drawingKey = storagePrefix + ':confirmed-drawings:v1'
   let restored = false
   try {
     const saved = JSON.parse(globalThis.localStorage.getItem(viewKey) || 'null')
@@ -61,13 +63,22 @@ export function mountKlineView(root, payload, dependencies = {}) {
       restored = true
     }
   } catch {}
+  if (!restored) {
+    try { payload = restoreConfirmedDrawings(globalThis.localStorage, drawingKey, payload) || payload } catch {}
+  }
+  // A confirmed saved view may outlive the host PID after an app upgrade.
+  // Rebind it through the original receipt; this flag grants no write authority.
+  payload = markConfirmedDrawingReopen(payload)
   if (payload?.drawing_guard || payload?.view_source_guard || payload?._live_application_pending) throw new Error('缓存中的绘图候选尚未确认，不能直接渲染。')
   const controller = new AbortController()
   dependencies.restored = restored
   dependencies.saveView = next => {
     if (controller.signal.aborted || next?._live_application_pending) return
     dependencies.onIdentity?.(next.symbol, next.name)
-    try { globalThis.localStorage.setItem(viewKey, JSON.stringify({ session: dependencies.chartSession, payload: next })) } catch {}
+    try {
+      globalThis.localStorage.setItem(viewKey, JSON.stringify({ session: dependencies.chartSession, payload: next }))
+      rememberConfirmedDrawings(globalThis.localStorage, drawingKey, next)
+    } catch {}
   }
   dependencies.storage = {
     getItem: key => globalThis.localStorage.getItem(key === 'dsh-kline.workspace.v1' ? storagePrefix + ':workspace' : key),
@@ -94,6 +105,7 @@ export function mountKlineView(root, payload, dependencies = {}) {
     // becoming an agent conversation ID.
     conversationId: dependencies.ownerConversationId ?? dependencies.conversationId,
     capture: () => captureChartContext(lastChartPayload?._live_chart_session || dependencies.chartSession),
+    isParked: () => !!host.closest('[data-kline-parked]'),
     isActive: () => !controller.signal.aborted && host.isConnected && globalThis.document.visibilityState !== 'hidden'
       && (dependencies.isVisible?.() ?? true),
     apply: (next, token) => applyLiveDrawingCommands(next, token),
@@ -102,7 +114,7 @@ export function mountKlineView(root, payload, dependencies = {}) {
     bindSource: (token, previous) => bindLiveChartSource(token, previous),
     confirmSource: (token, confirmed) => confirmLiveChartSource(token, confirmed),
     onSourceStatus: status => renderLiveSourceStatus(status),
-    onPublished: publication => { window.__DSH_KLINE_OBSERVATION__ = publication; renderDrawingWorkbench?.(); renderDrawingInteraction?.() },
+    onPublished: publication => { window.__DSH_KLINE_OBSERVATION__ = publication; renderDrawingNotice(publication.drawing_notice); renderDrawingWorkbench?.(); renderDrawingInteraction?.() },
     feedback: () => collectDrawingFeedback(lastChartPayload, captureChartContext(lastChartPayload?._live_chart_session || dependencies.chartSession), kchart),
   })
   window.__DSH_KLINE_DRAWING_FEEDBACK__ = (next, previous, phase) => collectDrawingFeedback(next,

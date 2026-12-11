@@ -1,7 +1,9 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useChartReference } from './chart-session-resolver'
+import { ClassicChartTab } from './ClassicChartTab'
 import { KlineTabContent } from './BetterSidebarTab'
 import type { ClientContext } from './client-context'
+import { klineTabTitle, KLINE_TAB_TITLE_ZH } from './sidebar-integration'
 import { currentConversationId, type Sessions } from './conversation'
 import { InterfaceContext, readAutoOpen, readDisplayMode, resolveDisplayMode } from './mode-preferences'
 import { readHostOptions, subscribeHostOptions } from './host-options.ts'
@@ -22,7 +24,7 @@ import type { NativeTabBodyProps, SidebarRightService, SidebarRightTabsService, 
  *
  * A registered tab can still be opened while the user chose Classic mode, or
  * remain mounted while the host changes Sessions. Only the active conversation
- * in Tab mode may publish a chart; otherwise show a harmless explanation.
+ * can host its chart. Classic mode lends its mounted chart to the visible tab.
  * When that conversation owns the tab, visibility is passed through so a
  * collapsed column does not discard the chart's viewport.
  */
@@ -36,10 +38,10 @@ export function NativeKlineTabBody({ sessionId, sessions, useTabInfo }: NativeTa
   return (
     <InterfaceContext.Provider value={{ preference, mode, available: true }}>
       <div data-dsh-kline-tab="" style={{ width: '100%', height: '100%', minHeight: 0, overflow: 'hidden' }}>
-        {mode !== 'better-sidebar'
-          ? <div role="status" style={{ padding: 16 }}>当前使用经典 K 线侧栏；请在图表右上角「UI」切换为 Tab 模式。 / Switch to Tab mode in the chart UI.</div>
-          : activeConversation !== sessionId
-            ? <div role="status" style={{ padding: 16 }}>请先打开此 Tab 所属的对话。 / Open the conversation that owns this tab.</div>
+        {activeConversation !== sessionId
+          ? <div role="status" style={{ padding: 16 }}>{klineTabTitle() === KLINE_TAB_TITLE_ZH ? '请先打开此标签所属的对话。' : 'Open the conversation that owns this tab.'}</div>
+          : mode === 'classic'
+            ? <ClassicChartTab sessions={sessions} conversationId={sessionId} visible={visible} />
             : <KlineTabContent key={sessionId} sessions={sessions} conversationId={sessionId} visible={visible} />}
       </div>
     </InterfaceContext.Provider>

@@ -162,7 +162,7 @@ test('news and company page refresh dispatch only one forced information request
       loadMarketTicker: () => { throw Error('info retry must not wait for ticker') },
       openSymbol: () => { throw Error('info retry must not replace chart') },
     }
-    const refresh = runInNewContext(source('async function refreshMarketData(', 'function marketRefreshButtonMarkup(') + '; refreshMarketData', state)
+    const refresh = runInNewContext(source('async function refreshMarketData(', 'function syncMarketRefreshButton(') + '; refreshMarketData', state)
     const pending = refresh()
     assert.equal(state.chartDataRefreshInFlight, true)
     await refresh()
@@ -266,15 +266,13 @@ test('a pending prefetch has a deadline and reports its failure without starting
   assert.equal(context.prefetchedWorkspaces.size, 0)
 })
 
-test('the footer busy state follows the selected page instead of a background news request', () => {
-  const context = { activeSecurityTab: 'news', securityWorkspaceLoading: true, chartDataRefreshInFlight: false, t: String, escapeHtml: String }
-  const icon = source('function reloadIconMarkup(', 'function workspaceReloadButton(')
-  const render = runInNewContext(icon + source('function marketRefreshButtonMarkup(', 'function renderMarketTicker(') + '; marketRefreshButtonMarkup', context)
-  assert.match(render(), /disabled/)
-  context.activeSecurityTab = 'chart'
-  assert.doesNotMatch(render(), /disabled/)
-  context.activeSecurityTab = 'news'
-  context.securityWorkspaceLoading = false
-  assert.doesNotMatch(render(), /disabled/)
+test('the toolbar refresh state follows the selected page instead of a background news request', () => {
+  const attrs:Record<string,string> = {}
+  const button={disabled:false,title:'',setAttribute:(k:string,v:string)=>{attrs[k]=v},classList:{toggle(){}}}
+  const context = {activeSecurityTab:'news',securityWorkspaceLoading:true,chartDataRefreshInFlight:false,t:String,document:{getElementById:()=>button}}
+  const sync=runInNewContext(source('function syncMarketRefreshButton(', 'function renderMarketTicker(')+'; syncMarketRefreshButton',context)
+  sync(); assert.equal(button.disabled,true); assert.equal(attrs['aria-busy'],'true'); assert.equal(attrs['aria-label'],'refreshing')
+  context.activeSecurityTab='chart'; sync(); assert.equal(button.disabled,false); assert.equal(attrs['aria-label'],'refresh')
+  context.activeSecurityTab='news'; context.securityWorkspaceLoading=false; sync(); assert.equal(button.disabled,false)
   assert.match(source('function renderSecurityWorkspace(', 'function workspaceHasContent('), /renderMarketTicker\(\)/)
 })

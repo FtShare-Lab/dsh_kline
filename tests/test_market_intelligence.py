@@ -62,7 +62,7 @@ def test_market_pulse_uses_latest_market_reading_and_industry_flows():
         result = f.fetch_market_pulse()
     pulse = result["market_pulse"]
     assert pulse["as_of"] == "20260908"
-    assert pulse["flows"] == [{"title": "上证指数", "value": "12.5", "detail": "20260908", "change": "0.30%"}]
+    assert pulse["flows"] == [{"title": "上证指数", "value": "12.5", "detail": "20260908", "change": "0.30%", "as_of": "2026-09-08"}]
     assert [item["title"] for item in pulse["hot_sectors"]] == ["白酒", "半导体"]
     assert pulse["hot_sectors"][0]["value"] == "20.5"
     assert pulse["hot_sectors"][0]["change"] == "3.20%"
@@ -265,7 +265,7 @@ def test_security_intelligence_isolated_sections_and_industry_linkage():
         company_list=lambda **_: [{"stock_name": "贵州茅台", "industry": "白酒"}],
         eastmoney_stock_flow=lambda **_: _rows("主力净流入"),
         limit_event_timeline_3s=lambda **_: _rows("涨停事件", event="触及涨停"),
-        ths_industry_daily_flow=lambda **kwargs: _rows(kwargs["sector_name"]),
+        ths_industry_daily_flow=lambda **kwargs: _rows(kwargs["board_name"]),
         supply_chain_subsubindustry_companies=lambda **kwargs: _rows("同类公司", industry=kwargs["subindustry_name"]),
     )
     with patch.object(f, "ftshare_available", return_value=True), patch.object(f, "_ftshare_market_api", return_value=market), patch.object(f, "_symbol_name", return_value="贵州茅台"):
@@ -288,8 +288,8 @@ def test_security_intelligence_turns_dated_flow_series_into_useful_history_cards
     )
     with patch.object(f, "ftshare_available", return_value=True), patch.object(f, "_ftshare_market_api", return_value=market), patch.object(f, "_symbol_name", return_value="招商银行"):
         intelligence = f.fetch_security_intelligence("600036.XSHG")["security_intelligence"]
-    assert intelligence["sector"]["flow"] == [{"title": "09-09", "value": "3.79", "change": "0.14%", "detail": "领涨 张家港行 1.59%", "tone": "up"}]
-    assert intelligence["flows"] == [{"title": "09-08", "value": "657.54万", "change": "0.33%", "detail": "收盘 40.9 · -0.41%", "tone": "up"}]
+    assert intelligence["sector"]["flow"] == [{"title": "09-09", "as_of": "2026-09-09", "date_basis": "provider_record_date", "value": "3.79", "change": "0.14%", "detail": "领涨 张家港行 1.59%", "tone": "up"}]
+    assert intelligence["flows"] == [{"title": "09-08", "as_of": "2026-09-08", "date_basis": "provider_record_date", "value": "657.54万", "change": "0.33%", "detail": "收盘 40.9 · -0.41%", "tone": "up"}]
 
 
 def test_etf_uses_its_own_candle_endpoint_and_seed_search():
@@ -333,3 +333,22 @@ def test_etf_minutes_use_the_provider_short_exchange_suffix():
     assert result["ok"]
     assert result["instrument_type"] == "etf"
     assert calls and calls[0]["symbol"] == "510300.SH"
+
+
+def test_industry_flow_queries_board_name_and_excludes_other_industries_or_conflicting_days():
+    captured={}
+    def industry(**kwargs):
+        captured.update(kwargs)
+        return [{'board_name':'银行','trade_date':'20261210','net_amount':3},
+                {'board_name':'其他','trade_date':'20261210','net_amount':-17.91},
+                {'board_name':'银行','trade_date':'20261209','net_amount':2},
+                {'board_name':'银行','trade_date':'20261209','net_amount':4}]
+    market=SimpleNamespace(company_list=lambda **_:[{'industry':'银行'}],eastmoney_stock_flow=lambda **_:[],
+        ths_stock_daily_flow=lambda **_:[],limit_event_timeline_3s=lambda **_:[],ths_industry_daily_flow=industry,
+        supply_chain_subsubindustry_companies=lambda **_:[])
+    with patch.object(f,'ftshare_available',return_value=True),patch.object(f,'_ftshare_market_api',return_value=market),patch.object(f,'_symbol_name',return_value='招商银行'):
+        result=f.fetch_security_intelligence('600036.XSHG')
+    assert captured['board_name']=='银行' and 'sector_name' not in captured
+    flow=result['security_intelligence']['sector']['flow']
+    assert len(flow)==1 and flow[0]['as_of']=='2026-12-10'
+    assert result['sections']['sector']['errors'][0]['code']=='industry_flow_identity_mismatch'

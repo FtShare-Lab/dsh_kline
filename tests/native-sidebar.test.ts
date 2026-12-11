@@ -73,6 +73,15 @@ test('the guide entry is how a person reaches the chart without any floating lau
   const [entry] = nativeTabDefinition().guide ?? []
   assert.ok(entry, 'the type contributes a guide entry')
   assert.equal(entry.id, NATIVE_TAB_ID)
+  const logo = entry.icon({ size: 26 })
+  assert.equal(logo.type, 'svg')
+  assert.equal(logo.props.width, 26)
+  assert.equal(logo.props['aria-hidden'], true)
+  const [candles, trend] = logo.props.children
+  assert.deepEqual(logo.props.children.map((child: {type: string}) => child.type), ['g', 'path'])
+  assert.equal(candles.props.children.filter((child: {type: string}) => child.type === 'rect').length, 4)
+  assert.match(candles.props.style.color, /light-dark\(/)
+  assert.match(trend.props.style.color, /light-dark\(/)
   assert.equal(entry.order, 120)
   assert.equal(entry.title(), klineTabTitle(globalThis.navigator?.language ?? ''))
   assert.equal(entry.description?.(), nativeTabDescription(globalThis.navigator?.language ?? ''))
@@ -178,11 +187,11 @@ test('without a usable host the plugin registers nothing and disposes safely', (
   assert.doesNotThrow(() => tab.dispose())
 })
 
-test('the body only mounts the active conversation in Tab mode and passes visibility down', () => {
+test('the active tab borrows the classic chart or mounts tab content, with host visibility and ownership checks', () => {
   assert.match(nativeSource, /const visible = useTabInfo\(\)\.tab\.visible/)
   assert.match(nativeSource, /const mode = resolveDisplayMode\(preference, true, host\)/)
   assert.match(nativeSource, /const activeConversation = useSyncExternalStore\(subscribe, \(\) => currentConversationId\(sessions\.list\.getSnapshot\(\)\)\)/)
-  assert.match(nativeSource, /mode !== 'better-sidebar'/)
+  assert.match(nativeSource, /mode === 'classic'\s*\? <ClassicChartTab sessions=\{sessions\} conversationId=\{sessionId\} visible=\{visible\} \/>/)
   assert.match(nativeSource, /activeConversation !== sessionId/)
   assert.match(nativeSource, /<KlineTabContent key=\{sessionId\} sessions=\{sessions\} conversationId=\{sessionId\} visible=\{visible\} \/>/)
   assert.ok(!nativeSource.includes('{visible && <KlineTabContent'))

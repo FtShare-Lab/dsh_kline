@@ -8,11 +8,36 @@ from unittest.mock import patch
 
 import chart_service
 import server
-from tools.chart_context import read_chart_context
+from tools.chart_context import read_chart_context, read_current_chart_context
 from tools.lines import LineError
 
 
 class ChartContextTests(unittest.TestCase):
+    def test_read_only_remount_handoff_is_same_conversation_and_never_loosens_strict_write_reads(self):
+        current = deepcopy(self.record)
+        current.update(context_ref="c" * 32, view_id="d" * 32)
+        self.record.update(active=False, replacement_context_ref=current["context_ref"])
+        self.save()
+        path = self.path.parent / (current["context_ref"] + ".json")
+        path.write_text(json.dumps(current))
+        result = read_current_chart_context(self.token)
+        self.assertEqual(result["context_ref"], current["context_ref"])
+        self.assertTrue(result["context_reference_updated"])
+        with self.assertRaises(LineError) as strict:
+            read_chart_context(self.token)
+        self.assertEqual(strict.exception.code, "chart_view_inactive")
+        for patch in ({"conversation_id": "foreign"}, {"ambiguous": True}, {"observed_at_ms": 1}, {"active": False}):
+            path.write_text(json.dumps({**current, **patch}))
+            with self.assertRaises(LineError) as unsafe:
+                read_current_chart_context(self.token)
+            self.assertEqual(unsafe.exception.code, "chart_view_inactive")
+
+    def test_time_display_retains_explicit_bar_convention(self):
+        self.record["state"]["data_provenance"] = {"provider":"ftshare", "bar_time_convention":"session_date_at_midnight_local", "trading_date":"2026-12-09"}
+        self.save()
+        result = read_chart_context(self.token)
+        self.assertEqual(result["time_display"]["bar_time_convention"], "session_date_at_midnight_local")
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
@@ -131,11 +156,35 @@ class ChartContextTests(unittest.TestCase):
         self.assertNotIn("private-secret", json.dumps(result))
         self.assertFalse(result["drawings"][0]["context_editable"]); self.assertFalse(result["render_verified"])
 
+    def test_ohlcv_pages_freeze_rows_at_one_revision(self):
+        from core.result_pages import read_data_page
+        data = asyncio.run(server.get_chart_context(self.token, detail="ohlcv", page_size=2, wait_for_stable=False)).structuredContent
+        self.assertEqual(data["columns"], ["time","open","high","low","close","volume"])
+        expected = [[row[k] for k in data["columns"]] for row in self.record["state"]["candles"]]
+        self.assertEqual(data["rows"], expected[:2])
+        self.assertEqual(data["total_rows"], 4)
+        self.assertNotIn("time_display", data)
+        self.record["revision"] += 1
+        self.record["state"]["candles"][-1]["volume"] += 10
+        self.save()
+        ref = data["result_pagination"]["data_result_ref"]
+        with patch("server.fetch_candles", side_effect=AssertionError("no refetch")):
+            self.assertEqual(read_data_page(ref, "rows", offset=2)["items"], expected[2:])
+        self.assertTrue(asyncio.run(server.get_chart_context(self.token, detail="ohlcv", candle_scope="none")).isError)
+
     def test_public_tool_is_read_only_and_never_fetches_or_publishes(self):
         before = self.path.read_text()
         with patch("server.fetch_candles", side_effect=AssertionError("no fetch")), patch("server.publish_chart", side_effect=AssertionError("no publish")):
             result = asyncio.run(server.get_chart_context(self.token))
             self.assertTrue(result.structuredContent["ok"])
+            brief = result.structuredContent
+            full = asyncio.run(server.get_chart_context(self.token, detail="full")).structuredContent
+            scoped = asyncio.run(server.get_chart_context(self.token, candle_scope="none")).structuredContent
+            self.assertEqual((brief["detail"], full["detail"], scoped["detail"]), ("summary", "full", "full"))
+            self.assertEqual(brief["revision"], full["revision"])
+            self.assertFalse({"candles", "drawing_anchors", "time_display", "drawings"} & brief.keys())
+            self.assertLess(len(json.dumps(brief)), len(json.dumps(full)) // 2)
+            self.assertTrue(asyncio.run(server.get_chart_context(self.token, detail="summary", limit=1)).isError)
             missing = asyncio.run(server.get_chart_context("x" * 32)); self.assertTrue(missing.isError)
         self.assertEqual(self.path.read_text(), before)
         tools = asyncio.run(server.mcp.list_tools())

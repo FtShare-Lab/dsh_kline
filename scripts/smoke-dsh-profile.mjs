@@ -21,7 +21,7 @@ let installArchive = archive
 const nested = process.argv.includes('--nested')
 if (nested) {
   const bundle = join(scratch, 'bundle 安装')
-  const packageRoot = join(bundle, 'node_modules', '@ftshare-lab', 'dsh-kline')
+  const packageRoot = join(bundle, 'node_modules', 'superkline')
   await mkdir(packageRoot, { recursive: true })
   // Git-for-Windows tar can replace Unicode argv paths with '?'. Python's
   // native Unicode file APIs keep the actual nested-install fixture intact.
@@ -37,15 +37,15 @@ with tarfile.open(sys.argv[1]) as archive:
   const extracted = spawnSync(process.env.DSH_KLINE_TEST_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
     ['-c', extract, archive, packageRoot], { encoding: 'utf8', windowsHide: true })
   assert.equal(extracted.status, 0, extracted.stderr)
-  const prefix = './node_modules/@ftshare-lab/dsh-kline/'
+  const prefix = './node_modules/superkline/'
   const patch = (await readFile(join(packageRoot, 'cordis.patch.yml'), 'utf8'))
     .replace("name: './scripts/dsh-mcp-plugin.mjs'", `name: '${prefix}scripts/dsh-mcp-plugin.mjs'`)
-    .replace("name: '@ftshare-lab/dsh-kline'", `name: '${prefix}lib/index.js'`)
+    .replace("name: 'superkline'", `name: '${prefix}lib/index.js'`)
   await writeFile(join(bundle, 'cordis.patch.yml'), patch)
   const version = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8')).version
   await writeFile(join(bundle, 'package.json'), JSON.stringify({ name: '@ftshare-lab/kline-nested-smoke', version: '1.0.0',
-    dsh: { bundle: { patch: './cordis.patch.yml' } }, dependencies: { '@ftshare-lab/dsh-kline': version },
-    bundledDependencies: ['@ftshare-lab/dsh-kline'], files: ['cordis.patch.yml'] }))
+    dsh: { bundle: { patch: './cordis.patch.yml' } }, dependencies: { 'superkline': version },
+    bundledDependencies: ['superkline'], files: ['cordis.patch.yml'] }))
   const packed = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
     ['pack', '--ignore-scripts', '--json', '--pack-destination', scratch],
     { cwd: bundle, encoding: 'utf8', shell: process.platform === 'win32', windowsHide: true })
@@ -76,7 +76,7 @@ const install = spawnSync(process.execPath, [dshBin, 'plugin', '--profile', 'web
 })
 assert.equal(install.status, 0, `isolated DSH plugin install failed:\n${scrub(install.stderr + install.stdout)}`)
 if (nested) {
-  const profileRoot = join(dshHome, 'profiles', 'web', 'node_modules', '@ftshare-lab', 'dsh-kline')
+  const profileRoot = join(dshHome, 'profiles', 'web', 'node_modules', 'superkline')
   await assert.rejects(readFile(join(profileRoot, 'package.json')), { code: 'ENOENT' })
 }
 

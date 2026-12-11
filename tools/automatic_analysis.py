@@ -55,7 +55,9 @@ def analyze_automatic(function: str, candles: list[dict[str, Any]], *,
         raise LineError("unknown_chart_function", "未知自动绘图分析函数。")
     values = dict(parameters or {})
     if values.keys() - set(spec.required + spec.optional):
-        raise LineError("invalid_function_parameters", "参数不适用于该分析函数。")
+        raise LineError("invalid_function_parameters",
+                        f"{function} 不支持参数：{', '.join(sorted(values.keys() - set(spec.required + spec.optional)))}；"
+                        f"合法参数：{', '.join(spec.required + spec.optional)}。")
     if any(key not in values or values[key] is None for key in spec.required):
         raise LineError("missing_anchor", "缺少必要的绘图类型。")
     effective = {**spec.defaults, **{key: value for key, value in values.items() if value is not None}}

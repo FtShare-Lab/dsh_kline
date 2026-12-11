@@ -11,7 +11,7 @@ import { createInterface } from 'node:readline'
 const archive = resolve(process.argv[2] || '')
 assert.ok(process.argv[2]?.endsWith('.tgz'), 'Supply the packed .tgz path')
 const scratch = await mkdtemp(join(tmpdir(), 'dsh-kline-packed-'))
-const root = join(scratch, 'profile 空格', 'node_modules', '@ftshare-lab', 'dsh-kline')
+const root = join(scratch, 'profile 空格', 'node_modules', 'superkline')
 const extracted = join(scratch, 'extracted-package')
 await mkdir(extracted, {recursive:true})
 const entries = execFileSync('tar', ['-tzf', archive], {encoding:'utf8'}).trim().split('\n')

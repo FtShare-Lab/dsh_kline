@@ -6,6 +6,7 @@ import { liveChartFor } from './chart-handoff'
 import { NativeKlineApp, StandaloneKlineApp, standaloneWorkspaceScope } from './KlineContent'
 import { InterfaceContext, readAutoOpen } from './mode-preferences'
 import { KLINE_TAB_ID, klineTabTitle, migrateKlineTabTitle } from './sidebar-integration'
+import { ClassicChartTab } from './ClassicChartTab'
 import { installDefaultKlineTabs } from './default-tab'
 
 /** The chart itself, shared by every host tab: Better Sidebar and the native one. */
@@ -48,7 +49,7 @@ function KlineTabFrame({service, sessions, scope, tab, visible}: TabComponentPro
     <div data-dsh-kline-tab="" style={{width:'100%', height:'100%', minHeight:0, overflow:'hidden'}}>
       {visible && interfaceState.mode === 'better-sidebar'
         ? <KlineTabContent key={conversationId ?? 'launcher'} conversationId={conversationId} sessions={sessions} />
-        : visible && <div role="status" style={{padding:16}}>当前使用经典 K 线侧栏；如需在此处打开图表，请在经典侧栏右上角「UI」切换为原生 Tab。</div>}
+        : visible && <ClassicChartTab sessions={sessions} conversationId={conversationId} visible={visible} />}
     </div>
   )
 }

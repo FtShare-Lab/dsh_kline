@@ -46,10 +46,10 @@ export async function main() {
   const catalogBytes = await download(catalogUrl)
   await writeFile(join(output, 'catalog.json'), catalogBytes)
   const catalog = JSON.parse(catalogBytes.toString('utf8'))
-  const samePlugin = plugin => plugin.url?.toLowerCase() === listing.url.toLowerCase()
+  const samePlugin = plugin => (plugin.url?.toLowerCase() === listing.url.toLowerCase() || listing.previousNpm?.includes(plugin.npm))
   const previous = catalog.plugins.find(samePlugin)
   if (!previous) throw Error('当前市场目录未找到 FTShare-Lab/dsh_kline，不能生成对比。')
-  const proposed = { ...previous, description: listing.description, icon: listing.icon }
+  const proposed = { ...previous, name: listing.name, url: listing.url, npm: listing.npm, previousNpm: listing.previousNpm, description: listing.description, icon: listing.icon }
   const candidate = catalog.plugins.map(plugin => samePlugin(plugin) ? proposed : plugin)
   const { visiblePlugins } = await import(pathToFileURL(join(sourceDir, 'src/client/market-data.ts')).href)
   const query = (plugins, text, lang) => {
@@ -97,7 +97,7 @@ export async function main() {
     dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23' }).format(new Date(report.checkedAt))
   const lines = ['# 市场检索候选验收', '',
     `检查时间：北京时间 ${checkedAtBeijing}。目录共 ${report.catalog.plugins} 项；市场搜索代码固定在 \`${revision}\`。`, '',
-    report.note, '', '条件：全部分类、不限制日期或宿主兼容性，按下载量降序；保持所有插件的名称、分类、下载量和 Stars 不变，仅替换本条目的简介与图标。', '',
+    report.note, '', '条件：全部分类、不限制日期或宿主兼容性，按下载量降序；保留现有分类、下载量和 Stars，使用本地候选条目的新名称、包名、仓库地址、简介与图标。', '',
     `目录 SHA-256：\`${report.catalog.sha256}\`。完整快照和源代码哈希保存在本次输出目录。`, '',
     '| 搜索词 | 语言 | 当前目录 | 候选目录 | 候选结果总数 |', '| --- | --- | --- | --- | ---: |',
     ...results.map(row => `| ${row.query} | ${row.lang} | ${printableRank(row.before.rank)} | ${printableRank(row.after.rank)} | ${row.after.matches} |`),
@@ -109,7 +109,7 @@ export async function main() {
     '负向检查：' + controls.map(row => `${row.query}：${row.passed ? '未命中' : '意外命中'}`).join('；') + '。', '',
     '## 已知检索限制', '',
     ...diagnostics.map(row => `- ${row.query}（${row.lang}）：${printableRank(row.before.rank)} → ${printableRank(row.after.rank)}。`), '',
-    '“图片生成 / image generation”的误召回来自市场把“绘图”与生图放在同一同义词组；“自然语言画线”这样的连续中文短语不会自动拆分组合。这些诊断结果不计作验收通过，也不通过修改上游搜索逻辑掩盖。本轮仅优化自己的条目。', '',
+    '“图片生成 / image generation”的误召回来自市场把“绘图”与生图放在同一同义词组。这些诊断结果不计作验收通过，也不通过修改上游搜索逻辑掩盖。本轮仅优化自己的条目。', '',
     '范围：未修改其他插件，没有执行市场安装或模型调用；npm 关键词需随下一次 npm 发布生效，市场简介与图标需目录 PR 合并、生成目录并刷新后生效。排名只代表此快照和这些筛选条件。', '']
   await writeFile(join(output, 'results.json'), JSON.stringify(report, null, 2) + '\n')
   await writeFile(join(output, 'results.md'), lines.join('\n'))

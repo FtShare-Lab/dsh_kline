@@ -14,7 +14,7 @@ import type { NativeTabBodyProps } from './native-sidebar-services';
  *
  * A registered tab can still be opened while the user chose Classic mode, or
  * remain mounted while the host changes Sessions. Only the active conversation
- * in Tab mode may publish a chart; otherwise show a harmless explanation.
+ * can host its chart. Classic mode lends its mounted chart to the visible tab.
  * When that conversation owns the tab, visibility is passed through so a
  * collapsed column does not discard the chart's viewport.
  */

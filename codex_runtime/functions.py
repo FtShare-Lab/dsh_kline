@@ -1,11 +1,13 @@
 """Pure, memory-scoped TA and chart-function helpers for the Codex adapter."""
 from __future__ import annotations
+from tools.nine_count import compact_nine_count
 
 from copy import deepcopy
 from time import perf_counter
 from typing import Any
 
 from core.ta_engine import ENGINE_VERSION, NATIVE_VERSION, calculate, catalog
+from core.drawing_interpretation import polyline_interpretation
 from tools.automatic_analysis import AUTOMATIC_ANALYSES, analyze_automatic, stored_automatic_result
 from tools.channels import edit_channel
 from tools.fibonacci import edit_fibonacci
@@ -134,7 +136,9 @@ def run_chart_function(store: CodexChartStore, context_ref: str, expected_revisi
         ref = store.store_result(context_ref, revision=expected_revision, kind=function,
                                  result=stored_automatic_result(function, result))
         return {"ok": True, "result_ref": ref, "function": function, "kind": function,
-                "result_usage": "analysis_only", "summary": result, "chart_modified": False,
+                "result_usage": "analysis_only", "summary": (
+                    compact_nine_count(result)
+                    if function == "nine_count" else result), "chart_modified": False,
                 "function_version": AUTOMATIC_ANALYSES[function].version}
     if function == "price_series_line":
         source = PriceSource.model_validate(values.get("value_source")); condition = PriceCondition.model_validate(values["condition"]) if values.get("condition") is not None else None
@@ -161,5 +165,8 @@ def run_chart_function(store: CodexChartStore, context_ref: str, expected_revisi
     elif kind == "rectangle": params = {key: str(object_value[key]) if key.endswith("_time") else object_value[key] for key in ("start_time", "end_time", "lower_price", "upper_price")}
     elif kind == "fibonacci_retracement": params = {"start_time": str(object_value["from"]["time"]), "start_price": object_value["from"]["price"], "end_time": str(object_value["to"]["time"]), "end_price": object_value["to"]["price"], "ratios": object_value["ratios"]}
     else: params = {"points": [{**point, "time": str(point["time"])} for point in object_value["points"]]}
-    return _drawing_result(store, context_ref, expected_revision, kind, params, {"object_preview": object_value})
+    summary = {"object_preview": object_value}
+    if kind == "labeled_polyline":
+        summary["interpretation"] = polyline_interpretation(object_value["points"])
+    return _drawing_result(store, context_ref, expected_revision, kind, params, summary)
 

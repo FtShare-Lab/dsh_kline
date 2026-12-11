@@ -31,4 +31,6 @@ def restore_drawing_commands(payload, before, after, interval, direction):
     restored["chartCommands"] = [c for c in restored["chartCommands"]
                                  if not (c.get("type") in DRAWING_COMMANDS and c.get("interval", payload.get("interval")) == interval)]
     restored["chartCommands"].extend(deepcopy(drawings(target)))
-    return restored, {"kind": "drawing_history", "direction": direction, "count": len(drawings(target))}
+    return restored, {"kind": "drawing_history", "direction": direction,
+                      "resulting_object_count": len(drawings(target)),
+                      "affected_object_count": sum({c["id"]: c for c in drawings(expected)}.get(key) != {c["id"]: c for c in drawings(target)}.get(key) for key in ({c["id"] for c in drawings(expected)} | {c["id"] for c in drawings(target)}))}

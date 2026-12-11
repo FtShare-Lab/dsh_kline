@@ -18,6 +18,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from core.rows import validate_rows
+from core.drawing_interpretation import prepared_edit_object
+from tools.drawing_requests import BatchChild, require_editable_target, validate_batch
 from tools.automatic_analysis import candidate_edit_parameters, candidate_function_for_kind
 
 from tools.annotations import ANNOTATION_COMMAND, ANNOTATION_KINDS, edit_annotation
@@ -32,7 +34,7 @@ from tools.pattern_groups import PATTERN_COMMAND, NINE_COMMAND, edit_pattern_gro
 from tools.rectangles import RECTANGLE_COMMAND, edit_rectangle
 from tools.trend_lines import TREND_COMMAND, edit_trend_line
 
-APP_RESOURCE_URI = "ui://ft-kline/chart-v7"
+APP_RESOURCE_URI = "ui://ft-kline/chart-v8"
 MCP_APP_MIME = "text/html;profile=mcp-app"
 IDLE_SECONDS = 30 * 60
 MAX_STATES = 16
@@ -42,7 +44,7 @@ class CodexChartEdit(BaseModel):
     """The same public guarded-edit fields as DSH, without DSH transport state."""
     model_config = ConfigDict(extra="forbid")
     kind: Literal["horizontal_line", "trend_line", "channel", "rectangle", "fibonacci_retracement", "labeled_polyline", "text_annotation", "number_annotation", "icon_annotation", "series_line", "price_band", "price_sticks", "price_pattern", "nine_count", "all_drawings", "drawing_batch", "drawing_history"]
-    action: Literal["create", "update", "delete"] = Field(description="普通图形用 create/update/delete；drawing_batch 用 create；drawing_history 用 update，且不填 object_id、name、color。")
+    action: Literal["create", "update", "delete"] = Field(description="普通图形用 create/update/delete；drawing_batch 混合操作用 create，纯删除可用 delete，每个删除项必须填 object_id；drawing_history 用 update，且不填 object_id、name、color。")
     object_id: str | None = Field(default=None, min_length=1, max_length=128)
     name: str | None = Field(default=None, max_length=48)
     color: str | None = None
@@ -55,6 +57,7 @@ class CodexChartEdit(BaseModel):
     parallel_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     lower_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     upper_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    extend_to_latest: bool | None = Field(default=None, strict=True, description="Channel only. Extend its display to the latest loaded bar without changing anchors.")
     show_midline: bool | None = None
     show_fill: bool | None = None
     points: list[LabeledPoint] | None = Field(default=None, min_length=2, max_length=8)
@@ -76,8 +79,9 @@ class CodexChartEdit(BaseModel):
     user_confirmed_candidate: bool | None = Field(default=None,
         description="True only for a direct drawing request or an explicit candidate selection, never analysis-only")
 
-    edits: list[dict[str, Any]] | None = Field(default=None, min_length=1, max_length=8)
-    history_session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{32}$")
+    edits: list[BatchChild] | None = Field(default=None, min_length=1, max_length=8,
+        description="One to eight edits on the same chart. Each child may carry its own result_ref. Each delete requires its own object_id. No nested batches. All edits succeed or none do.")
+    history_session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{32}$", description="原操作 applied 且 UI 已确认后返回的 history_session；不是 context_ref；重做使用同一原操作引用")
     history_direction: Literal["undo", "redo"] | None = None
 
 
@@ -129,6 +133,7 @@ def _inventory(payload: dict[str, Any]) -> list[dict[str, Any]]:
             item["points"] = [deepcopy(command.get("from")), deepcopy(command.get("to"))]
             if command.get("parallel") is not None: item["points"].append(deepcopy(command["parallel"]))
             if kind == "channel": item["show_midline"] = command.get("show_midline")
+            if kind == "channel" and command.get("extend_to_latest"): item["extend_to_latest"] = True
             if kind == "fibonacci_retracement": item["ratios"] = deepcopy(command.get("ratios"))
         result.append(item)
     return result
@@ -142,7 +147,7 @@ def _edit_parameters(edit: CodexChartEdit) -> dict[str, Any]:
     allowed = common | {
         "horizontal_line": {"price"},
         "trend_line": {"start_time", "end_time", "start_price", "end_price"},
-        "channel": {"start_time", "end_time", "start_price", "end_price", "parallel_time", "parallel_price", "show_midline"},
+        "channel": {"start_time", "end_time", "start_price", "end_price", "parallel_time", "parallel_price", "show_midline", "extend_to_latest"},
         "rectangle": {"start_time", "end_time", "lower_price", "upper_price", "show_fill"},
         "fibonacci_retracement": {"start_time", "end_time", "start_price", "end_price", "ratios"},
         "labeled_polyline": {"points", "point_label", "point_time", "point_price"},
@@ -151,6 +156,9 @@ def _edit_parameters(edit: CodexChartEdit) -> dict[str, Any]:
         "icon_annotation": {"anchor_time", "anchor_price", "annotation_icon"},
         "series_line": set(), "price_band": set(), "price_sticks": set(), "price_pattern": set(), "nine_count": set(), "all_drawings": set(), "drawing_batch": {"edits"}, "drawing_history": {"history_session", "history_direction"},
     }[edit.kind]
+    if edit.kind == "drawing_batch":
+        validate_batch(edit, fields)
+        return fields
     if fields.keys() - allowed or (edit.action == "delete" and fields):
         raise LineError("invalid_edit_fields", "参数不适用于该图形；删除只填写对象标识。")
     if edit.kind == "labeled_polyline" and edit.action == "update" and edit.result_ref is not None and (
@@ -158,16 +166,14 @@ def _edit_parameters(edit: CodexChartEdit) -> dict[str, Any]:
         raise LineError("conflicting_function_parameters", "整组结果引用不能与直接锚点或单点修改混用。")
     if edit.kind == "all_drawings" and (edit.action != "delete" or edit.object_id is not None):
         raise LineError("invalid_object_identity", "清空当前图只使用 all_drawings/delete，不指定对象 ID。")
-    if edit.kind in {"drawing_batch", "drawing_history"}:
-        required = {"edits"} if edit.kind == "drawing_batch" else {"history_session", "history_direction"}
-        actions = {"create"} if edit.kind == "drawing_batch" else {"update", "create"}
-        if edit.action not in actions or edit.object_id is not None or set(fields) != required:
-            raise LineError("invalid_drawing_transaction", "drawing_batch 使用 create 和 edits；drawing_history 使用 update、history_session、history_direction，不填 object_id 或样式。")
+    if edit.kind == "drawing_history" and (edit.action not in {"update", "create"} or edit.object_id is not None
+                                           or set(fields) != {"history_session", "history_direction"}):
+        raise LineError("invalid_drawing_transaction", "drawing_history 使用 update、history_session、history_direction，不填 object_id 或样式。")
     if edit.kind not in {"all_drawings", "drawing_batch", "drawing_history"} and ((edit.action == "create") != (edit.object_id is None)):
         raise LineError("invalid_object_identity", "创建不指定 object_id；修改或删除必须使用当前图的稳定对象 ID。")
     candidate_fields = {"candidate_result_ref", "candidate_number", "user_confirmed_candidate"}
     candidate_kinds = {"horizontal_line", "trend_line", "fibonacci_retracement", "labeled_polyline", "channel", "rectangle", "price_pattern"}
-    candidate_extras = {"name", "color", "show_midline", "show_fill"} | ({"ratios"} if edit.kind == "fibonacci_retracement" else set())
+    candidate_extras = {"name", "color", "show_midline", "show_fill", "extend_to_latest"} | ({"ratios"} if edit.kind == "fibonacci_retracement" else set())
     if fields.keys() & candidate_fields and (edit.action not in {"create", "update"} or edit.kind not in candidate_kinds
             or not candidate_fields <= fields.keys() or edit.user_confirmed_candidate is not True
             or fields.keys() - candidate_fields - candidate_extras):
@@ -285,8 +291,12 @@ class CodexChartStore:
         state.last_access = self._now()
         return state
 
-    def context(self, context_ref: str) -> dict[str, Any]:
+    def context(self, context_ref: str, *, summary=False, compact_rows=False) -> dict[str, Any]:
         state = self._state(context_ref)
+        if summary or compact_rows:
+            return {**({"candles": _rows(state.payload)} if compact_rows else {}), "ok": True, "context_ref": state.context_ref, "revision": state.revision, "source_chart_session": state.chart_session,
+                    "symbol": state.payload.get("symbol"), "interval": state.payload.get("interval"), "interval_value": state.payload.get("interval_value", 1),
+                    "adjust": state.payload.get("adjust", "none"), "state": "ready", "edit_capability": "guarded"}
         rows = _rows(state.payload)
         from tools.exchange_time import time_display
         return {"time_display": time_display(state.payload.get("symbol"), rows, _inventory(state.payload), sample=rows), "ok": True, "context_ref": state.context_ref, "revision": state.revision,
@@ -414,6 +424,8 @@ class CodexChartStore:
                 resolved.append({"edit": child.model_dump(exclude_none=True), "params": self._resolve_params(state, child, _edit_parameters(child))})
             return {"children": resolved}
         if edit.kind == "drawing_history":
+            if edit.history_session == state.context_ref:
+                raise LineError("invalid_history_reference", "history_session 不能填 context_ref；请使用原操作确认应用后返回的 history_session。")
             original = state.candidates.get(edit.history_session)
             if not original or original.status != "applied" or not original.ui_acknowledged or original.parent_payload is None or original.edit["kind"] == "drawing_history":
                 raise LineError("drawing_history_unconfirmed", "只能撤销本 App 已确认的绘图操作。")
@@ -456,7 +468,9 @@ class CodexChartStore:
                        "price_sticks": "sticks_id", "text_annotation": "annotation_id",
                        "price_pattern": "group_id", "nine_count": "group_id",
                        "number_annotation": "annotation_id", "icon_annotation": "annotation_id"}[edit.kind]
-        if edit.object_id is not None: arguments[argument_id] = edit.object_id
+        if edit.object_id is not None:
+            require_editable_target(_inventory(payload), edit.object_id, edit.kind)
+            arguments[argument_id] = edit.object_id
         if edit.action == "create": arguments["request_id"] = request_id
         if edit.kind == "horizontal_line": return edit_horizontal_line(payload, edit.action, **arguments)
         if edit.kind == "trend_line": return edit_trend_line(payload, edit.action, **arguments)
@@ -504,6 +518,7 @@ class CodexChartStore:
         if len(state.request_ids) >= 256:
             raise LineError("chart_edit_capacity", "当前图表的修改记录已达上限，请新建图表。")
         edited, object_value = self._edit_payload(state.payload, parsed, params, request_id)
+        object_value = prepared_edit_object(parsed, object_value, state.payload, edited)
         edited.pop("drawing_history_event", None)
         edited.pop("drawing_focus_ids", None)
         if parsed.kind == "drawing_batch":
@@ -520,9 +535,11 @@ class CodexChartStore:
     def _candidate_result(self, state: ChartState, candidate: Candidate, *, replayed: bool = False) -> dict[str, Any]:
         return {"ok": True, "scope": "guarded_preparation", "operation_status": candidate.status,
                 "apply_status": "not_requested" if candidate.status == "prepared" else candidate.status,
+                "history_session": candidate.token if candidate.status == "applied" and candidate.ui_acknowledged and candidate.edit["kind"] != "drawing_history" else None,
+                "history_state": "available" if candidate.status == "applied" and candidate.ui_acknowledged else "awaiting_confirmation" if candidate.status in {"prepared", "applied"} else "unavailable",
                 "render_verified": False, "pixel_verified": False, "ui_receipt": "not_reported" if not candidate.ui_acknowledged else "rendered",
                 "context_ref": state.context_ref, "expected_revision": candidate.revision, "chart_session": candidate.token,
-                "parent_chart_session": state.chart_session, "symbol": state.payload.get("symbol"),
+                "candidate_chart_session": candidate.token, "parent_chart_session": state.chart_session, "symbol": state.payload.get("symbol"),
                 "interval": state.payload.get("interval"), "request_id": candidate.request_id,
                 "edit": deepcopy(candidate.edit), "object": deepcopy(candidate.object), "replayed": replayed,
                 "source_snapshot_alignment": "verified_for_preparation"}
@@ -558,6 +575,7 @@ class CodexChartStore:
         if candidate is None:
             raise LineError("chart_edit_candidate_not_found", "候选不属于当前对话。")
         return {"ok": True, "context_ref": context_ref, "candidate_chart_session": candidate_chart_session,
+                "history_session": candidate.token if candidate.status == "applied" and candidate.ui_acknowledged and candidate.edit["kind"] != "drawing_history" else None,
                 "apply_status": candidate.status, "state_commit": candidate.status == "applied",
                 "ui_receipt": "rendered" if candidate.ui_acknowledged else ("failed" if candidate.render_failure else "not_reported"),
                 "ui_failure": candidate.render_failure, "render_verified": False, "pixel_verified": False,

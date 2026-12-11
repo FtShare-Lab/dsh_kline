@@ -29,18 +29,9 @@ from core.calc import (
     DEFAULT_ATR_PERIOD,
     DEFAULT_BOLL_PERIOD,
     DEFAULT_BOLL_STD,
-    DEFAULT_KDJ,
     DEFAULT_MA_PERIODS,
     DEFAULT_RSI_PERIOD,
     DEFAULT_VOLUME_MA,
-    series_atr,
-    series_boll,
-    series_kdj,
-    series_ma,
-    series_macd,
-    series_rsi,
-    series_vwap,
-    series_vol_ma,
 )
 from chart_service import publish_chart, read_chart_snapshot, start_chart_service
 from tools.drawing_interaction import edit_change, edit_interaction, error_interaction
@@ -48,12 +39,13 @@ from core.rows import RowsValidationError, validate_rows
 from core.adjustment import AdjustmentInput, ADJUSTMENT_DESCRIPTION, normalize_adjustment, adjustment_error
 from tools.calc import run_calc_metrics
 from tools.draw import draw_kline
+from tools.drawing_templates import template_drawings
 from tools.lines import ColorInput, LineError, edit_horizontal_line, horizontal_lines
 from tools.trend_lines import edit_trend_line, trend_lines
 from tools.channels import channels, edit_channel
 from tools.rectangles import rectangles, edit_rectangle
 from tools.drawing_verification import DrawingExpectation, verify_drawings
-from tools.chart_context import read_chart_context
+from tools.chart_context import read_chart_context, read_current_chart_context
 from tools.drawing_tasks import DrawingRequest, draw_many
 from tools.chart_edits import ChartEdit, prepare_chart_edit as prepare_guarded_chart_edit
 from tools.chart_functions import ChartFunctionParameters, FunctionName, list_functions, run_function
@@ -73,6 +65,11 @@ from tools.fetch import (
     search_symbols as search_symbol_directory,
     test_ftshare_connection,
 )
+from core.indicator_snapshot import indicator_last as _indicator_last
+from core.stable_observation import stable_observation
+from core.symbol_identity import resolve_identity
+from core.result_pages import json_text, paged_result, read_data_page
+from tools.scan import ScanRequest, scan_symbols
 from tools.watchlist import get_watchlist_state, save_watchlist_state
 try:  # Built-in free fallback feeds (optional; independent of FTShare)
     from tools.free_sources import free_source_status as builtin_free_source_status
@@ -84,7 +81,11 @@ mcp = FastMCP(
     "dsh_kline",
     instructions=(
         "IMPORTANT workflow policy: For ordinary K-line requests, call analyze_kline "
-        "exactly once. It performs one configured-source fetch, deterministic calculations, "
+        "exactly once. For scanning multiple symbols or a watchlist, use scan_kline in batches of at most 50 symbols, "
+        "after get_watchlist; use request.compact=true for MA/RSI tables and page_size for small tool outputs. Deduplicate symbols "
+        "for calculations while keeping group memberships. Never read watchlist files directly. "
+        "Only call analyze_kline on selected symbols when a chart is requested. "
+        "analyze_kline performs one configured-source fetch, deterministic calculations, "
         "and chart generation against one row set. FTShare is optional: when another tool "
         "or application already has OHLCV rows, call analyze_kline_rows exactly once. "
         "Never call health, fetch_candles, "
@@ -271,40 +272,7 @@ def _validate_interval(value: Any) -> tuple[str | None, dict[str, Any] | None]:
 
 
 def _resolve_symbol_input(value: Any) -> tuple[str | None, str | None, dict[str, Any] | None]:
-    """Resolve a local-directory name/code without making a provider request."""
-    raw = str(value or "").strip()
-    if not raw:
-        return None, None, {
-            "error": "invalid_symbol",
-            "message": "请输入标的代码或名称，例如 600519.SH、00700.HK、NVDA.US。",
-        }
-    directory = search_symbol_directory(raw, limit=8)
-    results = directory.get("results") if isinstance(directory, dict) else None
-    if isinstance(results, list) and results:
-        exact_codes = [item for item in results if str(item.get("symbol", "")).split(".")[0] == raw]
-        if len(exact_codes) > 1:
-            return None, None, {"error": "ambiguous_symbol", "message": "该代码对应多个市场或标的，请选择完整代码。", "candidates": exact_codes}
-        folded = raw.casefold()
-        exact = next(
-            (item for item in results if str(item.get("symbol") or "").casefold() == folded
-             or str(item.get("name") or "").casefold() == folded),
-            results[0],
-        )
-        symbol = str(exact.get("symbol") or "").strip().upper()
-        if symbol:
-            return symbol, str(exact.get("name") or symbol), None
-    normalized = _canonical_market_symbol(raw)
-    # Keep provider-specific symbols usable even when the local directory has
-    # not been refreshed yet; reject unresolved natural-language names with a
-    # useful, actionable message instead of a cryptic upstream error.
-    if _SYMBOL_PATTERN.fullmatch(normalized):
-        return normalized, None, None
-    return None, None, {
-        "error": "invalid_symbol",
-        "message": f"未找到标的“{raw}”。" + (str(directory.get("message")) if directory.get("message") else "请使用完整代码，例如 600519.SH、00700.HK、NVDA.US。"),
-        "query": raw,
-        "candidates": results[:5] if isinstance(results, list) else [],
-    }
+    return resolve_identity(value, search=search_symbol_directory, canonicalize=_canonical_market_symbol)
 
 
 def _normalized_indicators(values: list[str] | None) -> tuple[list[str], list[str]]:
@@ -331,61 +299,37 @@ def _result(payload: dict[str, Any], text: str, *, error: bool = False) -> types
     )
 
 
+def _data_result(payload):
+    projected = paged_result(payload)
+    return _result(projected, json_text(projected), error=projected.get("ok") is False)
+
+
+def _analysis_summary(data):
+    keys = ("ok", "symbol", "name", "interval", "adjust", "source", "status", "count", "as_of", "freshness",
+            "latest", "indicator_last", "metrics", "chart_ready", "chart_session", "warnings", "history_warnings",
+            "adjust_requested", "adjustment_warning", "requested_symbol", "resolved_symbol", "fallback_from", "fallback_reason", "notice",
+            "data_freshness", "bar_time_convention", "timestamp_convention", "trading_date", "exchange_timezone")
+    return paged_result({key: data[key] for key in keys if key in data})
+
+
+@mcp.tool(name="read_data_result", annotations=types.ToolAnnotations(readOnlyHint=True))
+async def read_data_result(data_result_ref: str, path: str,
+                           offset: Annotated[int, Field(ge=0)] = 0,
+                           limit: Annotated[int, Field(ge=1, le=200)] = 100) -> types.CallToolResult:
+    """Read an array from result_pagination using this conversation's original data_result_ref.
+
+    No market fetch or chart changes. Refs expire after 30 minutes; never guess
+    or borrow another conversation's ref. This is separate from TA/drawing refs.
+    """
+    data = read_data_page(data_result_ref, path, offset=offset, limit=limit)
+    return _result(data, json_text(data), error=not data["ok"])
+
+
 def _error_text(payload: dict[str, Any], fallback: str) -> str:
     code = str(payload.get("error") or "").strip()
     message = str(payload.get("message") or code or fallback).strip()
     return f"{code}: {message}" if code and code not in message else message
 
-
-def _latest(mapping: dict[int, float], timestamp: int) -> float | None:
-    value = mapping.get(timestamp)
-    return float(value) if value is not None else None
-
-
-def _indicator_last(
-    rows: list[dict[str, Any]],
-    indicators: list[str],
-    *,
-    ma_periods: list[int],
-    rsi_period: int,
-    boll_period: int,
-    boll_std: float,
-    volume_ma: int,
-    atr_period: int,
-) -> dict[str, Any]:
-    timestamp = int(rows[-1]["time"])
-    result: dict[str, Any] = {}
-    if "ma" in indicators:
-        result["ma"] = {
-            name: value
-            for name, values in series_ma(rows, ma_periods).items()
-            if (value := _latest(values, timestamp)) is not None
-        }
-    if "vol" in indicators:
-        result["volume"] = float(rows[-1].get("volume") or 0.0)
-        result["volume_ma"] = _latest(series_vol_ma(rows, volume_ma), timestamp)
-    if "macd" in indicators:
-        result["macd"] = {
-            name: _latest(values, timestamp)
-            for name, values in series_macd(rows).items()
-        }
-    if "kdj" in indicators:
-        result["kdj"] = {
-            name: _latest(values, timestamp)
-            for name, values in series_kdj(rows, *DEFAULT_KDJ).items()
-        }
-    if "boll" in indicators:
-        result["boll"] = {
-            name: _latest(values, timestamp)
-            for name, values in series_boll(rows, boll_period, boll_std).items()
-        }
-    if "rsi" in indicators:
-        result["rsi"] = _latest(series_rsi(rows, rsi_period), timestamp)
-    if "atr" in indicators:
-        result["atr"] = _latest(series_atr(rows, atr_period), timestamp)
-    if "vwap" in indicators:
-        result["vwap"] = _latest(series_vwap(rows), timestamp)
-    return result
 
 
 def _support_resistance_marks(metrics: dict[str, Any]) -> list[dict[str, Any]]:
@@ -554,7 +498,7 @@ def _analysis_from_rows(
         ),
         "metrics": metric_data,
         "chart": chart,
-        "warnings": ([f"ignored unsupported indicators: {', '.join(unknown_indicators)}"] if unknown_indicators else []),
+        "warnings": ([f"ignored unsupported indicators: {', '.join(unknown_indicators)}"] if unknown_indicators else []) + metric_data.get("warnings", []),
     }
 
 
@@ -601,20 +545,20 @@ async def data_source_status() -> types.CallToolResult:
         "providers": providers,
         "capability_contract": data_source_capability_contract(),
     }
-    return _result(data, "data_source_status ok")
+    return _data_result(data)
 
 
 @mcp.tool(name="search_symbols")
 async def search_symbols_tool(
     query: Annotated[str, Field(description="标的代码、名称或常用简称")],
     limit: Annotated[int, Field(ge=1, le=20, description="最多返回的候选数量")] = 8,
+    market: Literal["CN", "HK", "US"] | None = None,
 ) -> types.CallToolResult:
     """Search the local symbol directory; this does not call a market provider."""
-    data = search_symbol_directory(query, limit=limit)
+    data = search_symbol_directory(query, limit=limit, **({"market": market} if market else {}))
     if not data.get("ok"):
         return _result(data, str(data.get("message") or data.get("error") or "搜索失败"), error=True)
-    candidates = "；".join(f"{item['name']} ({item['symbol']})" for item in data.get("results", [])[:5])
-    return _result(data, f"search_symbols · {candidates or data.get('message') or '未找到匹配标的'}")
+    return _data_result(data)
 
 
 @mcp.tool(name="configure_ftshare")
@@ -649,7 +593,7 @@ async def market_pulse(
     if not data.get("ok"):
         return _result(data, str(data.get("message") or data.get("error") or "市场脉搏加载失败"), error=True)
     pulse = data.get("market_pulse") or {}
-    return _result(data, f"market_pulse · {pulse.get('as_of') or 'latest'} · sectors={len(pulse.get('hot_sectors') or [])}")
+    return _data_result(data)
 
 
 @mcp.tool(name="market_board_detail")
@@ -663,7 +607,7 @@ async def market_board_detail(
     if not data.get("ok"):
         return _result(data, str(data.get("message") or data.get("error") or "板块详情加载失败"), error=True)
     board = data.get("board") or {}
-    return _result(data, f"market_board_detail · {board.get('name') or name} · history={len(board.get('history') or [])}")
+    return _data_result(data)
 
 
 @mcp.tool(name="security_intelligence")
@@ -679,14 +623,92 @@ async def security_intelligence(
     if not data.get("ok"):
         return _result(data, str(data.get("message") or data.get("error") or "标的情报加载失败"), error=True)
     intel = data.get("security_intelligence") or {}
-    return _result(data, f"security_intelligence · {data.get('symbol')} · flows={len(intel.get('flows') or [])} · events={len(intel.get('events') or [])}")
+    return _data_result(data)
 
 
 @mcp.tool(name="get_watchlist")
 async def get_watchlist() -> types.CallToolResult:
     """Read the user's persistent dsh_kline watchlist, shared across conversations."""
     data = {"ok": True, "watchlist": get_watchlist_state()}
-    return _result(data, f"get_watchlist · {len(data['watchlist'].get('items') or [])} symbols")
+    return _result(data, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+
+
+@mcp.tool(name="scan_kline", annotations=types.ToolAnnotations(readOnlyHint=True))
+async def scan_kline(request: ScanRequest) -> types.CallToolResult:
+    """Scan up to 50 symbols without opening/replacing any chart. Use request.compact=true for a watchlist table. Defaults to MA + RSI.
+
+    Read get_watchlist first for the requested group, then pass its symbols.
+    Cross-group duplicates are calculated once, with input_indices preserving
+    the original mapping. Results retain input order, per-symbol errors, dates,
+    sources and effective adjustment; they do not rank or recommend purchases.
+    Historical events such as ma_cross require a separate focused analysis.
+    """
+    data = scan_symbols(request, fetch=fetch_candles, resolve=_resolve_symbol_input)
+    return _result(data, json.dumps(data, ensure_ascii=False, separators=(",", ":")), error=not data["ok"])
+
+
+@mcp.tool(name="drawing_templates")
+async def drawing_templates(action: Literal["list", "save", "delete"], name: str | None = None,
+                            drawings: list[DrawingRequest] | None = None) -> types.CallToolResult:
+    """Save/list/delete up to20 named drawing recipes, without prices or dates.
+
+    box_levels means a freshly validated range box plus its lower/upper price
+    lines. Applying on another symbol recalculates all anchors; no_candidate
+    never fabricates coordinates. Save replaces the same name explicitly.
+    """
+    from tools.template_store import manage_templates
+    try:
+        data = manage_templates(action, name, [item.model_dump() for item in drawings] if drawings is not None else None)
+        return _result(data, json.dumps(data, ensure_ascii=False))
+    except (ValueError, OSError) as exc:
+        data = {"ok": False, "error": getattr(exc, "code", "template_storage_unavailable"), "message": "模板无法读写，请检查名称、绘图规则与磁盘权限。"}
+        return _result(data, json.dumps(data, ensure_ascii=False), error=True)
+
+
+@mcp.tool(name="apply_drawing_template")
+async def apply_drawing_template(context_ref: str, symbol: str, name: str, request_id: str) -> types.CallToolResult:
+    """Apply a saved recipe to the explicitly requested current chart, one atomic undoable batch.
+
+    Reuse request_id after a timeout; never retry an unknown operation with a
+    new ID. Uses the target chart's candles only. Check applied/no_candidate.
+    """
+    from tools.template_store import load_template
+    try:
+        data = await draw_many(context_ref, symbol, request_id, template_drawings(load_template(name)))
+        return _result(data, json.dumps(data, ensure_ascii=False), error=not data.get("ok"))
+    except (LineError, ValueError, OSError) as exc:
+        data = {"ok": False, "error": getattr(exc, "code", "template_apply_failed"), "message": str(exc) if isinstance(exc, LineError) else "模板应用失败，请核对模板与当前图表。"}
+        return _result(data, json.dumps(data, ensure_ascii=False), error=True)
+
+
+from tools.price_alerts import PriceAlertRequest
+
+
+@mcp.tool(name="price_alerts")
+async def price_alerts(action: Literal["list", "create", "delete", "acknowledge", "test_notification"],
+                       request: PriceAlertRequest | None = None, alert_id: str | None = None,
+                       event_id: str | None = None) -> types.CallToolResult:
+    """Manage persistent one-shot >= / <= price alerts; create only when explicitly requested.
+
+    Creation reports condition_currently_met only for a fresh quote, otherwise null;
+    last_observed_condition_met and its dated observation may describe an old close.
+    This is a threshold, not a crossing: the first fresh qualifying sample may fire.
+    First fresh quote meeting the condition triggers once. No old-close
+    triggers. Sampled public quotes may be delayed; touches between samples
+    are not guaranteed. The local service monitors every60s even with the
+    chart panel closed; app/service exit or sleep stops checks. DeepSeek
+    Harness displays an inbox notice; OS notifications require user permission.
+    Read list for per-rule last_check/last_error/last_quote and worker status.
+    test_notification sends an explicitly labeled local notification test,
+    never a synthetic market trigger; repeat tests within60s reuse one event.
+    """
+    from tools.price_alerts import manage_alerts
+    try:
+        data = manage_alerts(action, request=request.model_dump() if request else None, alert_id=alert_id, event_id=event_id)
+        return _result(data, json.dumps(data, ensure_ascii=False))
+    except (ValueError, OSError) as exc:
+        data = {"ok": False, "error": getattr(exc, "code", "alert_storage_unavailable"), "message": str(exc) if isinstance(exc, LineError) else "预警无法保存，请检查完整代码、价位与磁盘权限。"}
+        return _result(data, json.dumps(data, ensure_ascii=False), error=True)
 
 
 @mcp.tool(name="save_watchlist")
@@ -732,10 +754,7 @@ async def fetch_candles_tool(
     )
     if not data.get("ok"):
         return _result(data, _error_text(data, "fetch failed"), error=True)
-    return _result(
-        data,
-        f"fetch_candles · {data.get('symbol')} · {data.get('count')} bars · source={data.get('source')}",
-    )
+    return _data_result(data)
 
 
 @mcp.tool(name="calc_metrics")
@@ -769,7 +788,7 @@ async def calc_metrics(
         return _result({"ok": False, "error": "calc_failed", "message": str(exc)}, str(exc), error=True)
     unknown = data.get("metrics_unknown") or []
     warning = f" · warnings=ignored unsupported metrics: {','.join(unknown)}" if unknown else ""
-    return _result(data, f"calc_metrics ok · bars={data['count']} · computed={','.join(data['metrics_computed'])}{warning}")
+    return _data_result(data)
 
 
 @mcp.tool(name="analyze_kline_rows")
@@ -837,7 +856,7 @@ async def analyze_kline_rows(
     except (RowsValidationError, TypeError, ValueError) as exc:
         data = {"ok": False, "error": "invalid_external_rows", "message": str(exc)}
         return _result(data, data["message"], error=True)
-    return _result(data, f"analyze_kline_rows ok · {data['symbol']} · {data['count']} bars · source={data['source']} · chart_session={data['chart_session']}")
+    return _result(data, json_text(_analysis_summary(data)))
 
 
 @mcp.tool(name="analyze_kline")
@@ -931,8 +950,9 @@ async def analyze_kline(
     )
     chart_payload["adjust"] = effective_adjust
     chart_payload["interval_value"] = interval_value
-    provider_metadata = {key: fetched[key] for key in ("source_url", "notice", "volume_unit", "volume_adjustment", "price_adjustment", "timestamp_convention", "history_complete", "history_start", "history_end", "coverage_reason", "source_symbol", "requested_count") if key in fetched}
+    provider_metadata = {key: fetched[key] for key in ("source_url", "notice", "volume_unit", "volume_adjustment", "price_adjustment", "timestamp_convention", "history_complete", "history_start", "history_end", "coverage_reason", "source_symbol", "requested_count", "requested_symbol", "resolved_symbol", "fallback_from", "fallback_reason", "bar_time_convention", "data_freshness", "trading_date", "exchange_timezone") if key in fetched}
     chart_payload.update(provider_metadata)
+    chart_payload.setdefault("data_meta", {}).update({key: provider_metadata[key] for key in ("bar_time_convention", "trading_date", "exchange_timezone", "data_freshness") if key in provider_metadata})
     chart = _chart_spec(rows, active_indicators, periods, normalized_interval or "day", analysis_marks)
     chart_session: str | None = None
     chart_service_status: dict[str, Any]
@@ -978,30 +998,10 @@ async def analyze_kline(
         ),
         "metrics": metric_data,
         "chart": chart,
-        "warnings": ([f"ignored unsupported indicators: {', '.join(unknown_indicators)}"] if unknown_indicators else []),
+        "warnings": ([f"ignored unsupported indicators: {', '.join(unknown_indicators)}"] if unknown_indicators else []) + metric_data.get("warnings", []),
     }
-    summary = {
-        key: data[key]
-        for key in (
-            "symbol",
-            "name",
-            "interval",
-            "adjust",
-            "source",
-            "status",
-            "count",
-            "as_of",
-            "latest",
-            "indicator_last",
-            "metrics",
-            "chart_ready",
-            "chart_session",
-            "warnings",
-            "history_warnings",
-        )
-    }
-    summary.update({key: data[key] for key in ("adjust_requested", "adjustment_warning") if key in data})
-    return _result(data, "analyze_kline ok · " + json.dumps(summary, ensure_ascii=False, separators=(",", ":")))
+    return _result(data, "analyze_kline ok · " + json_text(_analysis_summary(data)))
+
 
 
 def _horizontal_line_operation(
@@ -1022,6 +1022,13 @@ def _drawing_snapshot(chart_session: str, symbol: str) -> dict[str, Any]:
 def _drawing_error(exc: LineError) -> types.CallToolResult:
     # Harness may show only TextContent for isError responses, not structuredContent.
     data = {"ok": False, "error": exc.code, "message": str(exc), "interaction": error_interaction(exc.code)}
+    if exc.code in {"chart_view_inactive", "chart_context_revision_conflict", "chart_view_stabilizing"}:
+        data["next_action"] = "read_fresh_current_conversation_context"
+        data["retry_mutation"] = False
+    receipt = getattr(exc, "receipt", None)
+    if receipt:
+        data.update(receipt)
+        data["interaction"].update(next_action=receipt["next_action"], message=str(exc))
     return _result(data, f"{exc} · error={exc.code} · " + json.dumps(data, ensure_ascii=False, separators=(",", ":")), error=True)
 
 
@@ -1104,58 +1111,37 @@ def _line_operation(
 @mcp.tool(name="get_chart_context", annotations=types.ToolAnnotations(readOnlyHint=True))
 async def get_chart_context(
     context_ref: Annotated[str, Field(description="当前对话运行时上下文提供的32字符引用；不是chart_session，不得猜测其他对话")],
-    candle_scope: Literal["visible", "loaded", "none"] = "visible",
-    limit: Annotated[int, Field(ge=1, le=4000, strict=True)] = 200,
+    candle_scope: Literal["visible", "loaded", "none"] | None = None,
+    limit: Annotated[int, Field(ge=1, le=4000, strict=True)] | None = None,
     region_start_time: Annotated[str | None, Field(strict=True, description="可选：宿主选定测量区域的已有K线起点；与region_end_time同时填写") ] = None,
     region_end_time: Annotated[str | None, Field(strict=True, description="可选：测量终点；精确时间规则同画线，不吸附、不扩充行情") ] = None,
+    wait_for_stable: Annotated[bool, Field(description="默认等观察版本短暂稳定再返回；不重试绘图写入，不放宽版本校验")] = True,
+    detail: Literal["summary", "full", "ohlcv"] | None = None,
+    page_size: Annotated[int, Field(ge=1, le=200, strict=True)] | None = None,
 ) -> types.CallToolResult:
-    """Read the current conversation's live browser observation without fetching or changing charts.
-
-    Read fresh context before analysis and again before edits if the view may have changed.
-    When the user asks to find a drawing region, the HOST may choose a candidate from actual
-    candles; the plugin does not choose/classify it. Before asking approval for that chosen
-    region, call this with paired region_start_time/region_end_time to check numeric claims.
-    A proposal-first request must not prepare/apply drawings before confirmation. A direct
-    drawing request may select and apply the newest suitable candidate without another prompt. Keep ordinary
-    proposals concise; avoid arbitrary universal pattern thresholds and internal IDs.
-    An inactive initial reference during mounting requires a newly injected current-view
-    reference, NOT another market fetch or analyze call.
-    Visible candles are actual viewport-index rows, not all loaded candles; unknown viewport
-    stays unknown. Limit samples the last rows with explicit truncation. Stored object inventory
-    is not proof of rendering; live_view_editable=false. No old-snapshot or global-latest fallback.
-    data_provenance reports provider metadata and browser-input vs displayed intervals, not
-    vendor-native granularity. local_aggregation (e.g. day -> week) explains a normal interval
-    difference, not stale data by itself; aggregation completeness is NOT verified. Unknown
-    providers/transforms must not be guessed. This metadata is not source-snapshot alignment
-    or edit authorization; guarded edits still require exact current candles and AI inventory.
-    After local period/range/symbol changes the browser can seal and confirm its current
-    source without fetching or drawing. A pending/unconfirmed source is not editable: wait
-    for fresh context, never refetch or fall back to old snapshot tools. Source binding does
-    not approve a drawing proposal or move existing objects into a different period.
-    Use time_display's exchange-local ISO/date labels when reporting dates; do not
-    mentally convert Unix seconds or guess dates. Minute anchors require exact ISO times.
-    Optional paired region times measure the full loaded region (max 4000 bars), independently
-    of returned candle sampling. source_status is allowlisted diagnostic metadata only:
-    checking means wait for a fresh report, blocked means follow next_action; an uncertain
-    drawing outcome must be checked via get_chart_edit_status, never resent automatically.
-    Source aligned is not drawing approval, pixel proof, vendor freshness or a guard bypass.
-    Recheck only republishes/checks the current browser chart; it does not fetch quotes or queue drawings.
-    Body envelope != common body intersection; volume net change
-    != monotonic change. Measurements do not select/classify a platform or authorize drawing.
-    boundary_evidence gives an actual bar's exchange-local date/ISO, source_fields (open/close/low/high),
-    price and matched_bar_count for each extreme; ties use the first matching bar, not a unique
-    or preferred drawing anchor. Cite these, not guessed dates. body_overlap's candidate lower
-    is max(body lows), candidate upper is min(body highs): lower>upper is EMPTY (no shared
-    price shared by EVERY body), equality is a POINT, lower<upper is a RANGE. Never turn exists=false/relation=empty
-    into a shared point. These diagnostic candidates are not drawable bounds when empty.
-    Empty common intersection does NOT imply a gap uncovered by ANY body. The candidate
-    difference is not an uncovered gap; union coverage is not measured. Report the measured
-    result with its witnesses, not extra coverage claims. A claim about a specific bar must
-    be checked against that bar's actual open/close values, not inferred from the intersection.
+    """Read current revision and source session. Use detail=ohlcv for loaded OHLCV rows, oldest first.
+    page_size is 1–200 (default 50). Continue the same snapshot with read_data_result(path="rows").
+    Use full for drawings and dated anchors. Explicit scope, limit or region selects full detail.
+    The HOST may choose a candidate; paired region_start_time/region_end_time return measurements and boundary_evidence.
+    For a remount use the returned context_ref, NOT another market fetch. Source checks never authorize writes.
     """
     try:
-        data = read_chart_context(context_ref, candle_scope=candle_scope, limit=limit,
-                                 region_start_time=region_start_time, region_end_time=region_end_time)
+        from tools.context_response import context_response
+        explicit = any(v is not None for v in (candle_scope, limit, region_start_time, region_end_time))
+        if page_size is not None and detail != "ohlcv" or detail == "ohlcv" and explicit:
+            raise LineError("invalid_context_arguments", "detail=ohlcv 使用 page_size 分页，不接受采样或测量参数。")
+        if detail == "ohlcv":
+            from tools.context_response import candle_page
+            data = await stable_observation(lambda: read_current_chart_context(context_ref, candle_scope="none", compact_rows=True),
+                                            wait=wait_for_stable, retry_inactive=True)
+            page = candle_page(data, page_size or 50)
+            return _result(page, json_text(page), error=not page["ok"])
+        if detail == "summary" and explicit:
+            raise LineError("invalid_context_arguments", "摘要不接受 K 线采样或区域参数；使用 detail=full。")
+        summary = detail == "summary" or (detail is None and not explicit)
+        data = await stable_observation(lambda: read_current_chart_context(context_ref, candle_scope=candle_scope or ("none" if summary else "visible"), limit=200 if limit is None else limit,
+                                 region_start_time=region_start_time, region_end_time=region_end_time), wait=wait_for_stable, retry_inactive=True)
+        data = context_response(data, summary=summary)
     except LineError as exc:
         return _drawing_error(exc)
     return _result(data, "当前图表上下文（网页观察，只读） · " + json.dumps(data, ensure_ascii=False, separators=(",", ":")))
@@ -1223,6 +1209,8 @@ async def list_chart_functions() -> types.CallToolResult:
     uses closed A/HK/US daily bars for double tops/bottoms, head-and-shoulders and frozen ranges;
     nine_count records each close-vs-four-back count without retrospective deletion.
     labeled_polyline connects 2..8 explicitly labeled anchors, not automatic Elliott wave recognition.
+    ABC geometry candidates are available through recent_drawing_candidates / draw_chart.
+    interpretation separates automatic rules from caller-supplied anchors; neither proves Elliott subwaves or wave completion.
     price_series_line uses current loaded OHLC or SMA(close, 2..200) and an optional price comparison.
     It returns a bounded result_ref; null warmup/false-condition bars break the price-pane line.
     conditional_annotation selects only the latest loaded bar matching a required price condition;
@@ -1370,10 +1358,12 @@ async def draw_chart(context_ref: str, symbol: str,
     check the returned candidate with get_chart_edit_status, never resubmit a new
     request_id. No fetching, cross-view rebinding or invented anchors. For exact
     user coordinates or existing-object edits use prepare_chart_edit instead.
+    ABC items report interpretation: automatic price geometry, not validated Elliott
+    subwaves or C-wave completion. Failed review_sequence points are not candidates.
     """
     try:
         data = await draw_many(context_ref, symbol, request_id, drawings)
-        return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(data, ensure_ascii=False))], structuredContent=data)
+        return _result(data, json_text(data), error=not data.get("ok"))
     except (LineError, ValueError, TypeError, OSError) as exc:
         return _drawing_error(exc if isinstance(exc, LineError) else LineError("drawing_task_failed", "绘图任务未获完成确认，请核对原任务。"))
 
@@ -1387,59 +1377,11 @@ async def prepare_chart_edit(
     request_id: Annotated[str, Field(min_length=1, max_length=128, description="同一次准备及重试使用同一 ID；不同参数不可复用")],
     edit: ChartEdit,
 ) -> types.CallToolResult:
-    """LOW-LEVEL entry for explicit coordinates and existing-object changes.
-
-    For automatic shapes or multiple named drawing tools prefer draw_chart.
-    Handles browser-chart drawing creates/updates/deletes, including Fibonacci and labeled paths.
-
-    Read get_chart_context first, then prepare here, apply_chart_edit, get_chart_edit_status.
-    Undo/redo: kind=drawing_history, action=update, history_session=the ORIGINAL
-    confirmed operation token, history_direction=undo or redo; omit object_id,
-    name and color. Redo uses the same original token, not the undo receipt.
-    Never simulate undo by another ordinary coordinate update.
-    Includes literal requests; legacy create/update/delete_* tools edit snapshots, NOT the current view.
-    Prepare, NOT APPLY, one current-view drawing candidate with revision/alignment guards.
-
-    For proposal-first requests, call only AFTER the user approves the host's stated candidate.
-    For direct drawing requests, select the newest suitable result and continue without another prompt;
-    read fresh current context first, and preserve independently saved approved coordinates
-    and user overrides. If relevant state changed, reassess before preparing. The host reasons,
-    the executor does not choose points or validate pattern quality.
-    Accept edit.result_ref from run_chart_function instead of direct anchors/bounds/ratios;
-    name/color and applicable display switches may accompany a result reference.
-    For selected channel/range/price-pattern candidates use edit.candidate_result_ref, candidate_number
-    (1-based) and user_confirmed_candidate=true with action=create or update; do not copy candidate coordinates.
-    An unconfirmed or stale candidate remains analysis only and cannot create a drawing.
-    For series_line, create or change source/condition using the price_series_line result_ref;
-    style-only updates and delete use the stable object_id. Calculation and indicator registration
-    do not prove canvas pixels visible.
-    A finite SMA/EMA(close, 2..200) result may use edit.ta_result_ref for series_line; a finite
-    BBANDS(close, SMA middle) result may use it for one price_band containing upper/middle/lower.
-    Both require an explicit drawing request and selectable_render_targets for the chosen kind.
-    Do not pass other TA outputs, manually copy series values or conflate these AI objects with
-    the built-in indicator toggles.
-    For conditional_annotation, create or recompute an existing text/number/icon annotation using
-    its result_ref with matching edit.kind; style-only edits and deletion use object_id.
-    For price_band, use its result_ref with edit.kind=price_band to create/recompute one bounded
-    price-pane object; style-only updates and deletion use its stable object_id.
-    For price_sticks, use its result_ref with edit.kind=price_sticks; its independent strokes share
-    one stable object_id. Style-only updates and deletion do not recompute the price series.
-    For Fibonacci geometry use the function result; style-only edits/delete need no recalculation.
-    For labeled_polyline creation use run_chart_function and edit.result_ref. To move one point,
-    pass current object_id + point_label + point_time/point_price. A new current-chart
-    labeled_polyline result_ref may replace the whole group under the same object_id;
-    direct copied point arrays remain disallowed for updates.
-    Point labels are group-local; ambiguous group names require clarification. ABC/1..5 labels
-    are user/host-specified annotations, not algorithmically recognized or validated waves.
-    For explicit point labels, text_annotation uses anchor_time + anchor_price + annotation_text;
-    number_annotation uses anchor_time + anchor_price + annotation_value. Both update/delete by object_id
-    and display literal user-provided content; the plugin does not calculate the value or select anchors.
-    icon_annotation uses anchor_time + anchor_price + annotation_icon (arrow_up, arrow_down or diamond),
-    and follows the same guarded create/update/delete flow.
-    Reuses deterministic AI drawing families. Reject stale/ambiguous/inactive contexts,
-    unaligned snapshots, manual objects and parallel edits from a consumed revision.
-    A replay returns the same candidate, never publishes another. Unknown publication outcomes
-    stop retries. No fetching or automatic chart selection. Use apply_chart_edit explicitly next.
+    """LOW-LEVEL entry for explicit coordinates or existing AI objects. Prefer draw_chart for automatic shapes.
+    Read the current revision and source first. For proposal-first requests prepare only AFTER the user approves.
+    For direct drawing requests use the stated geometry or bound result_ref. Batch children may each use their own reference.
+    A prepared candidate has not changed the view. Apply its candidate_chart_session and check status; never resend an unknown outcome.
+    For undo/redo use the original confirmed history_session. Read inventory before bulk deletion.
     """
     try:
         data = prepare_guarded_chart_edit(context_ref, expected_revision, chart_session, symbol, request_id, edit)
@@ -1454,7 +1396,10 @@ async def prepare_chart_edit(
 async def apply_chart_edit(context_ref: str, candidate_chart_session: str) -> types.CallToolResult:
     """Queue exactly this prepared candidate for its owning live view, never select a global chart.
 
+    Relay interrupted-apply messages to the user in chat. Reopen and reassess only after proven non-dispatch.
     Idempotent for this immutable candidate. Queued/delivered do not prove application.
+    history_session is populated only after the owning view confirms applied;
+    history_state=awaiting_confirmation explains a null token. Read status next.
     Read get_chart_edit_status; applied confirms view state only, not screen pixels.
     Unknown outcomes stop automatic retries. No candle fetch or ordinary renderer bypass.
     """
@@ -1505,7 +1450,7 @@ async def create_horizontal_line(
     color: Annotated[ColorInput, Field(description="按用户颜色填写；蓝色/info、绿色/success、橙色/warning、红色/danger；success不是成功状态")] = "info",
     request_id: Annotated[str | None, Field(min_length=1, max_length=128, description="可选重试标识；相同操作重试使用同一值")] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Creates a full-width horizontal line snapshot.
@@ -1522,7 +1467,7 @@ async def update_horizontal_line(
     name: Annotated[str | None, Field(max_length=48, description="修改为用户完整指定名称，不缩写")] = None,
     color: Annotated[ColorInput | None, Field(description="仅在用户要求改色时填写，可直接传绿色/红色等；success=绿色")] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Move/rename/recolor one snapshot AI line by ID.
@@ -1532,7 +1477,7 @@ async def update_horizontal_line(
 
 @mcp.tool(name="delete_horizontal_line")
 async def delete_horizontal_line(chart_session: str, symbol: str, line_id: str) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Delete one AI line from the snapshot, not the live UI.
@@ -1551,7 +1496,7 @@ async def create_trend_line(
     color: Annotated[ColorInput, Field(description="用户指定颜色；蓝色/info、绿色/success、橙色/warning、红色/danger")] = "info",
     request_id: Annotated[str | None, Field(min_length=1, max_length=128)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1580,7 +1525,7 @@ async def update_trend_line(
     name: Annotated[str | None, Field(max_length=48, description="用户指定的完整名称，不缩写")] = None,
     color: Annotated[ColorInput | None, Field(description="仅修改所请求颜色；绿色/green/success同义，红色/red/danger同义")] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1595,7 +1540,7 @@ async def update_trend_line(
 
 @mcp.tool(name="delete_trend_line")
 async def delete_trend_line(chart_session: str, symbol: str, line_id: str) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Delete one AI trend segment from the snapshot.
@@ -1618,7 +1563,7 @@ async def create_channel(
     show_midline: Annotated[bool, Field(strict=True, description="是否显示通道中线，默认显示")] = True,
     request_id: Annotated[str | None, Field(min_length=1, max_length=128)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1654,7 +1599,7 @@ async def update_channel(
     color: Annotated[ColorInput | None, Field(description="可直接传绿色/红色等；省略表示不改色")] = None,
     show_midline: Annotated[bool | None, Field(strict=True)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1672,7 +1617,7 @@ async def update_channel(
 
 @mcp.tool(name="delete_channel")
 async def delete_channel(chart_session: str, symbol: str, channel_id: str) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Delete one whole AI channel from the snapshot.
@@ -1693,7 +1638,7 @@ async def create_rectangle(
     show_fill: Annotated[bool, Field(strict=True, description="是否显示淡色填充，默认显示；关闭后保留完整边框")] = True,
     request_id: Annotated[str | None, Field(min_length=1, max_length=128)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1726,7 +1671,7 @@ async def update_rectangle(
     color: Annotated[ColorInput | None, Field(description="仅修改所请求颜色；绿色/green/success同义")] = None,
     show_fill: Annotated[bool | None, Field(strict=True)] = None,
 ) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool.
@@ -1742,7 +1687,7 @@ async def update_rectangle(
 
 @mcp.tool(name="delete_rectangle")
 async def delete_rectangle(chart_session: str, symbol: str, rectangle_id: str) -> types.CallToolResult:
-    """LEGACY SNAPSHOT ONLY. Not for the current browser chart, even literal requests.
+    """LEGACY SNAPSHOT ONLY. Deprecated for current charts.
 
     For current charts use get_chart_context -> prepare_chart_edit -> apply_chart_edit -> get_chart_edit_status.
     Only explicit snapshot-editing requests use this tool. Delete one whole AI rectangle from the snapshot.

@@ -118,6 +118,8 @@ def application_status(data: dict) -> dict:
     # Queued/delivered can be historical after a host interruption; never invent an acknowledgment.
     result = {k: data.get(k) for k in ("context_ref", "candidate_chart_session", "conversation_id", "view_id",
         "expected_revision", "created_at_ms", "expires_at_ms", "reason", "acknowledged_at_ms", "confirmed_chart_session")}
+    if data.get("waiting_for_conversation") and data["status"] == "queued":
+        result["next_action"] = "return_to_original_conversation"
     expires = data.get("expires_at_ms")
     candidate = chart_service.read_chart_snapshot(data.get("candidate_chart_session"))
     if candidate:
@@ -130,6 +132,8 @@ def application_status(data: dict) -> dict:
     else: feedback = sanitize_drawing_feedback(None, [])
     expired = isinstance(expires, (int, float)) and time.time() * 1000 > expires
     result.update(ok=True, apply_status=data["status"], render_verified=False,
+                  history_session=data.get("candidate_chart_session") if data["status"] == "applied" else None,
+                  history_state="available" if data["status"] == "applied" else "awaiting_confirmation" if data["status"] in {"queued", "delivered"} else "unavailable",
                   expired=expired, needs_attention=data["status"] == "outcome_unknown" or expired and data["status"] in {"queued", "delivered"}
                   or feedback["report_status"] == "invalid" or any(i["status"] in {"failed", "unknown"} for i in feedback["items"]),
                   drawing_feedback=feedback,
@@ -147,7 +151,34 @@ def confirmed_source(payload: dict, context: dict, token: str) -> bool:
             and proof.get("view_id") == guard.get("view_id") and proof.get("request_id") == guard.get("request_id"))
 
 
+class InterruptedApply(LineError):
+    def __init__(self, code, message, context_ref, candidate, status):
+        super().__init__(code, message)
+        self.receipt = {"apply_status": status, "context_ref": context_ref,
+                        "candidate_chart_session": candidate, "retry_mutation": False,
+                        "next_action": "reopen_and_reassess" if status == "not_requested" else "check_original_candidate_status_do_not_resend"}
+
+
 def request_chart_apply(context_ref: str, candidate: str) -> dict:
+    try:
+        return _request_chart_apply(context_ref, candidate)
+    except LineError as exc:
+        if exc.code not in {"chart_view_inactive", "chart_context_unavailable", "chart_context_stale"}:
+            raise
+        # The apply lock has been released. A prior delivery, missing record,
+        # or racing request must never be reported as a proven non-dispatch.
+        try:
+            status = read_edit_status(context_ref, candidate)
+        except LineError:
+            raise InterruptedApply(exc.code, "图表不可用，无法确认上次改动是否送达。请核对原操作，不要重发。",
+                                   context_ref, candidate, "outcome_unknown") from None
+        if status["apply_status"] != "not_requested":
+            return status
+        raise InterruptedApply(exc.code, "改动未应用。原图表已关闭或不在活动状态，本次修改没有发送。请重新打开并核对当前图。",
+                               context_ref, candidate, "not_requested") from None
+
+
+def _request_chart_apply(context_ref: str, candidate: str) -> dict:
     path = application_path(context_ref, candidate)
     directory = path.parent.parent
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -197,7 +228,8 @@ def request_chart_apply(context_ref: str, candidate: str) -> dict:
             existing = {"host_process_id": chart_service.HOST_PROCESS_ID, "context_ref": context_ref,
                 "candidate_chart_session": candidate, "conversation_id": context["conversation_id"], "view_id": context["view_id"],
                 "expected_revision": guard["expected_revision"], "request_id": guard["request_id"], "status": "queued",
-                "created_at_ms": now, "expires_at_ms": now + 30000, "base_state": observation["state"]}
+                "created_at_ms": now, "expires_at_ms": now + (600000 if observation.get("conversation_parked") else 30000),
+                "waiting_for_conversation": observation.get("conversation_parked") is True, "base_state": observation["state"]}
             chart_service._atomic_runtime_json(path, existing)
         chart_service._atomic_runtime_json(pending, {"candidate_chart_session": candidate})
         return application_status(existing)

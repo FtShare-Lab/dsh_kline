@@ -7,6 +7,27 @@ from tools.lines import LineError
 RULE_VERSION = "nine_count_v1"
 
 
+def compact_nine_count(result):
+    """Compact model-facing view; the immutable drawing result keeps every mark."""
+    from core.result_pages import paged_result
+    marks = result.get("marks") or []
+    def sequence_ending(index):
+        if index < 0: return []
+        end = marks[index]
+        start = index
+        while start > 0 and marks[start - 1]["direction"] == end["direction"] and marks[start - 1]["index"] + 1 == marks[start]["index"] and marks[start - 1]["count"] + 1 == marks[start]["count"]:
+            start -= 1
+        return marks[start:index + 1]
+    completed = next((i for i in range(len(marks) - 1, -1, -1) if marks[i]["count"] == 9), -1)
+    paged = paged_result(result, array_limit=1)
+    return {**{key: value for key, value in result.items() if key not in {"marks", "events"}},
+            "latest_sequence": sequence_ending(len(marks) - 1),
+            "last_completed_sequence": sequence_ending(completed),
+            "events": result.get("events", [])[-10:], "events_total": len(result.get("events") or []),
+            "returned_marks": len(marks), "marks_in_summary": False,
+            **({"result_pagination": paged["result_pagination"]} if "result_pagination" in paged else {})}
+
+
 def nine_count(rows, *, symbol: str, interval: str = "day", source_interval: str | None = "day",
                interval_value: int | None = 1, provider: str | None = None,
                display_bars: int = 120, known_gap_indexes: tuple[int, ...] = (), now=None):

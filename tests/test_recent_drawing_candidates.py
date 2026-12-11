@@ -161,3 +161,18 @@ def test_real_slv_candidate_projects_all_four_confirmed_anchors_without_invented
         assert datetime.fromtimestamp(int(point["time"]), zone).date().isoformat() == source["trade_date"]
         row = rows[int(point["time"])]
         assert point["price"] == row["high" if point["label"] in ("0", "B") else "low"]
+
+
+def test_failed_abc_returns_verified_recent_pivots_without_wave_labels():
+    from tools.drawing_requests import DrawingRequest, candidate_diagnostic
+    from tools.pivots import confirmed_pivots
+    rows = oscillating_rows(datetime(2025, 1, 1, 15, tzinfo=ZoneInfo("Asia/Shanghai")), 100)
+    # Equal-size oscillations cannot satisfy the ABC retracement rule.
+    for i, row in enumerate(rows):
+        for key in ("open", "high", "low", "close"): row[key] -= i * .2
+    result = recent_drawing_candidates(rows, symbol="600519.XSHG", provider="ftshare", drawing_type="abc",
+                                        now=datetime(2026, 1, 1, tzinfo=timezone.utc))
+    diagnostic = candidate_diagnostic(DrawingRequest(tool="abc"), result)
+    assert not result["candidates"]
+    assert diagnostic["next_action"] == "review_confirmed_pivots"
+    assert diagnostic["confirmed_pivots"] == confirmed_pivots(rows, limit=50)["candidates"][-8:]

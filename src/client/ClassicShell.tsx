@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+import { subscribeWorkbenchSeats, workbenchSeat } from './workbench-seat'
+import { klineTabTitle, KLINE_TAB_TITLE_ZH } from './sidebar-integration'
+import { KlineBrandIcon } from './brand-icon'
+import { readAutoOpen } from './mode-preferences'
 import { PACKAGE_VERSION } from './generated-view'
 import { currentConversationId, type Sessions } from './conversation'
 import { useChartReference } from './chart-session-resolver'
@@ -34,12 +39,42 @@ export function ClassicShell({ sessions }: { sessions: Sessions }) {
   }, [])
   const list = useSyncExternalStore(listener => sessions.list.subscribe(listener), () => sessions.list.getSnapshot())
   const conversationId = currentConversationId(list)
-  return <KlineSidebar key={conversationId ?? 'no-conversation'} conversationId={conversationId} sessions={sessions} />
+  // Keep only the last two real conversation owners. The launcher has no owner.
+  const [owners, setOwners] = useState<string[]>([])
+  const recent = conversationId && owners.at(-1) !== conversationId
+    ? [...owners.filter(id => id !== conversationId), conversationId].slice(-2) : owners
+  if (recent !== owners) setOwners(recent)
+  return <>{recent.map(id => <KlineSidebar key={id} conversationId={id} sessions={sessions} parked={id !== conversationId} />)}
+    {!conversationId && <KlineSidebar sessions={sessions} parked={false} />}</>
 }
 
-function KlineSidebar({ conversationId, sessions }: { conversationId?: string; sessions: Sessions }) {
+function KlineSidebar({ conversationId, sessions, parked }: { conversationId?: string; sessions: Sessions; parked: boolean }) {
   const [state, setState] = useState<SidebarState>(readState)
-  const reveal = useCallback(() => setState(current => ({ ...current, open: true })), [])
+  const offered = useSyncExternalStore(subscribeWorkbenchSeats, () => workbenchSeat(sessions, conversationId))
+  const target = parked ? undefined : offered
+  const home = useRef<HTMLDivElement>(null)
+  const [container] = useState(() => {
+    const node = document.createElement('div')
+    node.style.height = '100%'
+    return node
+  })
+  // A stable portal keeps the live chart, viewport, drawings and agent
+  // publisher intact while the host moves its surface between the two seats.
+  useLayoutEffect(() => {
+    container.toggleAttribute('data-kline-parked', parked)
+    const parent = target ?? home.current
+    parent?.appendChild(container)
+    return () => { container.remove() }
+  }, [target, container, parked])
+  const panelOpen = state.open && !target
+  const lastVisible = useRef(false)
+  if (!parked) lastVisible.current = state.open || !!target
+  const chartVisible = lastVisible.current
+  const panelId = useId()
+  const railLabel = klineTabTitle() === KLINE_TAB_TITLE_ZH
+    ? (state.open ? '收起 K 线侧栏' : '打开 K 线侧栏')
+    : (state.open ? 'Collapse chart sidebar' : 'Open chart sidebar')
+  const reveal = useCallback(() => { if (!workbenchSeat(sessions, conversationId) && readAutoOpen()) setState(current => ({ ...current, open: true })) }, [sessions, conversationId])
   const reference = useChartReference(sessions, conversationId, reveal)
   const [session, setSession] = useState<ChartSession>()
   const [workspaceIdentity, setWorkspaceIdentity] = useState<ChartIdentity>()
@@ -48,12 +83,13 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
   const drag = useRef<{ startX: number; startWidth: number }>()
   const compact = useCompactLayout()
   const panelWidth = compact ? window.innerWidth : state.width
-  const reservedWidth = state.open && !compact ? panelWidth : 0
+  const reservedWidth = panelOpen && !compact ? panelWidth : 0
 
   useEffect(() => {
+    if (parked) return
     document.documentElement.style.setProperty('--dsh-kline-sidebar-width', `${reservedWidth}px`)
     writeState(state)
-  }, [reservedWidth, state])
+  }, [reservedWidth, state, parked])
 
   useEffect(() => {
     let active = true
@@ -103,18 +139,22 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
       <button
         type="button"
         className={`dsh-kline-rail ${state.open ? 'is-open' : ''}`}
-        aria-label={state.open ? '收起 K 线侧栏' : '打开 K 线侧栏'}
+        style={target || parked ? {display:'none'} : undefined}
+        aria-label={railLabel}
+        aria-controls={panelId}
         aria-expanded={state.open}
-        title={state.open ? '收起 K 线侧栏' : '打开 K 线侧栏'}
+        title={railLabel}
         onClick={() => setOpen(!state.open)}
       >
-        <span aria-hidden="true">K</span>
+        <KlineBrandIcon size={21} />
       </button>
       <aside
-        className={`dsh-kline-panel ${state.open ? '' : 'is-hidden'}`}
-        style={{ width: panelWidth }}
+        id={panelId}
+        className={`dsh-kline-panel ${panelOpen ? '' : 'is-hidden'}`}
+        ref={el => { if (el) el.inert = parked || !panelOpen }}
+        style={{ width: panelWidth, ...(parked ? {visibility:'hidden', pointerEvents:'none'} : {}) }}
         aria-label="K 线分析侧栏"
-        aria-hidden={!state.open}
+        aria-hidden={parked || !panelOpen}
       >
         {!compact && (
           <div
@@ -155,7 +195,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
               ? session.name
               : workspaceIdentity?.name && !isSymbolLikeName(workspaceIdentity.name, workspaceIdentity.symbol)
                 ? workspaceIdentity.name
-                : 'K 线分析'}</strong>
+                : klineTabTitle() === KLINE_TAB_TITLE_ZH ? '行情图表' : 'Market chart'}</strong>
             {(session?.symbol ?? workspaceIdentity?.symbol) && <small>{session?.symbol ?? workspaceIdentity?.symbol}</small>}
           </div>
           <button type="button" aria-label="关闭 K 线侧栏" title="关闭" onClick={() => setOpen(false)}>x</button>
@@ -166,25 +206,24 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
             <a href={update.url} target="_blank" rel="noreferrer">查看更新</a>
           </div>
         )}
-        <div className="dsh-kline-content">
-          {session ? (
+        <div className="dsh-kline-content" ref={home} />
+        {createPortal(session ? (
             <NativeKlineApp key={session.session} session={session} conversationId={conversationId ?? 'standalone'}
-              ownerConversationId={conversationId} visible={state.open}
+              ownerConversationId={conversationId} visible={chartVisible}
               onIdentity={(symbol, name) => setSession(current => current ? { ...current, symbol, name } : current)} />
           ) : available ? (
             <StandaloneKlineApp
               key={standaloneChartSession(conversationId)}
               conversationId={standaloneWorkspaceScope(conversationId)}
-              ownerConversationId={conversationId} visible={state.open}
+              ownerConversationId={conversationId} visible={chartVisible}
               onIdentity={setStandaloneIdentity}
             />
           ) : (
             <div className="dsh-kline-empty" role="status">
               <strong>图表服务未连接</strong>
-              <span>请检查 dsh_kline MCP 状态</span>
+              <span>请检查图表服务的 MCP 状态</span>
             </div>
-          )}
-        </div>
+          ), container)}
       </aside>
     </>
   )
@@ -200,7 +239,7 @@ async function checkForUpdate(): Promise<ReleaseUpdate | undefined> {
     const release = await response.json() as { tag_name?: unknown; html_url?: unknown; prerelease?: unknown }
     const version = typeof release.tag_name === 'string' ? release.tag_name.replace(/^v/i, '') : ''
     const url = typeof release.html_url === 'string' ? release.html_url : ''
-    if (release.prerelease === true || !url.startsWith('https://github.com/FTShare-Lab/dsh_kline/releases/') || !isNewerStableVersion(version, CURRENT_VERSION)) return undefined
+    if (release.prerelease === true || !/^https:\/\/github\.com\/ftshare-lab\/(?:dsh_kline|superkline)\/releases\//i.test(url) || !isNewerStableVersion(version, CURRENT_VERSION)) return undefined
     return { version, url }
   } catch {
     return undefined
@@ -310,15 +349,18 @@ function installStyles(): void {
     .dsh-kline-empty span { font-size: 12px; }
     /* The rail sits outside the panel, so it stays clickable without painting
        over fixed onboarding dialogs rendered inside the panel's shadow root. */
-    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 10px); display: inline-flex; width: 32px; height: 88px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 6px; color: var(--dsw-alias-label-primary, #172033); background: var(--dsw-specific-sidebar-fill, #fff); box-shadow: 0 4px 14px rgb(19 32 54 / 10%); cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
-    .dsh-kline-rail span { font: 700 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 4px); display: inline-flex; width: 26px; height: 48px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 7px 2px 2px 7px; color: var(--dsw-alias-label-secondary, CanvasText); background: var(--dsw-specific-sidebar-fill, Canvas); box-shadow: none; cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
+    .dsh-kline-rail::before { content: ""; position: absolute; inset: 0 0 0 -12px; }
+    .dsh-kline-rail svg { pointer-events: none; }
+    .dsh-kline-rail:focus-visible { outline: 2px solid var(--dsw-alias-interactive-bg-hover-accent, Highlight); outline-offset: -2px; }
     .dsh-kline-rail:hover { background: var(--dsw-alias-interactive-bg-hover, #eef1f5); }
     .dsh-kline-resize { position: absolute; z-index: 3; top: 0; bottom: 0; left: -4px; width: 8px; cursor: col-resize; touch-action: none; }
     .dsh-kline-resize:hover, .dsh-kline-resize:focus-visible { background: var(--dsw-alias-interactive-bg-hover-accent, #4d6bfe); outline: 0; }
     @media (max-width: 900px) {
       #root { margin-right: var(--dsh-sidebar-width, 0px); }
       .dsh-kline-panel { right: 0; width: 100vw !important; }
-      .dsh-kline-rail { top: 74px; right: 10px; width: 36px; height: 36px; transform: none; }
+      .dsh-kline-rail { top: 74px; right: 10px; width: 44px; height: 44px; transform: none; }
+      .dsh-kline-rail::before { inset: 0; }
       .dsh-kline-rail.is-open { display: none; }
       .dsh-kline-chart-shell { min-height: 280px; }
       .dsh-kline-chart { min-height: 280px; }

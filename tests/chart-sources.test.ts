@@ -15,6 +15,36 @@ import { collectDrawingFeedback } from '../src/drawing-feedback.ts'
 import { TEST_PYTHON } from '../scripts/test-runtime.mjs'
 import { SOURCE_STATUS_REASONS, sourceStatus, sanitizeSourceStatus, sourceFailure } from '../src/chart-source-status.ts'
 import { candleSequenceHash } from '../src/candle-sequence.ts'
+import { rememberConfirmedDrawings, restoreConfirmedDrawings } from '../src/client/drawing-library.ts'
+
+test('reopened analysis inherits drawings through the original confirmed receipt, not a new unverified source',async()=>{
+  const f=await fixture()
+  try {
+    const original=payload('day',daily)
+    original.drawing_guard={conversation_id:'A',context_ref:ref,view_id:viewId,request_id:'confirmed-edit'}
+    await writeFile(join(f.runtime,'sessions',parent+'.json'),JSON.stringify({...f.original,payload:original}))
+    const applicationDir=join(f.runtime,'edits',String(process.pid),ref,'applications')
+    await mkdir(applicationDir,{recursive:true})
+    await writeFile(join(applicationDir,parent+'.json'),JSON.stringify({status:'applied',confirmed_chart_session:parent,
+      conversation_id:'A',host_process_id:process.pid,view_id:viewId,request_id:'confirmed-edit'}))
+    const values=new Map<string,string>(),storage={getItem:(key:string)=>values.get(key)??null,
+      setItem:(key:string,value:string)=>{values.set(key,value)}}
+    const browser={...payload('day',daily),_live_chart_session:parent,_live_application_pending:false}
+    rememberConfirmedDrawings(storage,'A',browser)
+    const fresh={...payload('day',daily.slice(1)),chartCommands:payload('day',daily.slice(1)).chartCommands.filter((c:any)=>c.type!=='DRAW_AGENT_CHANNEL')}
+    const reopened=restoreConfirmedDrawings(storage,'A',fresh)
+    assert.ok(reopened)
+    const next={...f.v,ref:'n'.repeat(32),view:'w'.repeat(32),state:state(reopened)}
+    const result=await f.sources.assess(next,{...reopened,local_render:true})
+    assert.ok(result.handoff)
+    const saved=JSON.parse(await readFile(join(f.runtime,'sessions',result.handoff.chart_session+'.json'),'utf8'))
+    assert.deepEqual(drawingInventory(saved.payload),drawingInventory(browser))
+    const ack=await f.sources.acknowledge({...next,state:{...next.state,source_chart_session:result.handoff.chart_session}},
+      {chart_session:result.handoff.chart_session,status:'bound'})
+    assert.equal(ack.status,'confirmed')
+    await assert.rejects(()=>f.sources.assess({...next,conversation:'foreign'},{...reopened,local_render:true}),/unconfirmed_source_parent/)
+  } finally {await f.close()}
+})
 
 test('public forward/backward and legacy aliases pass source metadata checks, but unknown/different adjustments fail',async()=>{
   for(const [value,alias] of [['forward','qfq'],['backward','hfq']]) {
@@ -456,4 +486,32 @@ test('real browser source handoff → Python guarded weekly drawing → receipt 
     assert.equal(recovered.payload.view_source_guard,undefined)
     assert.deepEqual(JSON.parse(await readFile(join(f.runtime,'sessions',parent+'.json'),'utf8')),f.original)
   } finally {publisher?.dispose();await new Promise(resolve=>setTimeout(resolve,50));await f.close()}
+})
+
+test('restart migration requires the exact confirmed receipt and conversation, then creates a new current-host source',async()=>{
+  const f=await fixture();const oldPid=process.pid+100000
+  try {
+    const old={...payload('day',daily),data_meta:{source:'fixture'},drawing_guard:{conversation_id:'A',context_ref:ref,view_id:viewId,request_id:'confirmed-edit'}}
+    await writeFile(join(f.runtime,'sessions',parent+'.json'),JSON.stringify({...f.original,host_process_id:oldPid,payload:old}))
+    const directory=join(f.runtime,'edits',String(oldPid),ref,'applications');await mkdir(directory,{recursive:true})
+    const receipt={status:'applied',confirmed_chart_session:parent,conversation_id:'A',context_ref:ref,host_process_id:oldPid,view_id:viewId,request_id:'confirmed-edit'}
+    const path=join(directory,parent+'.json');await writeFile(path,JSON.stringify(receipt))
+    const raw={...old,local_render:true,drawing_reopen:true};delete (raw as any).drawing_guard
+    const view={...f.v,ref:'m'.repeat(32),view:'q'.repeat(32),state:state(raw)}
+    await assert.rejects(()=>f.sources.assess({...view,conversation:'foreign'},raw),/unconfirmed_source_parent/)
+    await writeFile(path,JSON.stringify({...receipt,status:'queued'}))
+    await assert.rejects(()=>f.sources.assess(view,raw),/unconfirmed_source_parent/)
+    await writeFile(path,JSON.stringify(receipt))
+    await assert.rejects(()=>f.sources.assess(view,{...raw,data_meta:{source:'different'}}),/checkpoint_identity_mismatch/)
+    const result=await f.sources.assess(view,raw)
+    assert.ok(result.handoff)
+    const saved=JSON.parse(await readFile(join(f.runtime,'sessions',result.handoff.chart_session+'.json'),'utf8'))
+    assert.equal(saved.host_process_id,process.pid)
+    assert.deepEqual(drawingInventory(saved.payload),drawingInventory(old))
+    const withoutPayload={...view,ref:'z'.repeat(32),state:{...view.state,data_provenance:{provider:'fixture'}}}
+    const inferred=await f.sources.assess(withoutPayload)
+    assert.ok(inferred.handoff,'exact confirmed state can rebind even before the browser payload is ready')
+    assert.equal(inferred.handoff.status,'offered')
+    assert.equal((await f.sources.assess({...withoutPayload,ref:'x'.repeat(32),state:{...withoutPayload.state,data_provenance:{provider:'other'}}})).status.reason,'source_snapshot_mismatch')
+  } finally {await f.close()}
 })

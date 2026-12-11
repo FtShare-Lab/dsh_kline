@@ -31,4 +31,4 @@
           maxDelayMs: 30000
           maxAttempts: 10
     - id: dsh-kline-sidebar
-      name: '@ftshare-lab/dsh-kline'
+      name: 'superkline'

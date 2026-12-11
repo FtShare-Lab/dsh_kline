@@ -1,13 +1,13 @@
 {
   "name": "ft-kline",
-  "version": "0.7.1",
+  "version": "0.8.0-dev.20261210.7",
   "description": "免费行情数据 / Free market data for supported daily charts, interactive K-line analysis and natural-language drawing for Codex Desktop and CLI.",
   "interface": {
-    "displayName": "FT K-Line",
+    "displayName": "Super K-Line",
     "shortDescription": "免费行情数据 · Free market data",
     "developerName": "FTShare-Lab",
     "category": "Productivity",
-    "websiteURL": "https://github.com/FTShare-Lab/dsh_kline",
+    "websiteURL": "https://github.com/FTShare-Lab/SuperKLine",
     "composerIcon": "./assets/ft-kline.svg",
     "logo": "./assets/ft-kline.svg",
     "defaultPrompt": [

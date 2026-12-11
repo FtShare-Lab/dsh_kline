@@ -331,7 +331,7 @@ r=asyncio.run(server.prepare_chart_edit('${f.ref}',${revision},'${source}','TEST
     const live=collectDrawingFeedback(context.lastChartPayload,api.capture(),context.kchart)
     const current=await f.broker.publish({...publication(++sequence,null),drawing_feedback:live})
     assert.equal(current.revision,revision)
-    const read=py(f.runtime,`r=asyncio.run(server.get_chart_context('${f.ref}')); print(json.dumps(r.structuredContent))`)
+    const read=py(f.runtime,`r=asyncio.run(server.get_chart_context('${f.ref}',detail='full')); print(json.dumps(r.structuredContent))`)
     assert.equal(read.drawing_feedback.phase,'current');assert.equal(read.drawing_feedback.report_status,'reported')
     assert.equal(read.drawing_feedback.items.length,2);assert.equal(read.drawing_feedback.pixel_verified,false)
     const recovery=await new ChartApplications(f.runtime).recover('A')
@@ -484,4 +484,105 @@ test('publisher retries an acknowledgment without repeating the local mutation',
     unblock();await new Promise(resolve=>setImmediate(resolve));publisher.notify();await new Promise(resolve=>setImmediate(resolve))
     assert.equal(applied,1);assert.equal(posts,3)
   } finally {publisher.dispose();await new Promise(resolve=>setImmediate(resolve))}
+})
+
+test('background conversation keeps its binding, waits for the owner and receives one delivery',async()=>{
+  const f=await fixture()
+  try {
+    const parked=await f.broker.publish({...publication(2,null),conversation_parked:true})
+    assert.equal(parked.revision,f.revision)
+    const candidate=prepare(f.runtime,f.ref,f.revision)
+    queue(f.runtime,f.ref,candidate.chart_session)
+    assert.equal((await f.broker.publish({...publication(1,f.state),conversation_id:'B',view_id:'w'.repeat(32)})).application,undefined)
+    assert.equal((await f.broker.publish({...publication(3,null),conversation_parked:true})).application,undefined)
+    const waiting=status(f.runtime,f.ref,candidate.chart_session)
+    assert.equal(waiting.apply_status,'queued')
+    assert.equal(waiting.next_action,'return_to_original_conversation')
+    assert.equal(waiting.expires_at_ms-waiting.created_at_ms,600000)
+    const back=await f.broker.publish(publication(4,null))
+    assert.equal(back.application.candidate_chart_session,candidate.chart_session)
+    assert.equal(back.application.conversation_id,'A')
+    assert.equal((await f.broker.publish(publication(5,null))).application,undefined)
+  } finally {await f.cleanup()}
+})
+
+test('an expired or changed parked chart cannot deliver on return',async()=>{
+  for(const expired of [false,true]) {
+    const f=await fixture()
+    try {
+      const candidate=prepare(f.runtime,f.ref,f.revision)
+      queue(f.runtime,f.ref,candidate.chart_session)
+      await f.broker.publish({...publication(2,null),conversation_parked:true})
+      if(expired) {
+        const later=new ChartApplications(f.runtime,()=>Date.now()+601000)
+        assert.equal(await later.dispatch({ref:f.ref,view,conversation:'A',revision:1,active:true,applyCapable:true,ambiguous:false,state:sanitizeChartContext(f.state)}),undefined)
+      } else assert.equal((await f.broker.publish(publication(3,{...f.state,range_key:'changed'}))).application,undefined)
+      assert.equal(status(f.runtime,f.ref,candidate.chart_session).apply_status,'rejected')
+    } finally {await f.cleanup()}
+  }
+})
+
+test('a delivery in flight at a switch is consumed only after a fresh owner revision check',async()=>{
+  for(const newRevision of [1,2]) {
+    const c=command();let parked=false, applied=0, calls=0, receipt:any, release:any
+    const publisher=createChartContextPublisher({conversationId:'A',viewId:view,capture:base,isActive:()=>true,isParked:()=>parked,
+      apply:()=>{applied++;return {}},transport:async body=>{
+        if(++calls===1)return new Promise(resolve=>{release=()=>resolve({context_ref:c.context_ref,revision:1,application:c})})
+        if(body.receipt)receipt=body.receipt
+        return {context_ref:c.context_ref,revision:newRevision}
+      }})
+    try {
+      await until(()=>!!release);parked=true;release();await publisher.sync()
+      assert.equal(applied,0)
+      parked=false;await publisher.sync()
+      assert.equal(applied,newRevision===1 ? 1 : 0)
+      assert.ok(receipt)
+      if(newRevision===2)assert.equal(receipt.status,'rejected')
+      await publisher.sync();assert.equal(applied,newRevision===1 ? 1 : 0)
+    } finally {publisher.dispose()}
+  }
+})
+
+test('only the foreground owner sees a rejection after expiry, a changed revision or disposal',async()=>{
+  for(const mode of ['wait_expired','changed','released']) {
+    const f=await fixture()
+    try {
+      const c=prepare(f.runtime,f.ref,f.revision),token=c.chart_session
+      queue(f.runtime,f.ref,token)
+      await f.broker.publish({...publication(2,null),conversation_parked:true})
+      if(mode==='wait_expired') {
+        const file=join(f.runtime,'edits',String(process.pid),f.ref,'applications',token+'.json')
+        const app=JSON.parse(await readFile(file,'utf8'))
+        await writeFile(file,JSON.stringify({...app,expires_at_ms:Date.now()-1}))
+      }
+      const next=mode==='changed'?{...f.state,range_key:'modified'}:null
+      const parked=await f.broker.publish({...publication(3,next),conversation_parked:true,
+        ...(mode==='released'?{active:false,view_released:true}:{})})
+      assert.equal(parked.application,undefined);assert.equal(parked.drawing_notice,undefined)
+      const other=await f.broker.publish({...publication(1,{...f.state,symbol:'OTHER.X'}),conversation_id:'B',view_id:'w'.repeat(32)})
+      assert.equal(other.application,undefined);assert.equal(other.drawing_notice,undefined)
+      const back=await f.broker.publish(mode==='released'?{...publication(1,f.state),view_id:'x'.repeat(32)}:publication(4,null))
+      assert.deepEqual(back.drawing_notice,{candidate_chart_session:token,code:mode})
+      assert.equal(back.application,undefined)
+      const r=status(f.runtime,f.ref,token)
+      assert.equal(r.apply_status,'rejected');assert.match(r.interaction.message, /未发送|未应用/)
+    } finally {await f.cleanup()}
+  }
+})
+
+test('release after delivery reports uncertainty, then a matching late receipt clears that notice',async()=>{
+  const f=await fixture()
+  try {
+    const c=prepare(f.runtime,f.ref,f.revision),token=c.chart_session
+    queue(f.runtime,f.ref,token)
+    const sent=await f.broker.publish(publication(2,null))
+    const closed=await f.broker.publish({...publication(3,null),active:false,view_released:true})
+    assert.equal(closed.application,undefined)
+    assert.equal(status(f.runtime,f.ref,token).apply_status,'outcome_unknown')
+    const before=await f.broker.publish(publication(4,null))
+    assert.equal(before.drawing_notice.code,'unconfirmed');assert.equal(before.application,undefined)
+    const newState={...f.state,source_chart_session:token,drawings:drawingInventory(sent.application.payload)}
+    const ack=await f.broker.publish(publication(5,newState,{candidate_chart_session:token,lease_id:sent.application.lease_id,status:'applied'}))
+    assert.equal(ack.receipt.apply_status,'applied');assert.equal(ack.drawing_notice,undefined);assert.equal(ack.application,undefined)
+  } finally {await f.cleanup()}
 })

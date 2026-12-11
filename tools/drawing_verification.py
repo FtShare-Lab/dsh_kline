@@ -30,6 +30,7 @@ class DrawingExpectation(BaseModel):
     end_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
     parallel_time: str | None = None
     parallel_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
+    extend_to_latest: bool | None = Field(default=None, strict=True, description="Channel only. Extend its display to the latest loaded bar without changing anchors.")
     show_midline: bool | None = Field(default=None, strict=True)
     lower_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
     upper_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
@@ -80,7 +81,7 @@ def verify_drawings(payload: dict, expectations: list[DrawingExpectation | dict]
             "price_sticks": {"sticks_hash", "bar_count"},
         }[spec.kind]
         if spec.kind == "channel":
-            supported |= {"parallel_time", "parallel_price", "show_midline"}
+            supported |= {"parallel_time", "parallel_price", "show_midline", "extend_to_latest"}
         if fields - supported or not spec.exists and fields:
             raise LineError("invalid_expectation_fields", "核对条件包含不适用的字段；删除核对只能指定类型、ID 和 exists=false。")
         if spec.kind == "labeled_polyline" and spec.point_label is None and {"point_time", "point_price"} & fields:
@@ -127,7 +128,7 @@ def verify_drawings(payload: dict, expectations: list[DrawingExpectation | dict]
                     if key in drawing:
                         actual[prefix + "_time"] = drawing[key].get("time")
                         actual[prefix + "_price"] = drawing[key].get("price")
-                if spec.kind == "channel": actual["show_midline"] = drawing.get("show_midline")
+                if spec.kind == "channel": actual.update(show_midline=drawing.get("show_midline"), extend_to_latest=drawing.get("extend_to_latest", False))
                 if spec.kind == "fibonacci_retracement":
                     actual["ratios"] = drawing.get("ratios")
                     actual["levels"] = drawing.get("levels")

@@ -31,6 +31,11 @@ def run_calc_metrics(
         ma_periods=ma_periods,
     )
     result["available_metrics"] = list(AVAILABLE_METRICS)
+    required = {"rsi": rsi_period + 1, "atr": atr_period + 1,
+                "bollinger": boll_period, "volume_ratio": volume_ma}
+    result["warnings"] = [{"code": "insufficient_indicator_history", "indicator": key,
+                           "required_bars": count, "actual_bars": len(normalized)}
+                          for key, count in required.items() if key in result and len(normalized) < count]
     result["analysis_window"] = {
         "start_time": int(normalized[0]["time"]),
         "end_time": int(normalized[-1]["time"]),

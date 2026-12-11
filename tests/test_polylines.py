@@ -50,13 +50,59 @@ class PolylineTests(unittest.TestCase):
     def prepare(self, edit, request):
         return self.f.prepare(edit, expected_revision=self.f.record['revision'], chart_session=self.f.token, request_id=request)
 
+    def test_single_edit_and_undo_restore_six_point_wxy_and_name(self):
+        rows = self.f.payload["chartCommands"][0]["rows"]
+        for _ in range(2):
+            rows.append({**rows[-1], "time": rows[-1]["time"] + 86400})
+        self.f.payload["count"] = len(rows)
+        self.f.record["state"]["candles"] = deepcopy(rows)
+        self.f.save_snapshot(self.f.token, self.f.payload)
+        self.f.save_context()
+        labels = ["起点", "W", "X", "a", "b", "c"]
+        pts = [dict(label=label, time=str(row["time"]), price=price)
+               for label, row, price in zip(labels, rows, [47, 34.9, 46.49, 27.30, 39.08, 20])]
+        created = self.prepare(ChartEdit(kind="labeled_polyline", action="create",
+                               result_ref=self.calculate(pts)["result_ref"], name="ABC浪"), "create-wxy")
+        self.adopt(created)
+        before = deepcopy(snapshot_inventory(self.f.payload))
+        oid = created["object"]["id"]
+        update = self.prepare(ChartEdit(kind="labeled_polyline", action="update", object_id=oid,
+                              name="W-X-Y", point_label="c", point_price=19.48), "rename-and-update")
+        self.adopt(update)
+        obj = next(x for x in self.f.payload["chartCommands"] if x.get("id") == oid)
+        self.assertEqual(obj["label"], "W-X-Y")
+        self.assertEqual(obj["points"], [{**pt, "time": int(pt["time"]), "price": 19.48 if pt["label"] == "c" else pt["price"]} for pt in pts])
+        self.adopt(self.prepare(ChartEdit(kind="drawing_history", action="update",
+                                history_session=update["chart_session"], history_direction="undo"), "undo-wxy"))
+        self.assertEqual(snapshot_inventory(self.f.payload), before)
+
+    def test_batch_binds_each_polyline_and_rejects_a_stale_second_ref_atomically(self):
+        stale = self.calculate()["result_ref"]
+        self.f.record["revision"] += 1
+        self.f.payload["chartCommands"][0]["rows"][0]["volume"] += 1
+        self.f.record["state"]["candles"] = deepcopy(self.f.payload["chartCommands"][0]["rows"])
+        self.f.save_snapshot(self.f.token, self.f.payload)
+        self.f.save_context()
+        first = self.calculate()["result_ref"]
+        second = self.calculate([{**p, "price": p["price"] + 2} for p in points()])["result_ref"]
+        def batch(ref):
+            return ChartEdit(kind="drawing_batch", action="create", edits=[
+                {"kind": "labeled_polyline", "action": "create", "result_ref": r} for r in [first, ref]])
+        before = self.f.path.read_bytes()
+        self.f.assert_code("chart_function_result_mismatch", lambda: self.prepare(batch(stale), "bad-batch"))
+        self.assertEqual(self.f.published, [])
+        prepared = self.prepare(batch(second), "good-batch")
+        self.assertEqual(prepared["candidate_chart_session"], prepared["chart_session"])
+        self.assertEqual([o["points"][0]["price"] for o in self.f.published[0]["chartCommands"] if o["type"] == POLYLINE_COMMAND], [30, 32])
+        self.assertEqual(self.f.path.read_bytes(), before)
+
     def test_registry_uses_generic_points_not_wave_templates_or_new_tools(self):
         f = next(item for item in list_functions()['functions'] if item['name'] == 'labeled_polyline')
         self.assertEqual(f['name'], 'labeled_polyline'); self.assertEqual(f['required_parameters'], ['points'])
         array_schema = next(s for s in f['parameter_schema']['properties']['points']['anyOf'] if s.get('type') == 'array')
         self.assertEqual(array_schema['maxItems'], 8)
         self.assertIn('LabeledPoint', f['parameter_schema']['$defs'])
-        self.assertEqual(len(asyncio.run(server.mcp.list_tools())), 42)
+        self.assertEqual(len(asyncio.run(server.mcp.list_tools())), 47)
         custom = [{**p, 'label': str(i)} for i, p in enumerate(points(), 1)]
         self.assertEqual([p['label'] for p in self.calculate(custom)['summary']['points']], ['1', '2', '3'])
         self.assertFalse(self.calculate()['summary']['automatic_wave_recognition'])

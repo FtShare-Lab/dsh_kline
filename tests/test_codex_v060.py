@@ -142,6 +142,7 @@ def test_guarded_edit_replay_conflict_and_ui_receipt_are_distinct():
     status = store.status(state.context_ref, first["chart_session"])
     assert status["ui_receipt"] == "not_reported" and status["pixel_verified"] is False
     acknowledged = store.acknowledge(state.context_ref, first["chart_session"], rendered=True)
+    assert status["history_session"] is None and acknowledged["history_session"] == first["candidate_chart_session"]
     assert acknowledged["ui_receipt"] == "rendered" and acknowledged["pixel_verified"] is False
     second = store.prepare(state.context_ref, 2, state.chart_session, "TEST.X", "render-failure", {
         "kind": "horizontal_line", "action": "create", "price": 124.0,
@@ -149,6 +150,30 @@ def test_guarded_edit_replay_conflict_and_ui_receipt_are_distinct():
     store.apply(state.context_ref, second["chart_session"])
     failed = store.acknowledge(state.context_ref, second["chart_session"], rendered=False, reason="renderer rejected object")
     assert failed["ui_receipt"] == "failed" and failed["pixel_verified"] is False and failed["ui_failure"] == "renderer rejected object"
+
+
+def test_batch_resolves_independent_refs_before_creating_a_candidate():
+    from codex_runtime.functions import run_chart_function
+    store = CodexChartStore()
+    state = store.create(payload())
+    def calculate(state, price):
+        return run_chart_function(store, state.context_ref, state.revision, state.chart_session, "TEST.X",
+            "labeled_polyline", {"points": [{"label": label, "time": str(row["time"]), "price": price+i}
+            for i, (label, row) in enumerate(zip("ABC", rows()))]})["result_ref"]
+    first, second = calculate(state, 100), calculate(state, 105)
+    foreign = calculate(store.create(payload()), 107)
+    def prepare(ref):
+        return store.prepare(state.context_ref, 1, state.chart_session, "TEST.X", "multi-" + ref[:8],
+            {"kind": "drawing_batch", "action": "create", "edits": [
+             {"kind": "labeled_polyline", "action": "create", "result_ref": r} for r in (first, ref)]})
+    with pytest.raises(LineError) as error:
+        prepare(foreign)
+    assert error.value.code == "chart_function_result_mismatch" and not state.candidates
+    assert state.revision == 1 and not store.context(state.context_ref)["drawings"]
+    prepared = prepare(second)
+    assert prepared["candidate_chart_session"] == prepared["chart_session"]
+    store.apply(state.context_ref, prepared["candidate_chart_session"])
+    assert [obj["points"][0]["price"] for obj in store.context(state.context_ref)["drawings"]] == [100, 105]
 
 
 def test_candidate_requires_explicit_confirmation_and_current_version():
@@ -178,7 +203,7 @@ def test_desktop_instructions_preserve_explicit_candidate_confirmation_binding()
     assert "candidate_result_ref" in codex_server.INSTRUCTIONS
     assert "candidate_number" in codex_server.INSTRUCTIONS
     assert "user_confirmed_candidate=true" in codex_server.INSTRUCTIONS
-    assert "separate guarded edits" in codex_server.INSTRUCTIONS
+    assert "Each child may carry its own bound result_ref" in codex_server.INSTRUCTIONS
     assert "A direct user request to draw" in codex_server.INSTRUCTIONS
     assert "Do not ask for an extra preview, save, or confirmation" in codex_server.INSTRUCTIONS
 
@@ -246,3 +271,18 @@ def test_codex_desktop_mcp_resource_app_visibility_and_cli_degradation():
 
     anyio.run(desktop)
     anyio.run(cli)
+
+
+def test_codex_compact_candles_same_page_in_text_and_structured(monkeypatch):
+    import codex_server
+    from core.result_pages import read_data_page
+    store = CodexChartStore()
+    state = store.create(payload())
+    monkeypatch.setattr(codex_server, "STORE", store)
+    async def call():
+        return await codex_server.get_chart_context(state.context_ref, detail="ohlcv", page_size=3, wait_for_stable=False)
+    response = anyio.run(call)
+    page = response.structuredContent
+    assert page == json.loads(response.content[0].text) and len(page["rows"]) == 3
+    rest = read_data_page(page["result_pagination"]["data_result_ref"], "rows", offset=3)
+    assert len(rest["items"]) == page["total_rows"] - 3 and rest["items"][0][0] == rows()[3]["time"]

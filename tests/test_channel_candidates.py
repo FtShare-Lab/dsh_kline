@@ -108,6 +108,11 @@ class ChannelCandidateTests(unittest.TestCase):
             rejected = channel_candidates(candles, direction="ascending", scope="historical")
         self.assertEqual(rejected["candidate_count"], 0)
         self.assertEqual(rejected["rejection_counts"]["too_many_anchor_interval_breaches"], 1)
+        miss = rejected["near_miss"]
+        self.assertEqual(miss["blocker"], "too_many_anchor_interval_breaches")
+        self.assertFalse(miss["eligible"])
+        self.assertGreater(miss["observed"], miss["threshold"])
+        self.assertEqual(set(miss["anchors"]), {"from", "to", "parallel"})
         for index in (12, 16):
             candles[index]["high"] = 100 + .5 * index + 7
         with patch("tools.channel_candidates.confirmed_pivots", return_value=pivots):

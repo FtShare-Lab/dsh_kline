@@ -1,20 +1,57 @@
-# 非凸 K 线助手 · FT K-Line
+# 超级K线助手
 
-**免费行情数据**起步，在 **DeepSeek Harness** 与 **Codex** 中查看行情，用自然语言分析、绘图和继续修改，也可以亲自在图上选点。
+用**免费行情数据**看日 K，无需先申请 Key。在 DeepSeek Harness 或 Codex 中与 **AI Agent 交互**，用一句话打开行情、画通道，或只改折线上的一个点。**自选管理**支持自定义分组和排序，**批量管理**可以一次导入多个代码或打开多张图表。
 
-免费行情数据覆盖部分 A 股、港美股历史日 K 和指数行情，具体取决于公开源。可在 [FtShare 官网免费申请 Key](https://ftai.chat/api-keys?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-zh) 并接入插件，数据范围、周期和额度以所用接口及账号权限为准。
+免 Key 行情覆盖部分 A 股、港美股历史日 K 和指数行情，具体取决于公开源。可在 [FtShare 官网免费申请 Key](https://ftai.chat/api-keys?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-zh) 并接入插件，数据范围、周期和额度以所用接口及账号权限为准。
 
 简体中文 · [English](README.en.md)
 
 [![跨平台测试](https://github.com/FTShare-Lab/dsh_kline/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/FTShare-Lab/dsh_kline/actions/workflows/install.yml) [![npm](https://img.shields.io/npm/v/%40ftshare-lab%2Fdsh-kline?label=npm)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![npm 月下载量](https://img.shields.io/npm/dm/%40ftshare-lab%2Fdsh-kline?label=downloads%2Fmonth)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![最新发布](https://img.shields.io/github/v/release/FTShare-Lab/dsh_kline?label=Release)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-zh) [![MIT](https://img.shields.io/github/license/FTShare-Lab/dsh_kline)](LICENSE)
 
-[绘图清单](#支持哪些绘图) · [ABC 与通道实测](#自然语言绘图实测) · [绘图工作台](#绘图工作台与价格形态) · [大盘与对比](#大盘与主图对比) · [安装](#安装) · [社群](#交流与反馈) · [文档](#文档)
+[自选巡检](#自选巡检开发中尚未发布) · [绘图清单](#支持哪些绘图) · [Agent 画线实测](#自然语言绘图实测) · [绘图工作台](#绘图工作台与价格形态) · [大盘与对比](#大盘与主图对比) · [安装](#安装) · [社群](#交流与反馈) · [文档](#文档)
 
-当前 GitHub 发布版本 **v0.7.1**，npm 包名 **`@ftshare-lab/dsh-kline`**。图形直接显示，关闭工具面板后保留；用户可切换候选、继续修改或清除。
+**改名预览（尚未发布）**：开发包名为 `superkline`。当前公开稳定版 v0.7.1 仍使用 `@ftshare-lab/dsh-kline`。已安装用户请保留原插件，不要安装第二份。可查看[旧用户迁移说明与验收步骤](docs/superkline-migration.md)。
 
 [安装入口与下载](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-zh) · 支持 DSH 与 Codex。
 
-## 本次更新：更简洁的设置，适配两种宿主
+[![开发版中的上证指数日 K 与指标](docs/images/superkline/chart.png)](docs/images/superkline/chart.png)
+
+## 自然语言绘图实测
+
+**「159509 画一下下降通道」**。自动筛选没有找到合格通道。Agent 接着从真实日 K 中选了三个锚点，先用 45 根 K 线核对贴合度，再画出右图的蓝色通道。左边可以看到原始请求和选点依据。
+
+[![左侧是 159509 的画线请求，右侧是纳指科技 ETF 景顺日 K 上的蓝色下降通道](docs/images/superkline/agent-channel-159509.png)](docs/images/superkline/agent-channel-159509.png)
+
+**保留 W-X-Y 折线，再加一条通道。** 在卧龙电驱（600580）的同一张日 K 上，蓝色六点折线和橙色下降通道同时保留。左侧对话列出了通道锚点，也指出了哪些 K 线越界。W-X-Y 是这次绘图使用的标注，插件没有据此判定波浪形态。
+
+[![卧龙电驱日 K 上的六点 W-X-Y 折线与下降通道，左侧为 Agent 的锚点说明](docs/images/superkline/agent-wxy-wolong.png)](docs/images/superkline/agent-wxy-wolong.png)
+
+可以这样提出需求：
+
+```text
+在当前日 K 上一次画 ABC 和下降通道；找不到合格形态的项目请说明。
+只把选中 ABC 的 C 点价格改为 48，日期和其他锚点不变。
+撤销刚才的修改。
+打开卧龙电驱日 K，核对最近一个 ABC 波段候选，符合条件就画出来。
+在同一张图上添加下降通道，保留已有 ABC 标注。
+找最近一个符合规则的双底并画出来，说明现在处于什么状态。
+显示最近 30 根已收盘日线的九转计数。
+把“关键支撑”改成蓝色，并移到 30.8 元。
+```
+
+只想看依据时可以说“先分析”。要把结果放到图上，可以说“画出来并核对”。用户指定点位或候选时，优先使用其选择。
+
+## 开发中（尚未发布）
+
+**按 ID 批量删除图形。** 可以让 Agent 先列出要删除的对象。全部通过校验时，预检会说明将删除几项。只要有一项缺少 ID、找不到或不可编辑，整批就不会生成候选。只做预检不会改图。
+
+**从工作台打开当前图表。** 在 Desktop 开发版的右侧边栏点「＋」，选择「超级K线助手」，就能接着看当前图表。标的、缩放和绘图都保留。切走或关闭标签后，经典侧栏恢复原来的状态，默认偏好不变。[查看工作台高清原图](docs/images/superkline/workbench.png)。
+
+自选侧栏新增「巡检当前分组」，按趋势、MA60位置、RSI温度出表，点开标的才切换图表；绘图面板支持保存规则模板与「箱体＋上下沿」整组应用、撤销。DeepSeek Harness 行情服务运行时可后台检查价格预警，关闭图表仍监测；退出或休眠停止，公开报价采样不能保证捕捉瞬时触价。Codex 共用巡检与模板计算，模板限当前 MCP 会话，暂不提供关闭后的后台预警。
+
+详情与旧图形升级边界见[自选工作流说明](docs/watchlist-workflows.md)。当前开发包 `0.8.0-dev.20261210.7`，稳定版仍为 `0.7.1`。
+
+## 稳定版 v0.7.1 的设置
 
 设置按使用与连接、界面偏好、帮助与更新分组，简介和帮助使用简短说明，明确区分 **DeepSeek Harness** 与 **Codex**。Codex 显示会话 Key 与数据保留方式，切换中英文后提示仍保持准确；DeepSeek Harness 保留运行环境检测及本机 Key 保存选项。
 
@@ -28,6 +65,14 @@
 - **日期与显示状态：** 自然语言接口直接提供交易所本地日期，美股自动处理夏令时。DSH 分别报告时间范围重叠、几何在画布内／部分裁剪／画布外；标签、遮挡和实际像素仍未自动核验。
 
 已在 DSH 中实测 SLV 合格四点 ABC、局部修改及撤销，并用 QQQ 验证多图与整组撤销／重做。Codex 共用绘图规则并通过运行时及安装包检查；本轮未做 Codex App 图形界面实测。详见[发布验收](docs/release-acceptance-v0.6.12.md)。
+
+## 自选巡检（开发中，尚未发布）
+
+在 DeepSeek Harness 中可要求“查看某组自选，只返回 MA 和 RSI 表格，不切换图表”。模型先读取自选明细，再调用只读 `scan_kline`（每批最多 50 个标的）。同票跨组只计算一次，保留输入映射；结果列出数据日期、来源、复权口径及单票失败。选定标的后再打开 K 线。Codex 也支持传入标的列表扫描。
+
+扫描返回技术指标，不自动给出买入排序；历史交叉等详细分析留给少量选定标的。
+
+工具文本同时包含实际数据；长列表的 `result_pagination` 提供 `data_result_ref` 和数组路径，可用 `read_data_result` 继续读取，不会再次请求行情。九转默认展示最近计数与完成事件，完整标记也可分页读取。撤销使用原操作应用成功后返回的 `history_session`，不是当前视图的 `context_ref`。
 
 ## 支持哪些绘图
 
@@ -57,46 +102,13 @@
 - **进阶工具接口：** 条件价格序列、价带与条件柱线。具体输入、显示范围及限制见[函数与绘图说明](docs/chart-functions.md)。
 - **图形管理：** 创建、选中、拖动普通几何锚点、改名、改色、删除与撤销／重做；同一张图可叠加多个对象。201 个 TA-Lib 函数可查询计算，只有已接入的图形与指标支持落图。
 
-## 自然语言绘图实测
-
-### ABC 候选：核对锚点后画到图上
-
-DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插件绘制。完整截图同时保留了左侧对话与右侧实际图形。
-
-[![自然语言绘制卧龙电驱 ABC：对话核对四个锚点，日 K 图显示 0、A、B、C 折线和标签](docs/images/natural-language-abc-wolong-2026-10-27.png)](docs/images/natural-language-abc-wolong-2026-10-27.png)
-
-### 在同一张图上继续添加下降通道
-
-继续提出绘图请求，宿主核对通道锚点后添加平行边界，原有 ABC 标注保留。
-
-[![自然语言追加下降通道：日 K 主图同时保留 ABC 标注与通道边界](docs/images/natural-language-descending-channel-wolong-2026-10-27.png)](docs/images/natural-language-descending-channel-wolong-2026-10-27.png)
-
-以上两张为 2026-10-27 的完整实测截图，保留当时的对话和界面。点击图片可查看原图；当前绘图操作见下文。
-
-可以这样提出需求：
-
-```text
-在当前日 K 上一次画 ABC 和下降通道；找不到合格形态的项目请说明。
-只把选中 ABC 的 C 点价格改为 48，日期和其他锚点不变。
-撤销刚才的修改。
-打开卧龙电驱日 K，核对最近一个 ABC 波段候选，符合条件就画出来。
-在同一张图上添加下降通道，保留已有 ABC 标注。
-找最近一个符合规则的双底并画出来，说明现在处于什么状态。
-显示最近 30 根已收盘日线的九转计数。
-把“关键支撑”改成蓝色，并移到 30.8 元。
-```
-
-请求“分析”时返回分析；明确请求“画出来”时直接绘制。用户指定点位或候选时，优先使用其选择。
-
 ## 绘图工作台与价格形态
 
-点击 **绘图** → 选择工具 → **绘图**；勾选 **多图** 可一次请求多个工具。需要自行指定锚点时使用 **手动选点**，通过 **设置** 调整参数；图形直接展示，无需另行保存。关闭或收起面板不会删除图形，**清除** 位于绘图面板内。
+打开[绘图面板](docs/images/superkline/draw.png) → 选择工具 → **绘图**；勾选 **多图** 可一次请求多个工具。需要自行指定锚点时使用 **手动选点**，通过 **设置** 调整参数；图形直接展示，无需另行保存。关闭或收起面板不会删除图形，**清除** 位于绘图面板内。
 
 ### 箱体形成、突破与失效状态
 
 微软日 K 实例：08/28—09/25 形成平台，10/06 确认上破。图上展示箱体边界与实际确认日期；后续行情不会扩大已经冻结的箱体。
-
-[![微软日 K 的平台箱体与上破确认日](docs/images/platform-breakout-msft-v0.6.9.png)](docs/images/platform-breakout-msft-v0.6.9.png)
 
 双顶／底、头肩顶／底同样显示颈线及候选、确认、失效等状态。九转显示逐根计数，基础九转不包含完整 DeMARK 13 Countdown。定义与适用范围见[形态规则](docs/price-pattern-rules-v1.md)。
 
@@ -106,7 +118,7 @@ DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插�
 
 搜索添加个股、指数或 ETF，将其走势作为背景折线叠加在主图中。主标的继续显示蜡烛图与指标，对比线可以分别隐藏或移除。
 
-[![上证指数主图叠加沪深300、创业板指对比折线](docs/images/main-chart-comparison-v0.6.9.png)](docs/images/main-chart-comparison-v0.6.9.png)
+[![上证指数与沪深 300 对比](docs/images/superkline/compare.png)](docs/images/superkline/compare.png)
 
 *对比线按共同基准归一化，比较累计涨跌幅；不直接比较不同标的的绝对价格，也不为对比线计算技术指标。*
 
@@ -114,9 +126,9 @@ DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插�
 
 浏览 A／港／美主要指数、板块排行和龙虎榜，点击标的进入图表，继续查看行情与资料。
 
-[![大盘概览：主要指数、板块排行与龙虎榜](docs/images/market-overview-v0.6.9.png)](docs/images/market-overview-v0.6.9.png)
+[![免 Key 模式的指数行情概览](docs/images/superkline/market.png)](docs/images/superkline/market.png)
 
-大盘、主图对比与微软平台三张新图保留原生 Retina 像素，以无损 PNG 展示。行情是截图时的快照。
+以上行情为本地 DSH Desktop 截图时的快照。
 
 ## 点位、复盘与资讯
 
@@ -126,6 +138,8 @@ DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插�
 | **区间复盘** | 查看指定区间的涨跌、回撤等统计，结合图表检查走势 |
 | **资讯与公司资料** | 在行情旁查看新闻、公司资料与研究入口，覆盖取决于来源与权限 |
 | **自选与分组** | 收藏、分组、排序、导入和批量打开标的；DSH 支持跨对话保留 |
+
+[![DSH 自选分组与标的](docs/images/superkline/watchlist.png)](docs/images/superkline/watchlist.png)
 
 ## 安装
 
@@ -137,9 +151,9 @@ DeepSeek 核对卧龙电驱日 K 的 0／A／B／C 四个锚点，再通过插�
 
 支持 DSH `>=0.1.5-rc.2 <0.3.0-0`，需要 **Node.js 22.19+** 和 **Python 3.11+**。持续安装验收覆盖 `0.1.5-rc.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.3`；范围内其他版本不代表逐一实测。
 
-**桌面版：** 在 DeepSeek Harness 应用内打开 **插件 → 插件市场**，搜索 `dsh_kline` 安装或更新；也可通过 **添加插件** 输入 `@ftshare-lab/dsh-kline`。桌面配置由应用管理，下面的 `--profile web` 命令不会安装到桌面配置。
+**本地 DeepSeek Harness Desktop** 安装稳定版时，打开「插件 → 添加插件」，输入 `@ftshare-lab/dsh-kline@0.7.1` 并启用。新包名 `superkline` 目前仍在开发中。新条目上线后，通过市场安装旧 npm 包的用户可在原条目确认迁移并重启；组合包用户跟随组合包更新。
 
-**独立 DSH Web：** 安装 DSH Web 后执行：
+**独立 DSH Web（当前公开稳定版）：** 安装 DSH Web 后执行：
 
 ```bash
 dsh plugin --profile web add @ftshare-lab/dsh-kline@0.7.1
@@ -151,13 +165,15 @@ GitHub 版本使用下方入口安装；npm 当前版本见上方徽章：
 dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 ```
 
-插件市场中搜索 `dsh_kline` 也可安装；市场的版本与下载数据随其目录同步。npm 当前版本见[包页面](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh)，下载量不代表独立安装人数。
+市场中的公开版本和下载数据随目录同步。npm 当前版本见[包页面](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh)，下载量不代表独立安装人数。
 
-[![插件市场中的 dsh_kline 安装与更新入口](docs/images/dsh-market.png)](docs/images/dsh-market.png)
+[![设置页中的产品名和宿主说明](docs/images/superkline/settings.png)](docs/images/superkline/settings.png)
 
-启用后点击右侧 **K**，或直接在对话中请求分析。新版 DSH 自带原生右侧标签，无需安装 Better Sidebar；在 **UI → 工作台标签** 中切换，经典 K 侧栏仍可使用。v0.6.10 已验证 DSH 0.2.1-rc.5 的原生自动开图；该宿主属于预发布版本。
+启用插件后，可点右侧的**蜡烛图按钮**，也可在对话中请求分析。开发版还支持从右侧工作台的 **＋ → 超级K线助手** 直接打开同一张图。若希望默认使用工作台，再到 **设置 → 图表界面** 选择 **工作台标签**。新版 Desktop 自带原生标签，无需安装 Better Sidebar。
 
-**金融工作台组合入口：** [FT 金融工作台](https://github.com/FTShare-Lab/dsh-plugin-fft-bundle?utm_source=dsh_kline&utm_medium=github&utm_campaign=ftshare-ecosystem&utm_content=readme-bundle-zh)已集成本插件，通过依赖安装 K-Line，并提供 FTShare 数据工具、内联出图及 A 股／商品期货模拟盘。使用组合包时，按其说明管理组件，避免在同一 DSH 配置中重复添加 K-Line；组合包的宿主与组件版本要求以其仓库说明为准。
+[![在 DSH Desktop 工作台标签中打开上证指数日 K](docs/images/superkline/workbench.png)](docs/images/superkline/workbench.png)
+
+**金融工作台组合入口：** [FT 金融工作台](https://github.com/FTShare-Lab/dsh-plugin-fft-bundle?utm_source=dsh_kline&utm_medium=github&utm_campaign=ftshare-ecosystem&utm_content=readme-bundle-zh)已通过依赖集成本插件，并提供 FTShare 数据工具、内联出图及 A 股／商品期货模拟盘。使用组合包时，按其说明管理组件，避免在同一 DSH 配置中重复添加本插件；组合包的宿主与组件版本要求以其仓库说明为准。
 
 ### Codex
 
@@ -172,7 +188,7 @@ codex plugin add ft-kline@ftshare
 
 | 宿主 | 交互图表与手动绘图 | 自然语言绘图 | 行情与结构化分析 |
 | --- | --- | --- | --- |
-| DSH Web | 支持 | 支持 | 支持 |
+| DSH Desktop / Web | 支持 | 支持 | 支持 |
 | Codex 桌面版 | 在应用卡片内使用 | 支持 | 支持 |
 | Codex CLI | 不提供画布 | 不落图 | 支持 |
 

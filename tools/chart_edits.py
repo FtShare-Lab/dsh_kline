@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import chart_service
 from core.adjustment import normalize_adjustment
+from core.drawing_interpretation import prepared_edit_object
+from tools.drawing_requests import BatchChild, require_editable_target, validate_batch
 from tools.chart_context import read_chart_context
 from tools.lines import ColorInput, LINE_COMMAND, LineError, edit_horizontal_line, validate_line_fields
 from tools.trend_lines import TREND_COMMAND, edit_trend_line
@@ -37,7 +39,7 @@ KINDS = {LINE_COMMAND: "horizontal_line", TREND_COMMAND: "trend_line",
 class ChartEdit(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["horizontal_line", "trend_line", "channel", "rectangle", "fibonacci_retracement", "labeled_polyline", "text_annotation", "number_annotation", "icon_annotation", "series_line", "price_band", "price_sticks", "price_pattern", "nine_count", "all_drawings", "drawing_batch", "drawing_history"]
-    action: Literal["create", "update", "delete"] = Field(description="普通图形用 create/update/delete；drawing_batch 用 create；drawing_history 用 update，且不填 object_id、name、color。")
+    action: Literal["create", "update", "delete"] = Field(description="普通图形用 create/update/delete；drawing_batch 混合操作用 create，纯删除可用 delete，每个删除项必须填 object_id；drawing_history 用 update，且不填 object_id、name、color。")
     object_id: str | None = Field(default=None, min_length=1, max_length=128,
                                  description="修改/删除使用当前观察中的 AI 稳定 ID；创建不填")
     name: str | None = Field(default=None, max_length=48)
@@ -51,6 +53,7 @@ class ChartEdit(BaseModel):
     parallel_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
     lower_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
     upper_price: float | None = Field(default=None, gt=0, allow_inf_nan=False, strict=True)
+    extend_to_latest: bool | None = Field(default=None, strict=True, description="Channel only. Extend its display to the latest loaded bar without changing anchors.")
     show_midline: bool | None = Field(default=None, strict=True)
     show_fill: bool | None = Field(default=None, strict=True)
     points: list[LabeledPoint] | None = Field(default=None, min_length=2, max_length=8, description="仅用于创建标注折线，续改用单点字段")
@@ -74,10 +77,10 @@ class ChartEdit(BaseModel):
     user_confirmed_candidate: bool | None = Field(default=None, strict=True,
         description="用户明确要求直接绘图或选定候选时填 true；仅分析/提案请求不可填")
 
-    edits: list[dict[str, Any]] | None = Field(default=None, min_length=1, max_length=8,
-        description="同一当前图的1至8个绘图修改；整组一次应用，不支持嵌套")
+    edits: list[BatchChild] | None = Field(default=None, min_length=1, max_length=8,
+        description="One to eight edits on the same chart. Each child may carry its own result_ref. Each delete requires its own object_id. No nested batches. All edits succeed or none do.")
     history_session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{32}$",
-        description="本视图已确认应用的原操作引用；仅用于撤销或重做该操作")
+        description="原操作成功 applied 后返回的 history_session；值等于其准备结果 chart_session / 应用结果 candidate_chart_session。不是 context_ref；重做仍使用原操作引用")
     history_direction: Literal["undo", "redo"] | None = None
 
 
@@ -87,7 +90,7 @@ def edit_parameters(edit: ChartEdit) -> dict[str, Any]:
     supported = {"name", "color", "result_ref", "ta_result_ref", "candidate_result_ref", "candidate_number", "user_confirmed_candidate"} | {
         "horizontal_line": {"price"},
         "trend_line": {"start_time", "end_time", "start_price", "end_price"},
-        "channel": {"start_time", "end_time", "start_price", "end_price", "parallel_time", "parallel_price", "show_midline"},
+        "channel": {"start_time", "end_time", "start_price", "end_price", "parallel_time", "parallel_price", "show_midline", "extend_to_latest"},
         "rectangle": {"start_time", "end_time", "lower_price", "upper_price", "show_fill"},
         "fibonacci_retracement": {"start_time", "end_time", "start_price", "end_price", "ratios"},
         "labeled_polyline": {"points", "point_label", "point_time", "point_price"},
@@ -103,6 +106,9 @@ def edit_parameters(edit: ChartEdit) -> dict[str, Any]:
         "drawing_batch": {"edits"},
         "drawing_history": {"history_session", "history_direction"},
     }[edit.kind]
+    if edit.kind == "drawing_batch":
+        validate_batch(edit, fields)
+        return fields
     if fields.keys() - supported or edit.action == "delete" and fields:
         raise LineError("invalid_edit_fields", "参数不适用于该图形；删除只填类型、action，单对象删除另填 object_id。")
     if edit.kind == "labeled_polyline" and edit.action != "create" and (edit.points is not None or edit.result_ref is not None and edit.action != "update"):
@@ -111,25 +117,23 @@ def edit_parameters(edit: ChartEdit) -> dict[str, Any]:
         value is not None for value in (edit.point_label, edit.point_time, edit.point_price)):
         raise LineError("conflicting_function_parameters", "整组结果引用不能与单点修改混用。")
     if edit.result_ref is not None and (edit.kind not in {"fibonacci_retracement", "channel", "rectangle", "labeled_polyline", "series_line", "price_band", "price_sticks", "nine_count", *ANNOTATION_KINDS}
-        or fields.keys() - {"result_ref", "name", "color", "show_midline", "show_fill"}):
+        or fields.keys() - {"result_ref", "name", "color", "show_midline", "show_fill", "extend_to_latest"}):
         raise LineError("conflicting_function_parameters", "结果引用与直接锚点、边界或比例互斥；请修改参数后重新运行函数。")
     if edit.ta_result_ref is not None and (edit.kind not in {"series_line", "price_band"} or edit.action not in {"create", "update"}
         or fields.keys() - {"ta_result_ref", "name", "color"}):
         raise LineError("ta_result_not_drawable", "仅允许把明确选定的 SMA/EMA 单线或 BBANDS 三线结果创建或更新为对应图形。")
     candidate_fields = {"candidate_result_ref", "candidate_number", "user_confirmed_candidate"}
     candidate_kinds = {"horizontal_line", "trend_line", "fibonacci_retracement", "labeled_polyline", "channel", "rectangle", "price_pattern"}
-    candidate_extras = {"name", "color", "show_midline", "show_fill"} | ({"ratios"} if edit.kind == "fibonacci_retracement" else set())
+    candidate_extras = {"name", "color", "show_midline", "show_fill", "extend_to_latest"} | ({"ratios"} if edit.kind == "fibonacci_retracement" else set())
     if fields.keys() & candidate_fields and (edit.action not in {"create", "update"} or edit.kind not in candidate_kinds
         or not candidate_fields <= fields.keys() or edit.user_confirmed_candidate is not True
         or fields.keys() - candidate_fields - candidate_extras):
         raise LineError("candidate_confirmation_required", "候选绘图需要用户直接绘图请求或明确选定候选，并填写原结果引用、序号及授权标记。")
     if edit.kind == "all_drawings" and (edit.action != "delete" or edit.object_id is not None):
         raise LineError("invalid_object_identity", "清空当前图只使用 all_drawings/delete，不指定单个对象 ID。")
-    if edit.kind in {"drawing_batch", "drawing_history"}:
-        required = {"edits"} if edit.kind == "drawing_batch" else {"history_session", "history_direction"}
-        actions = {"create"} if edit.kind == "drawing_batch" else {"update", "create"}
-        if edit.action not in actions or edit.object_id is not None or set(fields) != required:
-            raise LineError("invalid_drawing_transaction", "drawing_batch 使用 create 和 edits；drawing_history 使用 update、history_session、history_direction，不填 object_id 或样式。")
+    if edit.kind == "drawing_history" and (edit.action not in {"update", "create"} or edit.object_id is not None
+                                           or set(fields) != {"history_session", "history_direction"}):
+        raise LineError("invalid_drawing_transaction", "drawing_history 使用 update、history_session、history_direction，不填 object_id 或样式。")
     if edit.kind not in {"all_drawings", "drawing_batch", "drawing_history"} and (edit.action == "create" and edit.object_id is not None or edit.action != "create" and edit.object_id is None):
         raise LineError("invalid_object_identity", "创建不指定 object_id；修改/删除必须使用当前观察中的完整 AI ID。")
     _, name, color = validate_line_fields(name=edit.name, color=edit.color)
@@ -165,6 +169,7 @@ def snapshot_inventory(payload: dict) -> list[dict]:
         else:
             item["points"] = [cmd["from"], cmd["to"]] + ([cmd["parallel"]] if kind == "channel" else [])
             if kind == "channel": item["show_midline"] = cmd["show_midline"]
+            if kind == "channel" and cmd.get("extend_to_latest"): item["extend_to_latest"] = True
             if kind == "fibonacci_retracement":
                 item.update(ratios=deepcopy(cmd["ratios"]), levels=deepcopy(cmd["levels"]))
         inventory.append(item)
@@ -258,11 +263,8 @@ def _apply_prepared_edit(payload, context, context_ref, request_id, edit, params
     if edit.kind == "drawing_history":
         from tools.drawing_history import restore_drawings
         return restore_drawings(payload, context, edit.history_session, edit.history_direction)
-    if edit.object_id is not None and not any(obj.get("origin") == "ai" and obj["kind"] == edit.kind
-        and obj["id"] == edit.object_id for obj in context["drawings"]):
-        raise LineError("drawing_not_editable", "目标不是当前观察中的该类型 AI 图形，手动/自动对象不允许修改。")
-    if edit.object_id is not None and edit.kind in {"channel", "rectangle", "fibonacci_retracement", "labeled_polyline", "series_line", "price_band", "price_sticks", "price_pattern", "nine_count", *ANNOTATION_KINDS}:
-        target = next(obj for obj in context["drawings"] if obj.get("origin") == "ai" and obj["id"] == edit.object_id)
+    target = require_editable_target(context["drawings"], edit.object_id, edit.kind) if edit.object_id is not None else None
+    if target is not None and edit.kind in {"channel", "rectangle", "fibonacci_retracement", "labeled_polyline", "series_line", "price_band", "price_sticks", "price_pattern", "nine_count", *ANNOTATION_KINDS}:
         if target.get("interval") != context["interval"]:
             raise LineError("drawing_interval_mismatch", "目标属于其他周期，当前周期不能改写或删除该对象；请明确切回其适用周期，不自动搬锚点。")
     editors = {"horizontal_line": (edit_horizontal_line, "line_id"), "trend_line": (edit_trend_line, "line_id"),
@@ -359,7 +361,7 @@ def prepare_chart_edit(context_ref: str, expected_revision: int, chart_session: 
                 raise LineError("request_conflict", "同一 request_id 的版本、对象或参数不同，请核对原请求。")
             if previous["status"] != "prepared":
                 raise LineError("chart_edit_outcome_unknown", "该请求可能已发布但结果未确认，停止自动重试，避免重复图形。")
-            return {**deepcopy(previous["result"]), "replayed": True}
+            return {**deepcopy(previous["result"]), "candidate_chart_session": previous["result"]["chart_session"], "replayed": True}
         if any(e["revision"] == expected_revision for e in entries):
             raise LineError("chart_edit_revision_consumed", "该观察版本已有准备结果或未确认请求；不能从同一版本并行创建分支。")
         if len(entries) >= MAX_PREPARATIONS:
@@ -371,6 +373,7 @@ def prepare_chart_edit(context_ref: str, expected_revision: int, chart_session: 
         except (KeyError, TypeError, AttributeError):
             raise LineError("chart_snapshot_not_aligned", "来源快照字段无法安全核对，未准备修改。") from None
         edited, obj = _apply_prepared_edit(payload, context, context_ref, request_id, edit, params)
+        public_object = prepared_edit_object(edit, _public_edit_object(edit.kind, obj), payload, edited)
         # The new drawing candidate has its own guarded application proof.
         # Do not misidentify it as the unchanged root browser-source token.
         edited.pop("view_source_guard", None)
@@ -397,9 +400,9 @@ def prepare_chart_edit(context_ref: str, expected_revision: int, chart_session: 
                       "apply_status": "not_requested", "render_verified": False, "replayed": False,
                       "context_ref": context_ref, "expected_revision": expected_revision,
                       "conversation_id": context["conversation_id"], "view_id": context["view_id"],
-                      "chart_session": token, "parent_chart_session": chart_session, "symbol": payload["symbol"],
+                      "chart_session": token, "candidate_chart_session": token, "parent_chart_session": chart_session, "symbol": payload["symbol"],
                       "interval": payload["interval"], "request_id": request_id, "edit": {"kind": edit.kind, "action": edit.action},
-                      "object": _public_edit_object(edit.kind, obj), "drawing_guard": guard,
+                      "object": public_object, "drawing_guard": guard,
                       "source_snapshot_alignment": "verified_for_preparation"}
             entry.update(status="prepared", result=result)
             chart_service._atomic_runtime_json(journal, {"entries": entries})

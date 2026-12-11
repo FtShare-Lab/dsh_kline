@@ -6,7 +6,7 @@
 
 ## 在 Codex 中使用
 
-Codex 插件名为 `ft-kline`，公开源名称为 **FTShare**（标识 `ftshare`）。添加一次 GitHub 源后即可安装，后续从同一个源更新，无需下载 ZIP 或构建源码。该源由本项目维护，尚未上架 OpenAI 官方公共插件目录。
+Codex 插件目录中的显示名为 **Super K-Line**，安装标识保留为 `ft-kline`，公开源名称为 **FTShare**（标识 `ftshare`）。添加一次 GitHub 源后即可安装，后续从同一个源更新，无需下载 ZIP 或构建源码。该源由本项目维护，尚未上架 OpenAI 官方公共插件目录。
 
 ### 安装、启动与验证
 
@@ -18,9 +18,9 @@ codex plugin marketplace add FTShare-Lab/dsh_kline --ref main
 codex plugin add ft-kline@ftshare
 ```
 
-3. 重新打开 Codex，然后说“打开招商银行日 K，显示数据来源”。首次准备期间可先查询“检查 FT K-Line 运行状态”。桌面端可展开图表卡片，搜索、切换标的并使用绘图工作台；CLI 只返回数据和分析。
+3. 重新打开 Codex，然后说“打开招商银行日 K，显示数据来源”。首次准备期间可先查询“检查 超级K线助手 运行状态”。桌面端可展开图表卡片，搜索、切换标的并使用绘图工作台；CLI 只返回数据和分析。
 
-添加源后，也可以重新打开桌面应用，在插件页面选择 **FTShare → FT K-Line** 安装。可用下面的命令检查源和插件列表：
+添加源后，也可以重新打开桌面应用，在插件页面选择 **FTShare → Super K-Line** 安装。可用下面的命令检查源和插件列表：
 
 ```bash
 codex plugin marketplace list
@@ -83,7 +83,7 @@ v0.6.5 为宿主开发者提供可选的图表面板挂载接口，支持外部�
 
 ### 1. 安装并启用
 
-在 DeepSeek Harness 的插件市场搜索 `dsh_kline`。如果市场目录还没有刷新，可以直接从 GitHub 安装：
+桌面版请在应用内插件市场安装。Super K-Line 开发预览尚未发布，公开稳定版仍以 `dsh_kline` 收录。改名上线后，请在原市场条目确认迁移，无需先卸载。以下 GitHub 安装命令仅用于独立 DSH Web：
 
 ```bash
 dsh plugin --profile web add github:FTShare-Lab/dsh_kline
@@ -93,7 +93,7 @@ dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 
 插件支持 macOS、Linux 和原生 Windows。用户需要先安装可运行的 DSH Web，以及 Python 3.11 或更高版本；Windows 推荐使用 [python.org](https://www.python.org/downloads/windows/) 安装包并启用 Python Launcher。插件不要求 Git Bash 或 WSL。首次启动的依赖安装日志位于用户缓存目录下的 `dsh_kline/bootstrap.log`；Windows 默认为 `%LOCALAPPDATA%\dsh_kline\bootstrap.log`。
 
-![在插件市场安装和更新 dsh_kline](images/dsh-market.png)
+[![开发版的设置与简介](images/superkline/settings.png)](images/superkline/settings.png)
 
 ### 2. 任选一种入口
 
@@ -107,9 +107,13 @@ dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 - `请先给出下降通道的三个锚点和偏离，再等我确认是否落图`
 - `从我的自选中筛选 ABC 候选；选一只核对 0、A、B、C 四个拐点后画到日 K 图上，并说明 C 点是否已经确认`
 
-**直接打开工作台**：点击右侧 K 按钮，或在支持工作台 Tab 的界面从 `+` 菜单选择 **非凸 K 线助手 / dsh_kline**。输入股票名称或代码即可开始，不需要记住交易所后缀。
+**直接打开工作台**：点击右侧的蜡烛图按钮，或在支持工作台 Tab 的界面从 `+` 菜单选择 **超级K线助手**。输入股票名称或代码即可开始，不需要记住交易所后缀。
+
+点击蜡烛图按钮可[打开侧栏](images/superkline/sidebar-closed.png)，再点一次即可[收起侧栏](images/superkline/sidebar-open.png)。
 
 两种入口可操作同一张当前图中的新绘图对象；也可以在图表工具栏打开 **绘图**，选择工具后自动绘制最近合格候选，或手动点选 K 线锚点。每个对话各自保存图表状态，避免串图；自选与分组属于用户级数据，跨对话保留。
+
+手动画线和图表偏好按工作区保存在本机。DSH Desktop 使用应用自己的存储，独立 DSH Web 使用当前站点的浏览器存储。**设置 → 简介与指引 → 数据与备份** 可导出自选、手动点位和图表偏好。导出文件不包含绘图工作台或 AI 创建的图形。
 
 ## 图表怎么用
 
@@ -121,11 +125,15 @@ dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 6. 点击名称旁的星标，把标的放进自选。
 7. 点击 **对比** 搜索个股、指数或 ETF，或选择常用指数快捷项，在主图叠加走势。
 
-如果界面提供 **UI** 入口，可按习惯选择自动、独立侧栏或工作台 Tab。自动模式会使用当前 Harness 能提供的最佳界面；没有工作台 Tab 框架时，仍可正常使用右侧 K 线侧栏。
+在侧边工作台点「超级K线助手」即可打开当前图表。即使默认使用经典侧栏，也无需更改设置。关闭或切走标签会恢复原来的侧栏状态。
+
+在 **设置 → 图表界面** 选择经典独立侧栏或工作台标签，也可设置分析后自动打开。点击「保存并刷新」应用更改。顶栏齿轮左侧的刷新按钮用于更新当前页面的数据。
+
+[查看 DSH Desktop 中的图表界面设置](images/superkline/interface.png)
 
 ### 界面兼容
 
-新版 DeepSeek Harness 提供原生右侧标签，**无需安装 Better Sidebar**。在右上角 **UI** 选择“工作台标签”即可使用；经典 K 侧栏仍为默认。旧宿主也可通过兼容的 Better Sidebar 提供标签接口，两者共用图表内容。已在 DSH 0.2.1-rc.5 中验证原生自动开图；这是预发布宿主，不代表其他版本均已验收。
+新版 DeepSeek Harness 提供原生右侧标签，**无需安装 Better Sidebar**。在 **设置 → 图表界面** 选择“工作台标签”即可使用；经典 K 侧栏仍为默认。旧宿主也可通过兼容的 Better Sidebar 提供标签接口，两者共用图表内容。已在 DSH 0.2.1-rc.5 中验证原生自动开图；这是预发布宿主，不代表其他版本均已验收。
 
 ## 绘图：对话与工作台共用一个对象流程
 

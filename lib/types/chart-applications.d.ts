@@ -4,11 +4,19 @@ export interface ApplicationView {
     view: string;
     revision: number;
     active: boolean;
+    parked?: boolean;
+    released?: boolean;
     ambiguous: boolean;
     applyCapable?: boolean;
     state: any;
 }
 export declare class ChartApplications {
+    private notices;
+    notice(conversation: string): {
+        candidate_chart_session: string;
+        code: string;
+    } | undefined;
+    private remember;
     private runtime;
     private now;
     constructor(runtime: string, now?: () => number);

@@ -46,13 +46,42 @@ def sanitize_data_provenance(state: dict[str, Any]) -> dict[str, Any]:
                     "order": "aggregate_before_range_crop", "completeness": "not_verified"}
             except (ZoneInfoNotFoundError, ValueError):
                 pass
-    return {"scope": "browser_input_to_display", "provider": provider, "source_interval": source,
-            "display_interval": display, "transformation": transformation, "aggregation": aggregation}
+    result = {"scope": "browser_input_to_display", "provider": provider, "source_interval": source,
+              "display_interval": display, "transformation": transformation, "aggregation": aggregation}
+    for key, pattern in (("bar_time_convention", r"[a-z0-9_]{1,80}"), ("trading_date", r"\d{4}-\d{2}-\d{2}")):
+        if isinstance(raw.get(key), str) and re.fullmatch(pattern, raw[key]): result[key] = raw[key]
+    return result
+
+
+def read_current_chart_context(context_ref, **kwargs):
+    """Read-only handoff to a broker-proven unique view in the SAME conversation.
+
+    Guarded writes continue using strict read_chart_context and never follow a
+    replacement. No directory scan or global-latest fallback is permitted.
+    """
+    try:
+        return read_chart_context(context_ref, **kwargs)
+    except LineError as original_error:
+        if original_error.code != "chart_view_inactive": raise
+        path = chart_service.RUNTIME_DIR / "views" / str(chart_service.HOST_PROCESS_ID) / f"{context_ref}.json"
+        try:
+            original = json.loads(path.read_text(encoding="utf-8"))
+            replacement = original.get("replacement_context_ref")
+            if (original.get("context_ref") != context_ref or original.get("host_process_id") != chart_service.HOST_PROCESS_ID
+                or original.get("active") is not False or original.get("ambiguous") is not False
+                or not isinstance(replacement, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", replacement)):
+                raise original_error
+            current = read_chart_context(replacement, **kwargs)
+            if current.get("conversation_id") != original.get("conversation_id") or current.get("view_id") == original.get("view_id"):
+                raise original_error
+            return {**current, "context_reference_updated": True}
+        except (OSError, ValueError, TypeError, LineError):
+            raise original_error from None
 
 
 def read_chart_context(context_ref: str, *, candle_scope: str = "visible", limit: int = 200,
                        region_start_time: str | None = None, region_end_time: str | None = None,
-                       channel_candidate: dict[str, Any] | None = None) -> dict[str, Any]:
+                       channel_candidate: dict[str, Any] | None = None, compact_rows: bool = False) -> dict[str, Any]:
     if not isinstance(context_ref, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32}", context_ref):
         raise LineError("context_ref_required", "请使用当前对话运行时上下文提供的 context_ref，不要使用 chart_session 或猜测其他对话。")
     if candle_scope not in {"visible", "loaded", "none"} or isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 4000:
@@ -106,7 +135,7 @@ def read_chart_context(context_ref: str, *, candle_scope: str = "visible", limit
         else: view_range = {"available": False, "reason": "not_reported"}
         objects = state.get("drawings", []) if state["state"] == "ready" else []
         if not isinstance(objects, list) or len(objects) > 512: raise ValueError("drawings")
-        drawing_keys = {"id", "kind", "origin", "name", "color", "interval", "price", "time", "text", "value", "icon", "start_time", "end_time", "lower_price", "upper_price", "show_fill", "show_midline", "series_hash", "band_hash", "sticks_hash", "geometry_hash", "rule_version", "as_of", "bar_count"}
+        drawing_keys = {"id", "kind", "origin", "name", "color", "interval", "price", "time", "text", "value", "icon", "start_time", "end_time", "lower_price", "upper_price", "show_fill", "show_midline", "extend_to_latest", "series_hash", "band_hash", "sticks_hash", "geometry_hash", "rule_version", "as_of", "bar_count"}
         drawings = []
         for obj in objects:
             item = {k: deepcopy(obj[k]) for k in drawing_keys if k in obj}
@@ -142,6 +171,7 @@ def read_chart_context(context_ref: str, *, candle_scope: str = "visible", limit
     source = state.get("source_chart_session")
     result["data_provenance"] = sanitize_data_provenance(state)
     result.update(ok=True, context_ref=context_ref, conversation_id=saved.get("conversation_id"), view_id=saved.get("view_id"),
+                  conversation_parked=saved.get("conversation_parked") is True,
                   guarded_apply_supported=saved.get("guarded_apply_supported") is True,
                   drawing_workflow="prepare_then_apply" if saved.get("guarded_apply_supported") is True else "observation_only",
                   revision=saved.get("revision"), observed_at_ms=observed, age_ms=max(0, int(age)), state=state["state"],
@@ -161,7 +191,15 @@ def read_chart_context(context_ref: str, *, candle_scope: str = "visible", limit
     # Keep raw candles untouched for strict source-alignment checks. Supply a
     # separate deterministic display map so the host need not guess dates.
     from tools.exchange_time import time_display
+    if compact_rows:
+        result["candles"] = rows
+        return result
     result["time_display"] = time_display(result.get("symbol"), rows, drawings, sample=selected[-limit:], visible=visible)
+    provenance = result.get("data_provenance") or {}
+    result["time_display"].update({key: provenance[key] for key in ("bar_time_convention", "trading_date") if key in provenance})
+    result["data_freshness"] = {"data_status": state.get("data_status"), "last_bar": result["time_display"].get("loaded_end"),
+                                "exchange_timezone": result["time_display"]["timezone"],
+                                "bar_time_convention": provenance.get("bar_time_convention", "provider_timestamp")}
     if region_start_time is not None:
         if state["state"] != "ready":
             raise LineError("chart_measurement_not_ready", "当前图未就绪，不能使用旧K线测量区域。")

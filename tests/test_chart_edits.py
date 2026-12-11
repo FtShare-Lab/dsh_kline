@@ -151,6 +151,8 @@ class GuardedEditTests(unittest.TestCase):
         self.record["state"]["drawings"].append({"id": "manual:X", "kind": "horizontal_line", "origin": "manual", "price": 32})
         self.save_context()
         self.assert_code("drawing_not_editable", lambda: self.prepare(ChartEdit(kind="horizontal_line", action="delete", object_id="manual:X")))
+        self.assert_code("id_not_found", lambda: self.prepare(ChartEdit(kind="horizontal_line", action="delete", object_id="manual:absent")))
+        self.assert_code("drawing_kind_mismatch", lambda: self.prepare(ChartEdit(kind="channel", action="delete", object_id=self.h["id"])))
         self.record["state"]["drawings"].append(deepcopy(self.record["state"]["drawings"][0])); self.save_context()
         self.assert_code("ambiguous_drawing_id", self.prepare); self.assertEqual(self.published, [])
 

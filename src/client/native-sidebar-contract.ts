@@ -1,3 +1,4 @@
+import { KlineBrandIcon } from './brand-icon.ts'
 import { KLINE_TAB_ID, klineTabTitle } from './sidebar-integration.ts'
 
 /**
@@ -38,6 +39,7 @@ export interface NativeSidebarGuideEntry {
   id: string
   order: number
   title: () => string
+  icon: typeof KlineBrandIcon
   description?: () => string
 }
 
@@ -64,6 +66,7 @@ export function nativeTabDefinition(): NativeSidebarTabDefinition {
       id: NATIVE_TAB_ID,
       order: 120,
       title: () => klineTabTitle(),
+      icon: KlineBrandIcon,
       description: nativeTabDescription,
     }],
   }

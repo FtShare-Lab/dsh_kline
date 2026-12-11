@@ -15,7 +15,7 @@ from tools.chart_applications import request_chart_apply, read_edit_status
 from tools.lines import LineError
 
 
-from tools.drawing_requests import DrawingRequest, analysis_for
+from tools.drawing_requests import DrawingRequest, analysis_for, request_edits, candidate_diagnostic
 
 async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
     """Idempotent task. No data fetching or automatic cross-view rebinding."""
@@ -26,12 +26,14 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
     if type(wait_ms) is not int or not 0 <= wait_ms <= 5000:
         raise LineError("invalid_drawing_wait", "绘图等待时间超出允许范围。")
     requests = [r if isinstance(r, DrawingRequest) else DrawingRequest.model_validate(r) for r in drawings]
+    if sum(3 if r.tool == "box_levels" else 1 for r in requests) > 8:
+        raise LineError("drawing_task_too_large", "一次最多生成8个图形，箱体与上下沿占3个。")
     # Validate the reference before using it as a directory component, including replays.
     from tools.chart_applications import application_path
     directory = application_path(context_ref, "a" * 32).parent.parent / "tasks"
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     path = directory / (sha256(request_id.encode()).hexdigest() + ".json")
-    intent = {"symbol": symbol, "drawings": [r.model_dump() for r in requests]}
+    intent = {"symbol": symbol, "drawings": [r.model_dump(exclude={"extend_to_latest"} if r.extend_to_latest is None else set()) for r in requests]}
     lock = path.with_suffix(".lock")
     try:
         descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -62,22 +64,17 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
                 function, parameters, kind = analysis_for(request)
                 result = run_function(**binding, function=function, parameters=parameters)
                 summary = result["summary"]
-                available = bool(summary.get("marks")) if kind == "nine_count" else len(summary.get("candidates", [])) >= request.candidate_number
-                item = {"tool": request.tool, "status": "selected" if available else "no_candidate"}
+                children = request_edits(request, result, kind)
+                item = {"tool": request.tool, "status": "selected" if children else "no_candidate", "object_count": len(children)}
+                if request.tool == "abc" and children:
+                    selected = summary["candidates"][request.candidate_number - 1]
+                    item["interpretation"] = selected.get("interpretation", {"selection_source": "automatic_geometry_rule", "elliott_wave_validated": False, "wave_completion": "not_determined"})
                 record["items"].append(item)
-                if not available:
-                    item["reasons"] = summary.get("rejection_counts", summary.get("limitations", []))
-                    continue
-                edit = {"kind": kind, "action": "create"}
-                if kind == "nine_count":
-                    edit["result_ref"] = result["result_ref"]
-                else:
-                    edit.update(candidate_result_ref=result["result_ref"], candidate_number=request.candidate_number,
-                                user_confirmed_candidate=True)
-                for key in ("name", "color"):
-                    if getattr(request, key) is not None:
-                        edit[key] = getattr(request, key)
-                edits.append(edit)
+                if not children:
+                    item["diagnostic"] = candidate_diagnostic(request, summary)
+                    if summary.get("limitations"):
+                        item["limitations"] = summary["limitations"]
+                edits.extend(children)
             if not edits:
                 record["result"] = {"ok": True, "status": "no_candidate", "items": record["items"], "chart_modified": False}
                 chart_service._atomic_runtime_json(path, record)
@@ -85,21 +82,44 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
             prepared = prepare_chart_edit(**binding, request_id="multi:" + request_id,
                                           edit=ChartEdit(kind="drawing_batch", action="create", edits=edits))
             record["candidate"] = prepared["chart_session"]
-            selected = (item for item in record["items"] if item["status"] == "selected")
-            for item, obj in zip(selected, prepared["object"]["objects"]):
-                item["object_id"] = obj.get("id")
+            offset = 0
+            for item in record["items"]:
+                count = item["object_count"]
+                if count:
+                    objects = prepared["object"]["objects"][offset:offset + count]
+                    ids = [obj.get("id") for obj in objects]
+                    warnings = [{**w, "object_id": obj["id"]} for obj in objects for w in obj.get("warnings", [])]
+                    if warnings:
+                        item["warnings"] = warnings
+                    item.update(object_id=ids[0], object_ids=ids)
+                    offset += count
             chart_service._atomic_runtime_json(path, record)
         candidate = record["candidate"]
         # request_apply is itself single-delivery and safe after a lost response.
-        status = request_chart_apply(context_ref, candidate)
+        try:
+            status = request_chart_apply(context_ref, candidate)
+        except LineError as exc:
+            receipt = getattr(exc, "receipt", {})
+            if receipt.get("apply_status") in {"not_requested", "outcome_unknown"}:
+                unsent = receipt["apply_status"] == "not_requested"
+                outcome = "not_applied" if unsent else "outcome_unknown"
+                items = [{**item, "status": outcome} if item["status"] == "selected" else item for item in record["items"]]
+                record["result"] = {"ok": False, "error": exc.code, "status": outcome, "message": str(exc),
+                                    "chart_modified": False if unsent else None, "items": items, **receipt}
+                chart_service._atomic_runtime_json(path, record)
+                return record["result"]
+            raise
         deadline = asyncio.get_running_loop().time() + wait_ms / 1000
         while status["apply_status"] in {"queued", "delivered"} and asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(.1)
             status = read_edit_status(context_ref, candidate)
         result = {"ok": True, "status": status["apply_status"], "context_ref": context_ref,
-                  "candidate_chart_session": candidate, "items": record["items"],
+                  "candidate_chart_session": candidate, "history_session": status.get("history_session"), "items": record["items"],
                   "chart_modified": status["apply_status"] == "applied", "render_verified": False,
                   "drawing_feedback": status.get("drawing_feedback")}
+        if status["apply_status"] in {"delivered", "outcome_unknown"}:
+            result.update(chart_modified=None, message="图表是否已修改尚未确认。请核对原操作，不要重发。",
+                          next_action="check_original_candidate_status_do_not_resend")
         for item in result["items"]:
             if item["status"] != "no_candidate":
                 item["status"] = status["apply_status"]

@@ -19,12 +19,24 @@ def edit_interaction(data: dict, change: dict | None = None) -> dict:
     states = {
         "not_requested": ("prepared", "修改方案已准备，尚未执行。", "read_current_context_before_apply"),
         "queued": ("pending", "修改已排队，尚未确认完成。", "check_original_candidate_status"),
-        "delivered": ("pending", "修改已送达网页，尚未确认完成。", "check_original_candidate_status"),
+        "delivered": ("pending", "修改已送达，但尚未收到图表确认。请查询原操作，不要重复提交。", "check_original_candidate_status"),
         "rejected": ("not_confirmed", "本次修改被拒绝，未获成功确认。", "read_current_context_before_new_edit"),
         "failed": ("not_confirmed", "本次修改失败，请先检查失败原因。", "inspect_failure_do_not_resend"),
         "outcome_unknown": ("unknown", "本次修改结果尚不确定，不要重复执行。", "check_original_candidate_status_do_not_resend"),
     }
     value = states.get(status, ("unknown", "本次修改状态无法确认。", "stop_and_inspect"))
+    if status == "not_requested" and data.get("operation_status") == "prepared":
+        summary = (data.get("object") or {}).get("delete_summary")
+        if summary:
+            value = (value[0], summary["message"], value[2])
+    if status == "rejected":
+        reason = data.get("reason")
+        if reason == "delivery_expired":
+            value = (value[0], "绘图请求已超时，未发送。请核对原图后重新发起。", value[2])
+        elif reason == "view_released":
+            value = (value[0], "原对话的图表已释放，本次绘图未发送。请核对原图后重新发起。", value[2])
+        elif reason in {"dispatch_state_changed", "local_state_changed"}:
+            value = (value[0], "原图表的版本或状态已变化，本次绘图未应用。请先核对原图。", value[2])
     token = data.get("candidate_chart_session")
     confirmed = (status == "applied" and isinstance(token, str) and re.fullmatch(r"[A-Za-z0-9_-]{32}", token) is not None
                  and data.get("confirmed_chart_session") == data["candidate_chart_session"]
@@ -110,7 +122,7 @@ def error_interaction(code: str) -> dict:
                 "invalid_polyline_points", "invalid_point_label", "duplicate_point_label", "point_not_found", "point_label_required", "empty_point_update"}:
         next_action = "ask_user"
     elif code in {"chart_context_stale", "chart_view_inactive", "chart_context_revision_conflict",
-                  "chart_snapshot_not_aligned", "chart_context_unavailable", "ambiguous_chart_views"}:
+                  "chart_snapshot_not_aligned", "chart_context_unavailable", "ambiguous_chart_views", "id_not_found", "drawing_kind_mismatch"}:
         next_action = "read_current_context"
     elif code in {"chart_application_unavailable", "chart_edit_outcome_unknown"}:
         next_action = "check_original_candidate_status_do_not_resend"

@@ -58,7 +58,7 @@ def probe_launcher(destination: Path, env: dict[str, str], *, desktop: bool) -> 
         resources = request("resources/list")["resources"]
         assert bool(resources) is desktop
         if desktop:
-            request("resources/read", {"uri": "ui://ft-kline/chart-v7"})
+            request("resources/read", {"uri": "ui://ft-kline/chart-v8"})
             app = next(tool for tool in tools if tool["name"] == "ft_kline_app_action")
             assert app["_meta"]["ui"]["visibility"] == ["app"]
         deadline = time.monotonic() + 30
@@ -75,6 +75,24 @@ def probe_launcher(destination: Path, env: dict[str, str], *, desktop: bool) -> 
                  "low": 99 + i, "close": 101 + i, "volume": 1000 + i} for i in range(40)]
         chart = request("tools/call", {"name": "analyze_kline_rows", "arguments": {"symbol": "TEST.X", "rows": rows, "limit": 30}})
         assert not chart.get("isError") and chart["structuredContent"]["chart_ready"] is desktop
+        if desktop:
+            context_ref = chart["structuredContent"]["context_ref"]
+            context = request("tools/call", {"name": "get_chart_context", "arguments": {"context_ref": context_ref, "detail": "full"}})["structuredContent"]
+            binding = {"context_ref": context_ref, "expected_revision": context["revision"],
+                       "chart_session": context["source_chart_session"], "symbol": "TEST.X"}
+            points = [{"label": label, "time": str(rows[index]["time"]), "price": float(price)}
+                      for label, index, price in zip("0ABC", (15, 20, 25, 30), (120, 110, 115, 105))]
+            calculated = request("tools/call", {"name": "run_chart_function", "arguments": {
+                **binding, "function": "labeled_polyline", "parameters": {"points": points}}})["structuredContent"]
+            evidence = calculated["summary"]["interpretation"]
+            assert evidence["selection_source"] == "caller_supplied_points"
+            assert evidence["elliott_wave_validated"] is False
+            assert evidence["measurements"]["c_length_relative_to_a"] == 1
+            prepared = request("tools/call", {"name": "prepare_chart_edit", "arguments": {
+                **binding, "request_id": "packed-abc-evidence", "edit": {"kind": "labeled_polyline", "action": "create",
+                "result_ref": calculated["result_ref"]}}})["structuredContent"]
+            assert prepared["apply_status"] == "not_requested"
+            assert prepared["object"]["interpretation"]["wave_completion"] == "not_determined"
     finally:
         process.stdin.close()
         try: process.wait(timeout=10)
@@ -90,7 +108,7 @@ def main() -> int:
     if not archive.exists(): raise SystemExit(f"package not found: {archive}")
     temporary = Path(tempfile.mkdtemp(prefix="ft-kline-codex-smoke-"))
     try:
-        destination = temporary / "全新 安装 FT K线"
+        destination = temporary / "全新 安装 Super K-Line"
         if archive.is_dir():
             shutil.copytree(archive, destination, ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '*.pyo'))
         else:
