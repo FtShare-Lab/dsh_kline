@@ -724,7 +724,7 @@
       "annotations": {
         "readOnlyHint": true
       },
-      "description": "Scan up to 50 symbols, returning compact MA/RSI snapshots without opening or changing an App.\n\ninput_indices maps duplicate symbols back to the input list. Per-symbol\nerrors, dates and source metadata remain explicit. No automatic rankings.\ncontext_ref may reuse this conversation's App credential; omit it in CLI.\n",
+      "description": "Set request.compact=true for a watchlist table. Scan up to 50 symbols, returning MA/RSI snapshots without opening or changing an App.\n\ninput_indices maps duplicate symbols back to the input list. Per-symbol\nerrors, dates and source metadata remain explicit. No automatic rankings.\ncontext_ref may reuse this conversation's App credential; omit it in CLI.\n",
       "inputSchema": {
         "$defs": {
           "ScanRequest": {
@@ -762,6 +762,12 @@
                 "minimum": 0.5,
                 "title": "Boll Std",
                 "type": "number"
+              },
+              "compact": {
+                "default": false,
+                "description": "Return close, requested MAs, RSI, source, dates and warnings; preserve errors and input_indices.",
+                "title": "Compact",
+                "type": "boolean"
               },
               "concurrency": {
                 "default": 2,
@@ -830,6 +836,21 @@
                 "maxItems": 3,
                 "title": "Metrics",
                 "type": "array"
+              },
+              "page_size": {
+                "anyOf": [
+                  {
+                    "maximum": 50,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Optional first-page size for results. Continue with read_data_result, without fetching again.",
+                "title": "Page Size"
               },
               "rsi_period": {
                 "default": 14,

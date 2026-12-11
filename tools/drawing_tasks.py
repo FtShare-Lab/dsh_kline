@@ -15,7 +15,7 @@ from tools.chart_applications import request_chart_apply, read_edit_status
 from tools.lines import LineError
 
 
-from tools.drawing_requests import DrawingRequest, analysis_for, request_edits
+from tools.drawing_requests import DrawingRequest, analysis_for, request_edits, candidate_diagnostic
 
 async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
     """Idempotent task. No data fetching or automatic cross-view rebinding."""
@@ -68,6 +68,7 @@ async def draw_many(context_ref, symbol, request_id, drawings, *, wait_ms=5000):
                 item = {"tool": request.tool, "status": "selected" if children else "no_candidate", "object_count": len(children)}
                 record["items"].append(item)
                 if not children:
+                    item["diagnostic"] = candidate_diagnostic(request, summary)
                     item["reasons"] = summary.get("rejection_counts", summary.get("limitations", []))
                 edits.extend(children)
             if not edits:

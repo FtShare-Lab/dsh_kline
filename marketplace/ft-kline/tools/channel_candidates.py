@@ -111,6 +111,7 @@ def channel_candidates(
         pivots[pivot["side"]].append((index_by_time[int(pivot["time"])], pivot["price"]))
 
     candidates = []
+    nearest = nearest_key = None
     rejection_counts = Counter()
     considered_anchor_pairs = 0
     for trend in (("ascending", "low", "high"), ("descending", "high", "low")):
@@ -129,9 +130,6 @@ def channel_candidates(
                 if (name == "ascending" and slope <= 0) or (name == "descending" and slope >= 0):
                     rejection_counts["wrong_direction"] += 1
                     continue
-                if move_fraction < MIN_TOTAL_MOVE_FRACTION:
-                    rejection_counts["weak_base_move"] += 1
-                    continue
                 opposite = []
                 for index, price in pivots[opposite_side]:
                     if first < index < last:
@@ -140,7 +138,7 @@ def channel_candidates(
                         if math.isfinite(width) and width > 0:
                             opposite.append((width, index, price))
                 if not opposite:
-                    rejection_counts["no_interior_opposite_pivot"] += 1
+                    rejection_counts["weak_base_move" if move_fraction < MIN_TOTAL_MOVE_FRACTION else "no_interior_opposite_pivot"] += 1
                     continue
                 # The widest confirmed opposite pivot makes the parallel edge;
                 # stable tie-breaking favors the earlier pivot.
@@ -148,44 +146,62 @@ def channel_candidates(
                 median_close = median(row["close"] for row in selected[first:last + 1])
                 width_fraction = width / median_close
                 width_to_base_move = width / abs(end_price - start_price)
-                if not math.isfinite(width_fraction) or width_fraction > MAX_WIDTH_FRACTION:
-                    rejection_counts["too_wide_vs_price"] += 1
-                    continue
-                if not math.isfinite(width_to_base_move) or width_to_base_move > MAX_WIDTH_TO_BASE_MOVE:
-                    rejection_counts["too_wide_vs_base_move"] += 1
+                failed = []
+                def check(code, observed, threshold, lower, message):
+                    if not math.isfinite(observed) or (observed < threshold if lower else observed > threshold):
+                        failed.append((code, observed, threshold, message))
+                check("weak_base_move", move_fraction, MIN_TOTAL_MOVE_FRACTION, True, "两基准锚点之间的价格变化不足。")
+                check("too_wide_vs_price", width_fraction, MAX_WIDTH_FRACTION, False, "平行边界间距占窗口中位收盘价的比例过大。")
+                check("too_wide_vs_base_move", width_to_base_move, MAX_WIDTH_TO_BASE_MOVE, False, "通道宽度相对于两锚点间的价格变化过大。")
+                # A triple already failing two rules cannot be a single-blocker near miss.
+                if len(failed) > 1:
+                    rejection_counts[failed[0][0]] += 1
                     continue
                 anchor_measurement = _measure_region(selected, first=first, start_price=start_price,
                     slope=slope, width=width, direction=name, start=first, stop=last + 1)
-                if (anchor_measurement is None or
-                        anchor_measurement["max_wick_excess_to_width"] > MAX_EXCESS_TO_WIDTH):
-                    rejection_counts["anchor_interval_boundary_breach"] += 1
+                if anchor_measurement is None:
+                    rejection_counts[failed[0][0] if failed else "anchor_interval_boundary_breach"] += 1
                     continue
-                if anchor_measurement["outside_bar_fraction"] > MAX_OUTSIDE_BAR_FRACTION:
-                    rejection_counts["too_many_anchor_interval_breaches"] += 1
-                    continue
+                check("anchor_interval_boundary_breach", anchor_measurement["max_wick_excess_to_width"], MAX_EXCESS_TO_WIDTH, False,
+                      "锚点之间有影线超出边界，超出距离占通道宽度的比例过大。")
+                check("too_many_anchor_interval_breaches", anchor_measurement["outside_bar_fraction"], MAX_OUTSIDE_BAR_FRACTION, False,
+                      "锚点之间越过边界的 K 线比例过高。")
                 age = len(selected) - 1 - last
-                if scope == "current" and age > MAX_CURRENT_END_AGE_BARS:
-                    rejection_counts["end_anchor_too_old"] += 1
-                    continue
                 post_end = {"evaluated": False, "reason": "historical_scope_no_current_inference"}
                 if scope == "current":
+                    check("end_anchor_too_old", age, MAX_CURRENT_END_AGE_BARS, False, "最后一个基准锚点距离当前 K 线太远。")
+                    if len(failed) > 1:
+                        rejection_counts[failed[0][0]] += 1
+                        continue
                     measured = _measure_region(selected, first=first, start_price=start_price,
                         slope=slope, width=width, direction=name, start=last + 1, stop=len(selected))
                     if measured is None:
-                        rejection_counts["invalid_post_end_projection"] += 1
+                        rejection_counts[failed[0][0] if failed else "invalid_post_end_projection"] += 1
                         continue
-                    if (measured["max_wick_excess_to_width"] > MAX_EXCESS_TO_WIDTH
-                            or measured["latest_close_position"] != "inside"):
-                        rejection_counts["post_end_boundary_breach"] += 1
-                        continue
-                    post_end = {"evaluated": True, "basis": "arithmetic_extension_not_pattern_confirmation",
-                                **measured}
+                    check("post_end_boundary_breach", measured["max_wick_excess_to_width"], MAX_EXCESS_TO_WIDTH, False,
+                          "锚点之后，影线超出延长边界的距离过大。")
+                    if measured["latest_close_position"] != "inside":
+                        failed.append(("post_end_boundary_breach", measured["latest_close_position"], "inside", "最新收盘价落在延长的通道之外。"))
+                    post_end = {"evaluated": True, "basis": "arithmetic_extension_not_pattern_confirmation", **measured}
                 anchors = {
                     "from": {"time": selected[first]["time"], "price": start_price, "ohlc_field": base_side},
                     "to": {"time": selected[last]["time"], "price": end_price, "ohlc_field": base_side},
                     "parallel": {"time": selected[parallel_index]["time"], "price": parallel_price,
                                  "ohlc_field": opposite_side},
                 }
+                if failed:
+                    code, observed, threshold, message = failed[0]
+                    rejection_counts[code] += 1
+                    if len(failed) == 1:
+                        # Compare normalized threshold deviations; categorical failures have no metric distance.
+                        numeric = isinstance(observed, (float, int)) and math.isfinite(observed)
+                        key = (not numeric, abs(observed / threshold - 1) if numeric else 0, -last, first, parallel_index)
+                        if nearest_key is None or key < nearest_key:
+                            nearest_key = key
+                            nearest = {"direction": name, "anchors": anchors, "eligible": False, "blocker": code,
+                                       "observed": observed if not isinstance(observed, float) or math.isfinite(observed) else None,
+                                       "threshold": threshold, "message": message}
+                    continue
                 candidates.append({
                     "direction": name,
                     "anchors": anchors,
@@ -239,6 +255,8 @@ def channel_candidates(
         "no_candidate_reason": "no_anchor_triple_passed_rules" if not distinct else None,
         "no_candidate_explanation": ("没有三锚点组合同时满足全部筛选规则；不能据此推断近期没有已确认拐点，或真实走势不存在通道。"
                                      if not distinct else None),
+        "near_miss": nearest if not distinct else None,
+        "evaluated_bars": len(selected),
         "pivot_scan": {"considered": pivot_result["candidate_count"],
                        "total": pivot_result["total_candidates"], "truncated": pivot_result["truncated"],
                        "recent_confirmed_high_count": sum(len(selected) - 1 - index <= MAX_CURRENT_END_AGE_BARS

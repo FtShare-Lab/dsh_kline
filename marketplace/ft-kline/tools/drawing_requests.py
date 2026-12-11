@@ -1,6 +1,15 @@
 """Common named drawing requests and analysis mapping for both hosts."""
-from typing import Literal
+from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+# Keep the wire schema useful for agents while the host edit model validates
+# each full child (including all kind-specific parameters) during preparation.
+BatchChild = Annotated[dict[str, Any], Field(json_schema_extra={
+    "required": ["kind", "action"], "properties": {
+        "kind": {"type": "string"}, "action": {"enum": ["create", "update", "delete"]},
+        "result_ref": {"type": "string", "pattern": "^[a-f0-9]{64}$",
+                       "description": "The bound chart function result for this child."}}})]
+
 
 class DrawingRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -56,3 +65,33 @@ def request_edits(request, result, kind):
                      "color": getattr(request, side + "_color") or request.color or "info"}
                     for side, label in (("lower", "下沿 / Lower"), ("upper", "上沿 / Upper"))]]
 
+
+def candidate_diagnostic(request, summary):
+    """Explain a failed selection without turning rejected geometry into an editable result."""
+    available = len(summary.get("candidates", []))
+    if available and request.candidate_number > available:
+        return {"reason": "candidate_number_out_of_range", "message": f"当前只有 {available} 个合格候选，没有第 {request.candidate_number} 个。",
+                "available": available}
+    near = summary.get("near_miss")
+    if near:
+        return {"reason": near["blocker"], "message": near["message"], "near_miss": near, "evaluated_bars": summary.get("evaluated_bars")}
+    if request.tool == "abc":
+        pivots = summary.get("confirmed_pivots", [])
+        return {"reason": "insufficient_confirmed_pivots" if len(pivots) < 4 else "no_qualified_abc",
+                "message": "已确认拐点不足四个。" if len(pivots) < 4 else "未找到符合间距、波幅和回撤规则的四个交替拐点。",
+                "confirmed_pivots": pivots, "next_action": "review_confirmed_pivots" if pivots else "review_lookback",
+                "note": "可从这些拐点选择 0/A/B/C 后再绘制；未确认波浪形态，也未修改图表。"}
+    if request.tool == "channel":
+        pairs = summary.get("considered_anchor_pairs", 0)
+        counts = summary.get("rejection_counts") or {}
+        if pairs and counts.get("wrong_direction") == pairs:
+            return {"reason": "wrong_direction", "message": "窗口内所有间隔足够的基准拐点对都不符合所选斜率方向。",
+                    "evaluated_bars": summary.get("evaluated_bars"), "considered_anchor_pairs": pairs}
+        if pairs and counts.get("no_interior_opposite_pivot") == pairs:
+            return {"reason": "no_interior_opposite_pivot", "message": "每对基准锚点之间都缺少能确定平行边界的反向拐点。",
+                    "evaluated_bars": summary.get("evaluated_bars"), "considered_anchor_pairs": pairs}
+        return {"reason": "no_qualified_triple" if pairs else "no_spaced_base_pair",
+                "message": ("当前窗口没有间隔足够的同侧拐点对。" if not pairs else "已检查的组合未通过通道规则，未找到仅有一个可衡量阻断条件的组合。"),
+                "evaluated_bars": summary.get("evaluated_bars"), "considered_anchor_pairs": pairs}
+    return {"reason": summary.get("no_candidate_reason") or "no_qualified_candidate",
+            "message": summary.get("no_candidate_explanation") or "当前窗口未找到符合该工具规则的候选。可换观察窗口，或明确指定锚点。"}

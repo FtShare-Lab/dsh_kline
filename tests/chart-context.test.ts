@@ -129,7 +129,7 @@ test('Node browser observation is read by the actual Python MCP tool without mar
     const raw=publication(); raw.state.source_interval='day'
     raw.state.data_provenance={provider:'ftshare',transformation:'none',source_url:'test-secret'}
     const published=await broker.publish(raw)
-    const script='import faulthandler; faulthandler.dump_traceback_later(30, exit=True); import asyncio,json,server; r=asyncio.run(server.get_chart_context("'+published.context_ref+'")); print(json.dumps(r.structuredContent))'
+    const script='import faulthandler; faulthandler.dump_traceback_later(30, exit=True); import asyncio,json,server; r=asyncio.run(server.get_chart_context("'+published.context_ref+'", detail="full")); print(json.dumps(r.structuredContent))'
     const child=spawnSync(TEST_PYTHON,['-c',script],{encoding:'utf8',timeout:60_000,env:{...process.env,DSH_KLINE_RUNTIME_DIR:runtime,DSH_KLINE_HOST_PID:String(process.pid)}})
     assert.equal(child.status,0,child.stderr)
     const read=JSON.parse(child.stdout)

@@ -50,6 +50,26 @@ class PolylineTests(unittest.TestCase):
     def prepare(self, edit, request):
         return self.f.prepare(edit, expected_revision=self.f.record['revision'], chart_session=self.f.token, request_id=request)
 
+    def test_batch_binds_each_polyline_and_rejects_a_stale_second_ref_atomically(self):
+        stale = self.calculate()["result_ref"]
+        self.f.record["revision"] += 1
+        self.f.payload["chartCommands"][0]["rows"][0]["volume"] += 1
+        self.f.record["state"]["candles"] = deepcopy(self.f.payload["chartCommands"][0]["rows"])
+        self.f.save_snapshot(self.f.token, self.f.payload)
+        self.f.save_context()
+        first = self.calculate()["result_ref"]
+        second = self.calculate([{**p, "price": p["price"] + 2} for p in points()])["result_ref"]
+        def batch(ref):
+            return ChartEdit(kind="drawing_batch", action="create", edits=[
+                {"kind": "labeled_polyline", "action": "create", "result_ref": r} for r in [first, ref]])
+        before = self.f.path.read_bytes()
+        self.f.assert_code("chart_function_result_mismatch", lambda: self.prepare(batch(stale), "bad-batch"))
+        self.assertEqual(self.f.published, [])
+        prepared = self.prepare(batch(second), "good-batch")
+        self.assertEqual(prepared["candidate_chart_session"], prepared["chart_session"])
+        self.assertEqual([o["points"][0]["price"] for o in self.f.published[0]["chartCommands"] if o["type"] == POLYLINE_COMMAND], [30, 32])
+        self.assertEqual(self.f.path.read_bytes(), before)
+
     def test_registry_uses_generic_points_not_wave_templates_or_new_tools(self):
         f = next(item for item in list_functions()['functions'] if item['name'] == 'labeled_polyline')
         self.assertEqual(f['name'], 'labeled_polyline'); self.assertEqual(f['required_parameters'], ['points'])

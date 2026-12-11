@@ -38,6 +38,7 @@ class DrawingTaskTests(unittest.IsolatedAsyncioTestCase):
              patch("tools.drawing_tasks.request_chart_apply", return_value={"apply_status": "applied"}):
             result = await draw_many(self.f.ref, self.f.payload["symbol"], "mixed", [{"tool": "abc"}, {"tool": "channel"}])
             self.assertEqual([i["status"] for i in result["items"]], ["no_candidate", "applied"])
+            self.assertEqual(result["items"][0]["diagnostic"]["reason"], "insufficient_confirmed_pivots")
             self.assertEqual(len(prepare.call_args.kwargs["edit"].edits), 1)
 
     async def test_pending_task_reuses_exact_candidate_and_can_be_checked_without_reanalysis(self):

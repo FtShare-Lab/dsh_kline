@@ -62,6 +62,38 @@ def test_scan_reports_missing_history_and_empty_metrics_dont_compute_everything(
     assert "ma60" not in item["indicator_last"]["ma"]
 
 
+def test_compact_50_inputs_preserve_numbers_fallback_errors_and_mapping():
+    symbols = [f"X{n}.US" for n in range(48)] + ["BAD.US", "X0.US"]
+    def fetch(symbol, **kwargs):
+        if symbol == "BAD.US": return {"ok": False, "error": "no_data", "message": "no candles"}
+        return {**fetched(symbol, **kwargs), "fallback_from": "ftshare", "fallback_reason": "unavailable"}
+    def run(compact):
+        return scan_symbols(ScanRequest(symbols=symbols, compact=compact, ma_periods=[5, 20]), fetch=fetch, resolve=resolve)
+    full, brief = run(False), run(True)
+    assert brief["results"][0]["input_indices"] == [0, 49]
+    assert brief["results"][-1] == full["results"][-1] and not brief["results"][-1]["ok"]
+    for row, expected in zip(brief["results"][:-1], full["results"][:-1]):
+        assert row["ma"] == expected["indicator_last"]["ma"] and row["rsi"] == expected["inspection"]["rsi"]
+        assert row["close"] == expected["latest"]["close"] and row["fallback_from"] == "ftshare"
+    assert len(json.dumps(brief)) < len(json.dumps(full)) * .6
+
+
+def test_small_scan_pages_return_full_global_mapping_without_refetch():
+    from core.result_pages import read_data_page
+    symbols = ["A.US", "B.US", "A.US", "A.US", "C.US"]
+    seen = []
+    def fetch(symbol, **kwargs):
+        seen.append(symbol)
+        return fetched(symbol, **kwargs)
+    report = scan_symbols(ScanRequest(symbols=symbols, compact=True, page_size=1), fetch=fetch, resolve=resolve)
+    assert len(report["results"]) == 1 and report["results"][0]["input_indices"] == [0, 2, 3]
+    meta = report["result_pagination"]
+    assert meta["arrays"] == [{"path": "results", "total": 3, "returned": 1}]
+    page = read_data_page(meta["data_result_ref"], "results", offset=1, limit=2)
+    assert [r["symbol"] for r in page["items"]] == ["B.US", "C.US"]
+    assert sorted(seen) == ["A.US", "B.US", "C.US"]
+
+
 def test_scan_bounds_concurrency_and_keeps_order_when_requests_finish_out_of_order():
     lock, current, peak = threading.Lock(), 0, 0
     def fetch(symbol, **kwargs):
@@ -167,7 +199,9 @@ def test_first_candle_request_loads_saved_credential_before_source_selection(tmp
     credential.write_text(json.dumps({"version":1,"api_key":"fixture-key-one"}))
     credential.chmod(0o600)
     monkeypatch.setenv("FTSHARE_API_KEY_FILE",str(credential))
-    monkeypatch.delenv("FTSHARE_API_KEY",raising=False)
+    # Register restoration even when the process originally had no key.
+    monkeypatch.setenv("FTSHARE_API_KEY", "")
+    monkeypatch.delenv("FTSHARE_API_KEY")
     monkeypatch.delenv("FT_KLINE_CODEX_MEMORY_ONLY",raising=False)
     monkeypatch.setattr(provider,"_FTSHARE_RUNTIME_CREDENTIAL_SOURCE",None)
     monkeypatch.setattr(provider,"_FTSHARE_RUNTIME_FILE_KEY",None)

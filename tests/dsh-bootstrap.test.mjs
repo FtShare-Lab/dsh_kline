@@ -39,14 +39,26 @@ test('DSH completes discovery before Python and keeps its complete catalog after
     assert.equal(f.replies[0].result.serverInfo.name,'dsh_kline')
     f.send({id:2,method:'tools/list'})
     const tools = f.replies.at(-1).result.tools
+    assert.ok(!tools.some(t => t.name === 'create_horizontal_line'))
     for (const name of ['analyze_kline','prepare_chart_edit','apply_chart_edit','list_ta_functions']) assert.ok(tools.some(t=>t.name===name))
     f.send({id:3,method:'tools/call',params:{name:'analyze_kline',arguments:{symbol:'TEST'}}})
     assert.equal(f.children[0].sent.length,1)
     f.ready()
     assert.equal(f.children[0].sent.filter(m=>m.id===3).length,1)
+    f.send({id:5,method:'tools/call',params:{name:'create_horizontal_line',arguments:{}}})
+    assert.equal(f.children[0].sent.at(-1).params.name, 'create_horizontal_line')
     f.send({id:4,method:'tools/list'})
     assert.deepEqual(f.replies.at(-1).result.tools,tools)
     assert.ok(!f.replies.some(m=>m.method==='notifications/tools/list_changed'))
+  } finally { f.close() }
+})
+
+test('legacy snapshot discovery can be explicitly enabled', () => {
+  const f = fixture({env: {DSH_KLINE_SHOW_LEGACY_TOOLS: '1'}})
+  try {
+    f.initialize()
+    f.send({id:2,method:'tools/list'})
+    assert.ok(f.replies.at(-1).result.tools.some(t => t.name === 'create_horizontal_line'))
   } finally { f.close() }
 })
 

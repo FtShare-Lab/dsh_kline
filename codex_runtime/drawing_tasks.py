@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from codex_runtime.functions import run_chart_function
-from tools.drawing_requests import DrawingRequest, analysis_for, request_edits
+from tools.drawing_requests import DrawingRequest, analysis_for, request_edits, candidate_diagnostic
 from tools.lines import LineError
 
 
@@ -36,6 +36,7 @@ def draw_many(store, context_ref, symbol, request_id, drawings):
         item = {"tool": request.tool, "status": "selected" if children else "no_candidate", "object_count": len(children)}
         items.append(item)
         if not children:
+            item["diagnostic"] = candidate_diagnostic(request, summary)
             item["reasons"] = summary.get("rejection_counts", summary.get("limitations", []))
         edits.extend(children)
     result = {"ok": True, "status": "no_candidate", "chart_modified": False, "items": items}

@@ -305,7 +305,7 @@ async def analyze_kline_tool(symbol: str, interval: str = "day", interval_value:
 
 @mcp.tool(name="scan_kline", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
 async def scan_kline_tool(request: ScanRequest, context_ref: str | None = None) -> Annotated[types.CallToolResult, ToolOutput]:
-    """Scan up to 50 symbols, returning compact MA/RSI snapshots without opening or changing an App.
+    """Set request.compact=true for a watchlist table. Scan up to 50 symbols, returning MA/RSI snapshots without opening or changing an App.
 
     input_indices maps duplicate symbols back to the input list. Per-symbol
     errors, dates and source metadata remain explicit. No automatic rankings.
@@ -341,8 +341,12 @@ if not IS_CLI:
         except Exception as exc: return failure(exc)
 
     @mcp.tool(name="get_chart_context", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)
-    async def get_chart_context(context_ref: str, wait_for_stable: bool = True) -> Annotated[types.CallToolResult, ToolOutput]:
-        try: return result(await stable_observation(lambda: STORE.context(context_ref), wait=wait_for_stable), "get_chart_context ok", chart=True)
+    async def get_chart_context(context_ref: str, wait_for_stable: bool = True, detail: Literal["summary", "full"] = "summary") -> Annotated[types.CallToolResult, ToolOutput]:
+        """Read revision, source_chart_session and next action. Set detail=full for candles, anchors and object inventory."""
+        from tools.context_response import context_response
+        try:
+            data = await stable_observation(lambda: STORE.context(context_ref, summary=detail == "summary"), wait=wait_for_stable)
+            return result(context_response(data, summary=detail == "summary"), "get_chart_context ok", chart=True)
         except Exception as exc: return failure(exc)
 
     @mcp.tool(name="list_chart_functions", annotations=types.ToolAnnotations(readOnlyHint=True), structured_output=True)

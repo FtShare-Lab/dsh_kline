@@ -45,6 +45,9 @@ class ScanRequest(BaseModel):
     boll_std: Annotated[float, Field(ge=0.5, le=5)] = 2
     atr_period: Annotated[int, Field(ge=2, le=100)] = 14
     volume_ma: Annotated[int, Field(ge=2, le=200)] = 20
+    compact: bool = Field(default=False, strict=True, description="Return close, requested MAs, RSI, source, dates and warnings; preserve errors and input_indices.")
+    page_size: Annotated[int, Field(ge=1, le=50, strict=True)] | None = Field(default=None,
+        description="Optional first-page size for results. Continue with read_data_result, without fetching again.")
     concurrency: Annotated[int, Field(ge=1, le=4)] = 2
 
 
@@ -133,11 +136,24 @@ def scan_symbols(request: ScanRequest, *, fetch: Callable, resolve: Callable) ->
 
     with ThreadPoolExecutor(max_workers=request.concurrency) as executor:
         results = list(executor.map(analyze, jobs.values()))
+    if request.compact:
+        results = [_compact_row(row) if row["ok"] else row for row in results]
     success = sum(item["ok"] for item in results)
-    return {"ok": success > 0, "workflow": "read_only_symbol_scan", "chart_changed": False,
+    report = {"ok": success > 0, "workflow": "read_only_symbol_scan", "chart_changed": False,
             "input_count": len(request.symbols), "unique_count": len(results),
             "duplicate_count": len(request.symbols) - len(results), "success_count": success,
             "failure_count": len(results) - success, "partial": 0 < success < len(results),
             "parameters": {"interval": request.interval, "limit": request.limit, "adjust": adjust,
                            "indicators": indicators, "metrics": metrics, "ma_periods": periods, **options},
             "results": results}
+    if request.page_size is not None:
+        from core.result_pages import paged_result
+        return paged_result(report, array_limit=request.page_size, array_path="results")
+    return report
+
+
+def _compact_row(row):
+    keep = ("ok", "symbol", "input_indices", "source", "adjust", "as_of", "status", "freshness", "fallback_from", "fallback_reason", "warnings")
+    return {**{k: row[k] for k in keep if row.get(k) is not None and row[k] != []},
+            "time": row["latest"]["time"], "close": row["latest"]["close"],
+            "ma": row["indicator_last"].get("ma", {}), "rsi": row["inspection"]["rsi"]}

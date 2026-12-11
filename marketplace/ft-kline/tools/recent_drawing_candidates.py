@@ -119,5 +119,7 @@ def recent_drawing_candidates(rows, *, symbol: str, provider: str | None,
     candidates = candidates[:max_candidates]
     return {"rule_version": RULE_VERSION, "drawing_type": drawing_type, "as_of": quality["as_of"],
             "data_quality": quality, "lookback_bars": lookback_bars, "candidate_count": len(candidates),
+            **({"confirmed_pivots": [{k: pivot[k] for k in ("side", "time", "price", "bars_ago")} for pivot in pivots[-8:]],
+                "evaluated_bars": len(window)} if drawing_type == "abc" and not candidates else {}),
             "candidates": candidates, "limitations": ["confirmed_pivots_only", "abc_price_geometry_not_elliott_validation"]
             if drawing_type == "abc" else ["confirmed_pivots_only"]}

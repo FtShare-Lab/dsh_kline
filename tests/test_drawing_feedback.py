@@ -66,7 +66,7 @@ class DrawingFeedbackTests(unittest.TestCase):
         fixture.setUp(); self.addCleanup(fixture.doCleanups)
         fixture.record["drawing_feedback"] = feedback(fixture.record["state"]["drawings"])
         fixture.save(); before = fixture.path.read_text()
-        result = asyncio.run(server.get_chart_context(fixture.token)).structuredContent
+        result = asyncio.run(server.get_chart_context(fixture.token, detail="full")).structuredContent
         self.assertEqual(result["drawing_feedback"]["phase"], "current")
         self.assertEqual(result["drawing_feedback"]["items"][0]["status"], "created")
         self.assertEqual(result["revision"], 1); self.assertEqual(fixture.path.read_text(), before)

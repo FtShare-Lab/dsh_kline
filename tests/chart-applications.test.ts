@@ -331,7 +331,7 @@ r=asyncio.run(server.prepare_chart_edit('${f.ref}',${revision},'${source}','TEST
     const live=collectDrawingFeedback(context.lastChartPayload,api.capture(),context.kchart)
     const current=await f.broker.publish({...publication(++sequence,null),drawing_feedback:live})
     assert.equal(current.revision,revision)
-    const read=py(f.runtime,`r=asyncio.run(server.get_chart_context('${f.ref}')); print(json.dumps(r.structuredContent))`)
+    const read=py(f.runtime,`r=asyncio.run(server.get_chart_context('${f.ref}',detail='full')); print(json.dumps(r.structuredContent))`)
     assert.equal(read.drawing_feedback.phase,'current');assert.equal(read.drawing_feedback.report_status,'reported')
     assert.equal(read.drawing_feedback.items.length,2);assert.equal(read.drawing_feedback.pixel_verified,false)
     const recovery=await new ChartApplications(f.runtime).recover('A')

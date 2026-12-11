@@ -15,11 +15,13 @@ def json_text(payload):
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
-def paged_result(payload, *, array_limit=50):
+def paged_result(payload, *, array_limit=50, array_path=None):
     """Return the same bounded payload to both structured and text-only hosts."""
     paths = []
     def project(value, path=""):
         if isinstance(value, list):
+            if array_path is not None and path != array_path:
+                return [project(item, f"{path}.{index}") for index, item in enumerate(value)]
             if len(value) > array_limit:
                 paths.append({"path": path, "total": len(value), "returned": array_limit})
             return [project(item, f"{path}.{index}") for index, item in enumerate(value[:array_limit])]
@@ -29,7 +31,7 @@ def paged_result(payload, *, array_limit=50):
     result = project(payload)
     if len(json_text(result).encode()) > 64 * 1024:
         if array_limit > 1:
-            return paged_result(payload, array_limit=max(1, array_limit // 5))
+            return paged_result(payload, array_limit=max(1, array_limit // 5), array_path=array_path)
         return {"ok": False, "error": "tool_result_too_large", "message": "结果字段过长，请缩短区间或减少请求字段。"}
     if not paths:
         return result

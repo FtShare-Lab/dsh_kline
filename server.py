@@ -82,7 +82,7 @@ mcp = FastMCP(
     instructions=(
         "IMPORTANT workflow policy: For ordinary K-line requests, call analyze_kline "
         "exactly once. For scanning multiple symbols or a watchlist, use scan_kline in batches of at most 50 symbols, "
-        "after get_watchlist; it returns compact analysis without opening or replacing charts. Deduplicate symbols "
+        "after get_watchlist; use request.compact=true for MA/RSI tables and page_size for small tool outputs. Deduplicate symbols "
         "for calculations while keeping group memberships. Never read watchlist files directly. "
         "Only call analyze_kline on selected symbols when a chart is requested. "
         "analyze_kline performs one configured-source fetch, deterministic calculations, "
@@ -635,7 +635,7 @@ async def get_watchlist() -> types.CallToolResult:
 
 @mcp.tool(name="scan_kline", annotations=types.ToolAnnotations(readOnlyHint=True))
 async def scan_kline(request: ScanRequest) -> types.CallToolResult:
-    """Scan up to 50 symbols without opening/replacing any chart. Defaults to MA + RSI.
+    """Scan up to 50 symbols without opening/replacing any chart. Use request.compact=true for a watchlist table. Defaults to MA + RSI.
 
     Read get_watchlist first for the requested group, then pass its symbols.
     Cross-group duplicates are calculated once, with input_indices preserving
@@ -1107,14 +1107,17 @@ def _line_operation(
 @mcp.tool(name="get_chart_context", annotations=types.ToolAnnotations(readOnlyHint=True))
 async def get_chart_context(
     context_ref: Annotated[str, Field(description="当前对话运行时上下文提供的32字符引用；不是chart_session，不得猜测其他对话")],
-    candle_scope: Literal["visible", "loaded", "none"] = "visible",
-    limit: Annotated[int, Field(ge=1, le=4000, strict=True)] = 200,
+    candle_scope: Literal["visible", "loaded", "none"] | None = None,
+    limit: Annotated[int, Field(ge=1, le=4000, strict=True)] | None = None,
     region_start_time: Annotated[str | None, Field(strict=True, description="可选：宿主选定测量区域的已有K线起点；与region_end_time同时填写") ] = None,
     region_end_time: Annotated[str | None, Field(strict=True, description="可选：测量终点；精确时间规则同画线，不吸附、不扩充行情") ] = None,
     wait_for_stable: Annotated[bool, Field(description="默认等观察版本短暂稳定再返回；不重试绘图写入，不放宽版本校验")] = True,
+    detail: Literal["summary", "full"] | None = None,
 ) -> types.CallToolResult:
     """Read the current conversation's live browser observation without fetching or changing charts.
 
+    By default return a small observation for revision checks. Explicit candle_scope, limit or region requests select full detail.
+    Use detail="full" for candles, object IDs, anchors, selection and capabilities. source_status.edit_authorized only describes the source handoff.
     Read fresh context before analysis and again before edits if the view may have changed.
     When the user asks to find a drawing region, the HOST may choose a candidate from actual
     candles; the plugin does not choose/classify it. Before asking approval for that chosen
@@ -1159,8 +1162,14 @@ async def get_chart_context(
     be checked against that bar's actual open/close values, not inferred from the intersection.
     """
     try:
-        data = await stable_observation(lambda: read_current_chart_context(context_ref, candle_scope=candle_scope, limit=limit,
+        from tools.context_response import context_response
+        explicit = any(v is not None for v in (candle_scope, limit, region_start_time, region_end_time))
+        if detail == "summary" and explicit:
+            raise LineError("invalid_context_arguments", "摘要不接受 K 线采样或区域参数；使用 detail=full。")
+        summary = detail == "summary" or (detail is None and not explicit)
+        data = await stable_observation(lambda: read_current_chart_context(context_ref, candle_scope=candle_scope or ("none" if summary else "visible"), limit=200 if limit is None else limit,
                                  region_start_time=region_start_time, region_end_time=region_end_time), wait=wait_for_stable, retry_inactive=True)
+        data = context_response(data, summary=summary)
     except LineError as exc:
         return _drawing_error(exc)
     return _result(data, "当前图表上下文（网页观察，只读） · " + json.dumps(data, ensure_ascii=False, separators=(",", ":")))

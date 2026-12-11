@@ -1,5 +1,15 @@
 # 图表函数：确定性计算与受保护绘图
 
+## Agent 快速使用
+
+- 只需确认当前图或版本时，调用 `get_chart_context(context_ref)`。默认摘要返回当前视图、标的、周期、版本和下一步。读取 K 线、日期、锚点或对象清单时传 `detail="full"`。DSH 显式传 `candle_scope`、`limit` 或测量区间仍返回详细结果。
+- 准备修改时，用观察返回的 `context_ref` 标识视图，把 `revision` 填入 `expected_revision`，把 `source_chart_session` 填入 `chart_session`。准备成功后，用回执的 `candidate_chart_session` 调用应用和状态查询。准备回执里的旧字段 `chart_session` 仍是同一值。DSH 的 `confirmed_chart_session` 给出宿主已确认的候选。Codex 分开报告状态提交和界面回执。撤销时使用原操作确认后返回的 `history_session`。
+- DSH 的 `source_status.edit_authorized=false` 表示来源交接本身不授予写权限。根据 `edit_guidance.next_action` 继续，由准备与应用步骤检查当前图、版本和对象归属。
+- 同一张图上的多个对象可合为一次 `drawing_batch`，每个子项可携带自己的 `result_ref`。例如，两条已分别计算的标注折线共用一次准备、应用和确认。任一子项无效，整批不会提交。不同的数据版本、视图和权限仍分别校验。
+- 自动通道无候选时，先读 `diagnostic.message`。若能找到仅差一项规则的三锚点组合，`diagnostic.near_miss` 给出锚点、实测值与阈值，仅用于解释。若连这样的组合也没有，返回观察范围及可验证的原因。ABC 无候选时可查看最近最多八个已确认拐点，决定是否手动指定锚点，不据此宣称已识别波浪。
+- 批量扫自选可传 `scan_kline` 的 `request.compact=true`，保留收盘价、请求的均线、RSI、来源及回退、告警、单项错误和原始输入位置。需要其他指标明细时用完整模式。宿主容易截断长表时可加 `page_size=10`，再用 `read_data_result` 分页，不重复请求行情。
+- DSH 安装版默认隐藏旧的快照增删改工具。已有调用仍可使用原名，需要在工具清单显示时，为启动进程设置 `DSH_KLINE_SHOW_LEGACY_TOOLS=1`。Codex 使用受保护绘图工具。
+
 ## TA-Lib 计算层（v0.5.0 候选）
 
 标准技术指标统一使用固定版本 TA-Lib 0.8.2；启动时核对版本与 201 个函数，失败即报错，不回退旧公式。`list_ta_functions` 按类别或名称搜索、分页返回输入、参数默认值、输出名；`run_ta_function` 只读取当前图最多 4000 根已加载 OHLCV，不抓新行情、不接收宿主数组或代码，返回简短摘要和 `analysis_only` 结果引用；`read_ta_result` 按输出名分页读取原始序列。每张图最多保留 16 个临时结果，第 17 个起淘汰最早者；被淘汰的引用须重新计算。价格型输入可选择当前 O/H/L/C；`MAVP` 首版使用明确的固定逐根周期。暖机或无定义值为 `null`，形态函数的 0 保留。没有有限输出会如实标记 `no_finite_output`，不编造交易信号；运行函数本身不创建图形、不修改视口，仅白名单结果可在用户明确要求后进入受保护绘图链。

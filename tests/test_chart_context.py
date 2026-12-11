@@ -161,6 +161,14 @@ class ChartContextTests(unittest.TestCase):
         with patch("server.fetch_candles", side_effect=AssertionError("no fetch")), patch("server.publish_chart", side_effect=AssertionError("no publish")):
             result = asyncio.run(server.get_chart_context(self.token))
             self.assertTrue(result.structuredContent["ok"])
+            brief = result.structuredContent
+            full = asyncio.run(server.get_chart_context(self.token, detail="full")).structuredContent
+            scoped = asyncio.run(server.get_chart_context(self.token, candle_scope="none")).structuredContent
+            self.assertEqual((brief["detail"], full["detail"], scoped["detail"]), ("summary", "full", "full"))
+            self.assertEqual(brief["revision"], full["revision"])
+            self.assertFalse({"candles", "drawing_anchors", "time_display", "drawings"} & brief.keys())
+            self.assertLess(len(json.dumps(brief)), len(json.dumps(full)) // 2)
+            self.assertTrue(asyncio.run(server.get_chart_context(self.token, detail="summary", limit=1)).isError)
             missing = asyncio.run(server.get_chart_context("x" * 32)); self.assertTrue(missing.isError)
         self.assertEqual(self.path.read_text(), before)
         tools = asyncio.run(server.mcp.list_tools())

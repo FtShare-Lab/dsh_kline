@@ -8,7 +8,7 @@ import { runtimeProgress, runtimeGuidance } from './runtime-progress.mjs'
 import { defaultStateDirectory } from './run-dsh-kline.mjs'
 
 const catalog = JSON.parse(readFileSync(new URL('../config/dsh-tool-catalog.json', import.meta.url), 'utf8'))
-const runtimeTool = { name: 'dsh_kline_runtime_status', description: 'Check Python preparation or recovery. The complete tool catalog is available from startup; retry the requested tool when ready. Never replay an operation with an unknown outcome.',
+const runtimeTool = { name: 'dsh_kline_runtime_status', description: 'Check Python preparation or recovery. The default tool catalog is available from startup; retry the requested tool when ready. Never replay an operation with an unknown outcome.',
   inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true } }
 
 export function serve({ input = process.stdin, output = process.stdout, error = process.stderr,
@@ -156,12 +156,13 @@ export function serve({ input = process.stdin, output = process.stdout, error = 
       init = message
       reply(message.id, { protocolVersion: message.params?.protocolVersion || '2024-11-05',
         capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'dsh_kline', version: catalog.version },
-        instructions: `${catalog.instructions}\nThe complete tool catalog is available during preparation. Retry calls reporting runtime_preparing only after readiness; never replay operations with unknown outcomes.` })
+        instructions: `${catalog.instructions}\nThe default tool catalog is available during preparation. Legacy snapshot tools are hidden from discovery unless DSH_KLINE_SHOW_LEGACY_TOOLS=1. Retry calls reporting runtime_preparing only after readiness; never replay operations with unknown outcomes.` })
       start(); return
     }
     if (message.method === 'ping') { reply(message.id, {}); return }
     if (!init) { if (message.id != null) protocolError(message.id, -32002, 'Initialize the server first'); return }
-    if (message.method === 'tools/list') reply(message.id, { tools: [...catalog.tools, runtimeTool] })
+    if (message.method === 'tools/list') reply(message.id, { tools: [...catalog.tools.filter(tool =>
+      env.DSH_KLINE_SHOW_LEGACY_TOOLS === '1' || !/^(?:create|update|delete)_(?:horizontal_line|trend_line|channel|rectangle)$/.test(tool.name)), runtimeTool] })
     else if (message.method === 'resources/list') reply(message.id, { resources: [] })
     else if (message.method === 'resources/templates/list') reply(message.id, { resourceTemplates: [] })
     else if (message.method === 'tools/call' && message.params?.name === runtimeTool.name) {

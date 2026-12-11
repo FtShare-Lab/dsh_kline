@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import chart_service
 from core.adjustment import normalize_adjustment
+from tools.drawing_requests import BatchChild
 from tools.chart_context import read_chart_context
 from tools.lines import ColorInput, LINE_COMMAND, LineError, edit_horizontal_line, validate_line_fields
 from tools.trend_lines import TREND_COMMAND, edit_trend_line
@@ -74,8 +75,8 @@ class ChartEdit(BaseModel):
     user_confirmed_candidate: bool | None = Field(default=None, strict=True,
         description="用户明确要求直接绘图或选定候选时填 true；仅分析/提案请求不可填")
 
-    edits: list[dict[str, Any]] | None = Field(default=None, min_length=1, max_length=8,
-        description="同一当前图的1至8个绘图修改；整组一次应用，不支持嵌套")
+    edits: list[BatchChild] | None = Field(default=None, min_length=1, max_length=8,
+        description="One to eight edits on the same chart. Each child may carry its own result_ref. No nested batches. All edits succeed or none do.")
     history_session: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{32}$",
         description="原操作成功 applied 后返回的 history_session；值等于其准备结果 chart_session / 应用结果 candidate_chart_session。不是 context_ref；重做仍使用原操作引用")
     history_direction: Literal["undo", "redo"] | None = None
@@ -359,7 +360,7 @@ def prepare_chart_edit(context_ref: str, expected_revision: int, chart_session: 
                 raise LineError("request_conflict", "同一 request_id 的版本、对象或参数不同，请核对原请求。")
             if previous["status"] != "prepared":
                 raise LineError("chart_edit_outcome_unknown", "该请求可能已发布但结果未确认，停止自动重试，避免重复图形。")
-            return {**deepcopy(previous["result"]), "replayed": True}
+            return {**deepcopy(previous["result"]), "candidate_chart_session": previous["result"]["chart_session"], "replayed": True}
         if any(e["revision"] == expected_revision for e in entries):
             raise LineError("chart_edit_revision_consumed", "该观察版本已有准备结果或未确认请求；不能从同一版本并行创建分支。")
         if len(entries) >= MAX_PREPARATIONS:
@@ -397,7 +398,7 @@ def prepare_chart_edit(context_ref: str, expected_revision: int, chart_session: 
                       "apply_status": "not_requested", "render_verified": False, "replayed": False,
                       "context_ref": context_ref, "expected_revision": expected_revision,
                       "conversation_id": context["conversation_id"], "view_id": context["view_id"],
-                      "chart_session": token, "parent_chart_session": chart_session, "symbol": payload["symbol"],
+                      "chart_session": token, "candidate_chart_session": token, "parent_chart_session": chart_session, "symbol": payload["symbol"],
                       "interval": payload["interval"], "request_id": request_id, "edit": {"kind": edit.kind, "action": edit.action},
                       "object": _public_edit_object(edit.kind, obj), "drawing_guard": guard,
                       "source_snapshot_alignment": "verified_for_preparation"}
