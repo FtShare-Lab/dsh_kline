@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import chart_service
 from core.adjustment import normalize_adjustment
+from core.drawing_interpretation import interpreted_edit_object
 from tools.drawing_requests import BatchChild
 from tools.chart_context import read_chart_context
 from tools.lines import ColorInput, LINE_COMMAND, LineError, edit_horizontal_line, validate_line_fields
@@ -400,7 +401,7 @@ def prepare_chart_edit(context_ref: str, expected_revision: int, chart_session: 
                       "conversation_id": context["conversation_id"], "view_id": context["view_id"],
                       "chart_session": token, "candidate_chart_session": token, "parent_chart_session": chart_session, "symbol": payload["symbol"],
                       "interval": payload["interval"], "request_id": request_id, "edit": {"kind": edit.kind, "action": edit.action},
-                      "object": _public_edit_object(edit.kind, obj), "drawing_guard": guard,
+                      "object": interpreted_edit_object(edit, _public_edit_object(edit.kind, obj)), "drawing_guard": guard,
                       "source_snapshot_alignment": "verified_for_preparation"}
             entry.update(status="prepared", result=result)
             chart_service._atomic_runtime_json(journal, {"entries": entries})

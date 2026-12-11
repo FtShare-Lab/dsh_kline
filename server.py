@@ -1237,6 +1237,8 @@ async def list_chart_functions() -> types.CallToolResult:
     uses closed A/HK/US daily bars for double tops/bottoms, head-and-shoulders and frozen ranges;
     nine_count records each close-vs-four-back count without retrospective deletion.
     labeled_polyline connects 2..8 explicitly labeled anchors, not automatic Elliott wave recognition.
+    ABC geometry candidates are available through recent_drawing_candidates / draw_chart.
+    interpretation separates automatic rules from caller-supplied anchors; neither proves Elliott subwaves or wave completion.
     price_series_line uses current loaded OHLC or SMA(close, 2..200) and an optional price comparison.
     It returns a bounded result_ref; null warmup/false-condition bars break the price-pane line.
     conditional_annotation selects only the latest loaded bar matching a required price condition;
@@ -1384,6 +1386,8 @@ async def draw_chart(context_ref: str, symbol: str,
     check the returned candidate with get_chart_edit_status, never resubmit a new
     request_id. No fetching, cross-view rebinding or invented anchors. For exact
     user coordinates or existing-object edits use prepare_chart_edit instead.
+    ABC items report interpretation: automatic price geometry, not validated Elliott
+    subwaves or C-wave completion. Failed review_sequence points are not candidates.
     """
     try:
         data = await draw_many(context_ref, symbol, request_id, drawings)

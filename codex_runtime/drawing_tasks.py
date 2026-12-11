@@ -34,6 +34,9 @@ def draw_many(store, context_ref, symbol, request_id, drawings):
         summary = result["summary"]
         children = request_edits(request, result, kind)
         item = {"tool": request.tool, "status": "selected" if children else "no_candidate", "object_count": len(children)}
+        if request.tool == "abc" and children:
+            selected = summary["candidates"][request.candidate_number - 1]
+            item["interpretation"] = selected.get("interpretation", {"selection_source": "automatic_geometry_rule", "elliott_wave_validated": False, "wave_completion": "not_determined"})
         items.append(item)
         if not children:
             item["diagnostic"] = candidate_diagnostic(request, summary)

@@ -331,7 +331,9 @@ def _calculate(payload, function, parameters, *, candles=None, context=None):
     normalized = {}
     if kind == "labeled_polyline":
         normalized = {"points": [{**p, "time": str(p["time"])} for p in obj["points"]]}
-        summary = {"points": deepcopy(obj["points"]), "point_count": len(obj["points"]), "automatic_wave_recognition": False}
+        from core.drawing_interpretation import polyline_interpretation
+        summary = {"points": deepcopy(obj["points"]), "point_count": len(obj["points"]), "automatic_wave_recognition": False,
+                   "interpretation": polyline_interpretation(obj["points"])}
     elif kind == "rectangle":
         normalized = {k: str(obj[k]) if k.endswith("_time") else obj[k] for k in required}
         summary = {k: obj[k] for k in required}

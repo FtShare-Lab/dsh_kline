@@ -18,6 +18,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from core.rows import validate_rows
+from core.drawing_interpretation import interpreted_edit_object
 from tools.drawing_requests import BatchChild
 from tools.automatic_analysis import candidate_edit_parameters, candidate_function_for_kind
 
@@ -512,6 +513,7 @@ class CodexChartStore:
         if len(state.request_ids) >= 256:
             raise LineError("chart_edit_capacity", "当前图表的修改记录已达上限，请新建图表。")
         edited, object_value = self._edit_payload(state.payload, parsed, params, request_id)
+        object_value = interpreted_edit_object(parsed, object_value)
         edited.pop("drawing_history_event", None)
         edited.pop("drawing_focus_ids", None)
         if parsed.kind == "drawing_batch":

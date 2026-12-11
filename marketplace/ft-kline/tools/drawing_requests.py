@@ -78,9 +78,12 @@ def candidate_diagnostic(request, summary):
     if request.tool == "abc":
         pivots = summary.get("confirmed_pivots", [])
         return {"reason": "insufficient_confirmed_pivots" if len(pivots) < 4 else "no_qualified_abc",
-                "message": "已确认拐点不足四个。" if len(pivots) < 4 else "未找到符合间距、波幅和回撤规则的四个交替拐点。",
                 "confirmed_pivots": pivots, "next_action": "review_confirmed_pivots" if pivots else "review_lookback",
-                "note": "可从这些拐点选择 0/A/B/C 后再绘制；未确认波浪形态，也未修改图表。"}
+                "review_sequence": summary.get("review_sequence"),
+                "message": ((summary.get("review_sequence") or {}).get("message") or
+                            ("已确认拐点不足四个。" if len(pivots) < 4 else "未找到符合间距、波幅和回撤规则的四个交替拐点。")),
+                "first_blocker": (summary.get("review_sequence") or {}).get("first_blocker"),
+                "note": "这些点仅供复核；失败组合不是合格候选。明确选定锚点后可作折线标注，不代表验证了浪型或 C 浪结束。"}
     if request.tool == "channel":
         pairs = summary.get("considered_anchor_pairs", 0)
         counts = summary.get("rejection_counts") or {}
