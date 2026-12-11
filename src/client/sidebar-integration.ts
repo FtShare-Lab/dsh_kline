@@ -10,6 +10,12 @@ export function klineTabTitle(locale = globalThis.document?.documentElement?.lan
   return /^zh(?:-|$)/i.test(locale) ? KLINE_TAB_TITLE_ZH : KLINE_TAB_TITLE_EN
 }
 
+export function classicModeHint(): string {
+  return klineTabTitle() === KLINE_TAB_TITLE_ZH
+    ? '当前使用经典侧栏。要在此处打开图表，请在经典侧栏的「设置 → 图表界面」选择「工作台标签」。'
+    : 'To open charts here, choose Settings → Chart interface → Workspace tab in the classic sidebar.'
+}
+
 export function migrateKlineTabTitle(service: BetterSidebarService, tab: {id: string; type: string; title?: string}, sessionId?: string): void {
   if (tab.type !== KLINE_TAB_ID || !['K线分析 / K-line', 'K线分析', '非凸K线助手 / dsh_kline', '非凸 K 线助手', 'FtAI K-Line', 'FT K-Line', 'SuperKLine','SuperKLine · 超级K线助手'].includes(tab.title ?? '')
     || !service.features?.includes('updateTab') || !service.features?.includes('stateSubscription')

@@ -1,3 +1,4 @@
+import { KlineBrandIcon } from './brand-icon.ts';
 /**
  * The static half of the native right-Sidebar integration.
  *
@@ -33,6 +34,7 @@ export interface NativeSidebarGuideEntry {
     id: string;
     order: number;
     title: () => string;
+    icon: typeof KlineBrandIcon;
     description?: () => string;
 }
 /**

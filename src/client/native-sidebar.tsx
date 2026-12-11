@@ -2,6 +2,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useChartReference } from './chart-session-resolver'
 import { KlineTabContent } from './BetterSidebarTab'
 import type { ClientContext } from './client-context'
+import { classicModeHint, klineTabTitle, KLINE_TAB_TITLE_ZH } from './sidebar-integration'
 import { currentConversationId, type Sessions } from './conversation'
 import { InterfaceContext, readAutoOpen, readDisplayMode, resolveDisplayMode } from './mode-preferences'
 import { readHostOptions, subscribeHostOptions } from './host-options.ts'
@@ -37,9 +38,9 @@ export function NativeKlineTabBody({ sessionId, sessions, useTabInfo }: NativeTa
     <InterfaceContext.Provider value={{ preference, mode, available: true }}>
       <div data-dsh-kline-tab="" style={{ width: '100%', height: '100%', minHeight: 0, overflow: 'hidden' }}>
         {mode !== 'better-sidebar'
-          ? <div role="status" style={{ padding: 16 }}>当前使用经典 K 线侧栏；请在图表右上角「UI」切换为 Tab 模式。 / Switch to Tab mode in the chart UI.</div>
+          ? <div role="status" style={{ padding: 16 }}>{classicModeHint()}</div>
           : activeConversation !== sessionId
-            ? <div role="status" style={{ padding: 16 }}>请先打开此 Tab 所属的对话。 / Open the conversation that owns this tab.</div>
+            ? <div role="status" style={{ padding: 16 }}>{klineTabTitle() === KLINE_TAB_TITLE_ZH ? '请先打开此标签所属的对话。' : 'Open the conversation that owns this tab.'}</div>
             : <KlineTabContent key={sessionId} sessions={sessions} conversationId={sessionId} visible={visible} />}
       </div>
     </InterfaceContext.Provider>

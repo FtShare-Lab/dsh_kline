@@ -121,7 +121,7 @@ Both entry points can operate on the same new drawing objects in the active char
 6. Select the star beside a symbol to add it to a watchlist.
 7. Under **Compare**, search for stocks, indices, or ETFs, or use an index shortcut to add lines to the main chart.
 
-In **Settings → Chart interface**, choose Automatic, Classic sidebar, or Workspace tab and set whether to open the chart after analysis. Select **Save and reload** to apply. The refresh button beside the settings gear updates the current page’s data.
+In **Settings → Chart interface**, choose Classic sidebar or Workspace tab and set whether to open the chart after analysis. Select **Save and reload** to apply. The refresh button beside the settings gear updates the current page’s data.
 
 [View the chart interface settings in DSH Desktop](images/superkline/en/interface.png)
 

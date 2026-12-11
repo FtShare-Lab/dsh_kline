@@ -73,6 +73,10 @@ test('the guide entry is how a person reaches the chart without any floating lau
   const [entry] = nativeTabDefinition().guide ?? []
   assert.ok(entry, 'the type contributes a guide entry')
   assert.equal(entry.id, NATIVE_TAB_ID)
+  const logo = entry.icon({ size: 26 })
+  assert.equal(logo.type, 'img')
+  assert.equal(logo.props.width, 26)
+  assert.match(logo.props.src, /^data:image\/svg\+xml;base64,/)
   assert.equal(entry.order, 120)
   assert.equal(entry.title(), klineTabTitle(globalThis.navigator?.language ?? ''))
   assert.equal(entry.description?.(), nativeTabDescription(globalThis.navigator?.language ?? ''))

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { klineTabTitle, KLINE_TAB_TITLE_ZH } from './sidebar-integration'
+import { KlineBrandIcon } from './brand-icon'
+import { readAutoOpen } from './mode-preferences'
 import { PACKAGE_VERSION } from './generated-view'
 import { currentConversationId, type Sessions } from './conversation'
 import { useChartReference } from './chart-session-resolver'
@@ -44,7 +46,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
   const railLabel = klineTabTitle() === KLINE_TAB_TITLE_ZH
     ? (state.open ? '收起 K 线侧栏' : '打开 K 线侧栏')
     : (state.open ? 'Collapse chart sidebar' : 'Open chart sidebar')
-  const reveal = useCallback(() => setState(current => ({ ...current, open: true })), [])
+  const reveal = useCallback(() => { if (readAutoOpen()) setState(current => ({ ...current, open: true })) }, [])
   const reference = useChartReference(sessions, conversationId, reveal)
   const [session, setSession] = useState<ChartSession>()
   const [workspaceIdentity, setWorkspaceIdentity] = useState<ChartIdentity>()
@@ -114,12 +116,7 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
         title={railLabel}
         onClick={() => setOpen(!state.open)}
       >
-        <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 7v3m0 7v3 M12 3v3m0 7v4 M19 5v5m0 5v4" />
-          <rect x="3" y="10" width="4" height="7" rx=".7" />
-          <rect x="10" y="6" width="4" height="7" rx=".7" fill="currentColor" />
-          <rect x="17" y="10" width="4" height="5" rx=".7" />
-        </svg>
+        <KlineBrandIcon size={18} />
       </button>
       <aside
         id={panelId}
@@ -322,8 +319,9 @@ function installStyles(): void {
     .dsh-kline-empty span { font-size: 12px; }
     /* The rail sits outside the panel, so it stays clickable without painting
        over fixed onboarding dialogs rendered inside the panel's shadow root. */
-    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 10px); display: inline-flex; width: 34px; height: 44px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 9px; color: var(--dsw-alias-label-secondary, CanvasText); background: var(--dsw-specific-sidebar-fill, Canvas); box-shadow: 0 2px 6px rgb(19 32 54 / 8%); cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
-    .dsh-kline-rail svg { display: block; flex: none; pointer-events: none; }
+    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 4px); display: inline-flex; width: 22px; height: 44px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 7px 2px 2px 7px; color: var(--dsw-alias-label-secondary, CanvasText); background: var(--dsw-specific-sidebar-fill, Canvas); box-shadow: 0 2px 6px rgb(19 32 54 / 8%); cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
+    .dsh-kline-rail::before { content: ""; position: absolute; inset: 0 0 0 -12px; }
+    .dsh-kline-rail img { pointer-events: none; }
     .dsh-kline-rail:focus-visible { outline: 2px solid var(--dsw-alias-interactive-bg-hover-accent, Highlight); outline-offset: 2px; }
     .dsh-kline-rail:hover { background: var(--dsw-alias-interactive-bg-hover, #eef1f5); }
     .dsh-kline-resize { position: absolute; z-index: 3; top: 0; bottom: 0; left: -4px; width: 8px; cursor: col-resize; touch-action: none; }
@@ -332,6 +330,7 @@ function installStyles(): void {
       #root { margin-right: var(--dsh-sidebar-width, 0px); }
       .dsh-kline-panel { right: 0; width: 100vw !important; }
       .dsh-kline-rail { top: 74px; right: 10px; width: 44px; height: 44px; transform: none; }
+      .dsh-kline-rail::before { inset: 0; }
       .dsh-kline-rail.is-open { display: none; }
       .dsh-kline-chart-shell { min-height: 280px; }
       .dsh-kline-chart { min-height: 280px; }
