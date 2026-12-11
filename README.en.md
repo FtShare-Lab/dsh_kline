@@ -1,14 +1,14 @@
 # Super K-Line
 
-**Free market data** to get started in **DeepSeek Harness** and **Codex**. Analyze, draw, and revise charts through natural language, or pick anchors on the chart yourself.
+**Free market data** for candlestick charts in DeepSeek Harness and Codex. Ask your **AI agent** to open a chart, draw a channel, or move a named point. **Watchlist management** includes custom groups and **batch operations** to import symbols or open several charts at once.
 
-Free market data covers selected A-share, Hong Kong and US historical daily charts and index quotes, depending on the public source. [Get a free FtShare key](https://ftai.chat/api-keys?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-en) to connect the plugin; coverage, periods and quotas depend on the API and account permissions.
+Without a key, public sources cover selected A-share, Hong Kong and US historical daily charts and index quotes, depending on the public source. [Get a free FtShare key](https://ftai.chat/api-keys?utm_source=dsh_kline&utm_medium=AI&utm_campaign=dsh&utm_content=readme-en) to connect the plugin; coverage, periods and quotas depend on the API and account permissions.
 
 [简体中文](README.md) · English
 
 [![Cross-platform tests](https://github.com/FTShare-Lab/dsh_kline/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/FTShare-Lab/dsh_kline/actions/workflows/install.yml) [![npm](https://img.shields.io/npm/v/%40ftshare-lab%2Fdsh-kline?label=npm)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) [![npm monthly downloads](https://img.shields.io/npm/dm/%40ftshare-lab%2Fdsh-kline?label=downloads%2Fmonth)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) [![Latest release](https://img.shields.io/github/v/release/FTShare-Lab/dsh_kline?label=Release)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-en) [![MIT](https://img.shields.io/github/license/FTShare-Lab/dsh_kline)](LICENSE)
 
-[Drawing tools](#supported-drawing-tools) · [ABC and channel examples](#natural-language-drawing-in-action) · [Drawing workbench](#drawing-workbench-and-price-patterns) · [Market and comparison](#market-overview-and-chart-comparison) · [Install](#install) · [Community](#community-and-feedback) · [Documentation](#documentation)
+[Watchlist scans](#watchlist-scans-in-development-not-released) · [Drawing tools](#supported-drawing-tools) · [Agent drawing examples](#natural-language-drawing-in-action) · [Drawing workbench](#drawing-workbench-and-price-patterns) · [Market and comparison](#market-overview-and-chart-comparison) · [Install](#install) · [Community](#community-and-feedback) · [Documentation](#documentation)
 
 **Rename preview (unpublished).** The development package is `superkline`. The public v0.7.1 release still uses `@ftshare-lab/dsh-kline`. Keep your existing installation and avoid adding a second copy. See the [upgrade procedure and test coverage](docs/superkline-migration.md#english).
 
@@ -16,13 +16,40 @@ Free market data covers selected A-share, Hong Kong and US historical daily char
 
 [![Shanghai Composite daily candles and indicators in Super K-Line](docs/images/superkline/en/chart.png)](docs/images/superkline/en/chart.png)
 
+## Natural-language drawing in action
+
+**“Draw a descending channel on 159509.”** The automatic search found no qualifying channel. The agent then chose three anchors from the daily candles, checked the fit across 45 bars, and drew the blue channel. The Chinese-language Desktop screenshot shows the request and its result side by side.
+
+[![The request for 159509 on the left and the resulting blue channel on the ETF chart on the right](docs/images/superkline/agent-channel-159509.png)](docs/images/superkline/agent-channel-159509.png)
+
+**Keep the W-X-Y labels and add a channel.** On Wolong Electric (600580), the blue six-point polyline stays in place alongside the orange descending channel. The conversation identifies the channel’s anchors and the candles that cross its boundaries. W-X-Y is a label on this drawing, not an automated Elliott-wave classification.
+
+[![Wolong Electric daily chart with a six-point W-X-Y polyline and a separate descending channel, alongside the agent’s explanation in Chinese](docs/images/superkline/agent-wxy-wolong.png)](docs/images/superkline/agent-wxy-wolong.png)
+
+Example requests:
+
+```text
+Draw ABC and a descending channel on the current daily chart; explain any tool without a qualifying candidate.
+Change only point C of the selected ABC to 48, keeping its date and other anchors unchanged.
+Undo that edit.
+Open Wolong Electric's daily chart. Verify a recent ABC swing candidate and draw it if it qualifies.
+Add a descending channel to the same chart, keeping the ABC labels.
+Draw the newest qualifying double bottom and explain its current state.
+Show Nine Count for the latest 30 closed daily bars.
+Make “Key support” blue and move it to 30.8.
+```
+
+Ask for analysis to inspect a chart. Ask to draw when you want the agent to apply and verify a drawing. Specified anchors and candidate choices take priority.
+
 ## In development (unreleased)
+
+**Open the current chart in the workspace.** In the Desktop preview, select **Super K-Line** from the right sidebar’s new-tab menu. The current symbol, zoom and drawings stay with the chart. Switching away or closing the tab restores the previous classic sidebar state. Your default stays the same. [View the workspace screenshot at full resolution](docs/images/superkline/en/workbench.png).
 
 Inspect a watchlist group as a dated MA/RSI table without changing the chart. Save drawing recipes, recalculate them on another symbol, and undo a box plus its two boundary levels as one group. DeepSeek Harness can monitor one-shot price alerts while its local service runs, even with the chart closed; exit or sleep stops checks. Sampled public quotes may miss brief touches. Codex shares inspection and template calculations; templates last for the current MCP session and background alerts are unavailable after App closure.
 
 See [workflow and upgrade boundaries](docs/watchlist-workflows.md). Development package: `0.8.0-dev.20261210.7`; stable release remains `0.7.1`.
 
-## This update: concise settings for both hosts
+## Stable v0.7.1 settings
 
 Settings are grouped into getting started, appearance, and help & updates. Shorter guidance distinguishes **DeepSeek Harness** from **Codex**. Codex shows session-only key and data-retention guidance that stays correct after language changes; DeepSeek Harness keeps runtime checks and optional local key storage.
 
@@ -73,30 +100,9 @@ Chat and the chart panel use the same drawing capabilities. Automatic drawing us
 - **Advanced tool interfaces:** conditional price series, price bands, and conditional sticks. See [function and drawing coverage](docs/chart-functions.md) for inputs, display behavior, and limits.
 - **Object management:** create, select, drag ordinary geometry anchors, rename, recolor, delete, undo, and redo; multiple objects can coexist on one chart. The 201 TA-Lib functions support queries and calculations; only implemented drawing and indicator families can be put on the chart.
 
-## Natural-language drawing in action
-
-Ask the host to verify the ABC anchors, then add a channel on the same chart. The image below shows the current drawing controls. The [four-anchor ABC](docs/images/natural-language-abc-wolong-2026-10-27.png) and [follow-up channel](docs/images/natural-language-descending-channel-wolong-2026-10-27.png) captures document the earlier conversation.
-
-[![Super K-Line drawing panel and manual anchor controls](docs/images/superkline/en/draw.png)](docs/images/superkline/en/draw.png)
-
-Example requests:
-
-```text
-Draw ABC and a descending channel on the current daily chart; explain any tool without a qualifying candidate.
-Change only point C of the selected ABC to 48, keeping its date and other anchors unchanged.
-Undo that edit.
-Open Wolong Electric's daily chart. Verify a recent ABC swing candidate and draw it if it qualifies.
-Add a descending channel to the same chart, keeping the ABC labels.
-Draw the newest qualifying double bottom and explain its current state.
-Show Nine Count for the latest 30 closed daily bars.
-Make “Key support” blue and move it to 30.8.
-```
-
-An analysis request returns analysis. An explicit drawing request puts the result on the chart. Specified anchors and candidate choices take priority.
-
 ## Drawing workbench and price patterns
 
-Open **Draw** → select a tool → **Draw now**. Choose **Multiple** to request several tools together. Use **Pick anchors manually** to select your own points and **Settings** to adjust parameters. Drawings appear directly, without a separate save step. Closing or collapsing the controls preserves them; **Clear** is inside the drawing panel.
+[Open the drawing panel](docs/images/superkline/en/draw.png) → select a tool → **Draw now**. Choose **Multiple** to request several tools together. Use **Pick anchors manually** to select your own points and **Settings** to adjust parameters. Drawings appear directly, without a separate save step. Closing or collapsing the controls preserves them; **Clear** is inside the drawing panel.
 
 ### Range formation, breakout, and failure states
 
@@ -145,7 +151,7 @@ Supports macOS, Linux, and native Windows. First launch downloads dependencies a
 
 Supports DSH `>=0.1.5-rc.2 <0.3.0-0`, with **Node.js 22.19+** and **Python 3.11+**. Continuous installation checks cover `0.1.5-rc.2`, `0.2.2-rc.5`, and `0.2.3-alpha.3`; other versions within the range have not each been tested.
 
-**Local DeepSeek Harness Desktop.** Once the rename is published, search the plugin market for **Super K-Line**, or enter `superkline` in Add plugin. Existing npm installs should use the market’s rename confirmation. Bundle users should update their bundle. **This is a local preview.** The public stable package is still `@ftshare-lab/dsh-kline`.
+**Local DeepSeek Harness Desktop.** To install stable v0.7.1, open **Plugins → Add plugin**, enter `@ftshare-lab/dsh-kline@0.7.1`, and enable it. The new npm name `superkline` is still in development. Once the renamed entry is live, existing market-managed npm installs can confirm the migration in the market and restart. Bundle users should update through their bundle.
 
 **Standalone DSH Web (current public release):** Install DSH Web, then run:
 
@@ -163,7 +169,9 @@ For the public stable release, version and download information depend on catalo
 
 [![Super K-Line name and supported hosts in Settings](docs/images/superkline/en/settings.png)](docs/images/superkline/en/settings.png)
 
-After enabling it, click the **candlestick button** on the right or request analysis in chat. Newer DSH versions provide native right-sidebar tabs without Better Sidebar. Choose **Settings → Chart interface → Workspace tab**, or continue using the classic K sidebar. v0.6.10's native auto-open was tested on DSH 0.2.1-rc.5, a prerelease host.
+After enabling the plugin, use the **candlestick button** or ask for a chart in chat. In the development build, the right sidebar’s **+ → Super K-Line** opens the same chart directly. To make the workspace tab your default, choose **Settings → Chart interface → Workspace tab**. Recent Desktop versions provide native tabs without Better Sidebar.
+
+[![Super K-Line with the Shanghai Composite open in a DSH Desktop workspace tab](docs/images/superkline/en/workbench.png)](docs/images/superkline/en/workbench.png)
 
 **Financial workbench bundle:** [FT Financial Workbench](https://github.com/FTShare-Lab/dsh-plugin-fft-bundle?utm_source=dsh_kline&utm_medium=github&utm_campaign=ftshare-ecosystem&utm_content=readme-bundle-en) integrates this plugin as a dependency, alongside FTShare data tools, inline charts, and A-share/commodity-futures paper trading. Follow the bundle's component-management instructions and avoid adding a second copy of the plugin to the same DSH profile. See its repository for supported host and component versions.
 
@@ -180,7 +188,7 @@ Reopen Codex and ask “Open China Merchants Bank's daily chart.” FTShare is t
 
 | Host | Interactive chart and manual drawing | Chat-driven drawing | Quotes and structured analysis |
 | --- | --- | --- | --- |
-| DSH Web | Yes | Yes | Yes |
+| DSH Desktop / Web | Yes | Yes | Yes |
 | Codex Desktop | Inside an App card | Yes | Yes |
 | Codex CLI | No canvas | No chart writes | Yes |
 
