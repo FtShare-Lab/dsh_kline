@@ -109,7 +109,7 @@ dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 
 **直接打开工作台**：点击右侧的蜡烛图按钮，或在支持工作台 Tab 的界面从 `+` 菜单选择 **超级K线助手**。输入股票名称或代码即可开始，不需要记住交易所后缀。
 
-经典侧栏[收起时箭头朝左](images/superkline/sidebar-closed.png)，[展开后箭头朝右](images/superkline/sidebar-open.png)。
+点击蜡烛图按钮可[打开侧栏](images/superkline/sidebar-closed.png)，再点一次即可[收起侧栏](images/superkline/sidebar-open.png)。
 
 两种入口可操作同一张当前图中的新绘图对象；也可以在图表工具栏打开 **绘图**，选择工具后自动绘制最近合格候选，或手动点选 K 线锚点。每个对话各自保存图表状态，避免串图；自选与分组属于用户级数据，跨对话保留。
 

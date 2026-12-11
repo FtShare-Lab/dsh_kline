@@ -107,7 +107,7 @@ The plugin supports macOS, Linux, and native Windows. Install a working DSH Web 
 
 **Open the workspace directly**: click the candlestick button on the right, or choose **Super K-Line** from the `+` menu where workspace Tabs are available. Search by name or ticker; exchange suffixes are not required.
 
-The classic sidebar button points [left to open](images/superkline/sidebar-closed.png) and [right to close](images/superkline/sidebar-open.png).
+Select the candlestick button to [open the sidebar](images/superkline/sidebar-closed.png). Select it again to [close the sidebar](images/superkline/sidebar-open.png).
 
 Both entry points can operate on the same new drawing objects in the active chart. In the chart toolbar, **Draw** opens the drawing workbench: choose a tool to draw the latest eligible candidate, or pick candles and enter parameters manually. Drawings appear directly and remain when the controls close. Conversations retain separate chart states; watchlists remain user-level data.
 

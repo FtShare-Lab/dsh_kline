@@ -120,9 +120,6 @@ function KlineSidebar({ conversationId, sessions }: { conversationId?: string; s
           <rect x="10" y="6" width="4" height="7" rx=".7" fill="currentColor" />
           <rect x="17" y="10" width="4" height="5" rx=".7" />
         </svg>
-        <svg aria-hidden="true" focusable="false" width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d={state.open ? 'M4.5 2l3 3-3 3' : 'M7.5 2l-3 3 3 3'} />
-        </svg>
       </button>
       <aside
         id={panelId}
@@ -325,7 +322,7 @@ function installStyles(): void {
     .dsh-kline-empty span { font-size: 12px; }
     /* The rail sits outside the panel, so it stays clickable without painting
        over fixed onboarding dialogs rendered inside the panel's shadow root. */
-    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 10px); display: inline-flex; flex-direction: column; gap: 2px; width: 34px; height: 52px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 9px; color: var(--dsw-alias-label-secondary, CanvasText); background: var(--dsw-specific-sidebar-fill, Canvas); box-shadow: 0 2px 6px rgb(19 32 54 / 8%); cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
+    .dsh-kline-rail { position: fixed; z-index: 51; top: 50%; right: calc(var(--dsh-sidebar-width, 0px) + var(--dsh-kline-sidebar-width) + 10px); display: inline-flex; width: 34px; height: 44px; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--dsw-alias-border-l2, #d9dde5); border-radius: 9px; color: var(--dsw-alias-label-secondary, CanvasText); background: var(--dsw-specific-sidebar-fill, Canvas); box-shadow: 0 2px 6px rgb(19 32 54 / 8%); cursor: pointer; transform: translateY(-50%); transition: right .2s ease; }
     .dsh-kline-rail svg { display: block; flex: none; pointer-events: none; }
     .dsh-kline-rail:focus-visible { outline: 2px solid var(--dsw-alias-interactive-bg-hover-accent, Highlight); outline-offset: 2px; }
     .dsh-kline-rail:hover { background: var(--dsw-alias-interactive-bg-hover, #eef1f5); }
