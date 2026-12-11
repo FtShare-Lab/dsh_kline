@@ -25,9 +25,6 @@ const scopedStyle = style
   .replaceAll('__DSH_KLINE_DOCUMENT_ROOTS__', ':host, .dsh-kline-view-body')
 
 const iconData = 'data:image/svg+xml;base64,' + (await readFile(`${root}/assets/dsh-kline-icon.svg`)).toString('base64')
-await writeFile(`${root}/src/client/generated-brand-icon.ts`, `// Generated from assets/dsh-kline-icon.svg.
-export const brandIconUrl = ${JSON.stringify(iconData)}
-`)
 const markup = body
   .replace(/<script[^>]*>[\s\S]*?<\/script>/g, '')
   .replaceAll('__KLINE_ICON_DATA__', iconData)
