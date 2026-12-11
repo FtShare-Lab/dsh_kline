@@ -313,8 +313,7 @@
   .data-source-link { color: var(--text); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }
   .data-source-link:hover { color: var(--accent); }
   .data-source-hint { color: var(--text-soft); }
-  .market-data-refresh { width: 24px; min-width: 24px; margin-left: auto; padding: 0; }
-  .market-data-refresh.loading { animation: ticker-spin .7s linear infinite; }
+  .market-data-refresh { width: 30px; min-width: 30px; height: 30px; flex: 0 0 auto; }
   .toolbar-hint { display: none; }
   .toolbar-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 5px; min-width: 0; width: 100%; }
   .toolbar-indicators, .toolbar-primary, .toolbar-tools { display: contents; }
@@ -1126,9 +1125,7 @@
   :host([data-chrome="chart"]) .workspace-bar,
   :host([data-chrome="chart-search"]) .brand,
   :host([data-chrome="chart-search"]) .header-controls { display: none !important; }
-  .interface-toggle { height: 30px; min-width: 32px; padding: 0 8px; font-weight: 600; flex-shrink: 0; }
-  .interface-popover { position: absolute; z-index: 80; top: 45px; right: 12px; width: min(350px, calc(100% - 24px)); max-height: calc(100% - 58px); overflow: auto; padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); box-shadow: var(--shadow); }
-  .interface-popover[hidden], .interface-toggle[hidden], #interfaceFallbackBanner[hidden] { display: none; }
+  #interfaceSettingsBtn[hidden], #interfaceFallbackBanner[hidden] { display: none; }
   .welcome-dialog { max-height: 100%; overflow-y: auto; }
   .interface-option { display: flex; align-items: flex-start; gap: 8px; padding: 9px 0; cursor: pointer; }
   .interface-option input { margin-top: 4px; accent-color: var(--accent); }
@@ -1260,10 +1257,10 @@
   <div class="header-controls">
     <a class="btn ftshare-website" id="ftshareHeaderLink" data-ftshare-entry="header" data-ftshare-destination="website" href="https://ftai.chat/?utm_source=dsh_kline&amp;utm_medium=AI&amp;utm_campaign=dsh&amp;utm_content=header" target="_blank" rel="noopener noreferrer" title="FtShare 官网" aria-label="FtShare 官网">FtShare</a>
     <button class="btn watchlist-rail-toggle" id="watchlistRailToggle" type="button" title="展开自选侧栏" aria-label="展开自选侧栏" aria-expanded="false"><span class="icon-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m12 3.8 2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.82l-5.1 2.68.97-5.68L3.75 9.8l5.7-.83L12 3.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span></button>
-    <button class="btn interface-toggle" id="interfaceBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="interfacePopover" title="图表界面 / Chart interface" aria-label="图表界面 / Chart interface" hidden><span data-i18n="interfaceLabel">UI</span></button>
+    <button class="btn icon-btn market-data-refresh" id="refreshMarketDataBtn" type="button" title="刷新" aria-label="刷新" aria-busy="false"></button>
     <div class="settings-menu-wrap">
       <button class="btn settings-toggle" id="settingsBtn" type="button" aria-haspopup="dialog" aria-expanded="false" title="设置" aria-label="设置"><span class="icon-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M9.8 3.9h4.4l.55 2.02c.4.16.78.38 1.13.65l1.98-.68 2.2 3.8-1.43 1.5c.05.43.05.86 0 1.29l1.43 1.5-2.2 3.8-1.98-.68c-.35.27-.73.49-1.13.65l-.55 2.02H9.8l-.55-2.02a6.8 6.8 0 0 1-1.13-.65l-1.98.68-2.2-3.8 1.43-1.5a6.2 6.2 0 0 1 0-1.29l-1.43-1.5 2.2-3.8 1.98.68c.35-.27.73-.49 1.13-.65L9.8 3.9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="11.83" r="2.65" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span></button>
-      <div class="settings-popover" id="settingsPopover" role="dialog" aria-label="设置 / Settings" aria-hidden="true">
+      <div class="settings-popover" id="settingsPopover" inert role="dialog" aria-label="设置 / Settings" aria-hidden="true">
         <div class="settings-heading">
           <div class="settings-heading-title" data-i18n="settingsTitle">设置</div>
           <button class="btn settings-close" id="settingsCloseBtn" type="button" title="关闭设置" aria-label="关闭设置">&times;</button>
@@ -1280,6 +1277,7 @@
           <div class="settings-group-title" data-i18n="settingsGroupPreferences">界面偏好</div>
           <button class="settings-menu-item" type="button" data-settings-section="theme" data-i18n="theme" aria-expanded="false">主题</button>
           <button class="settings-menu-item" type="button" data-settings-section="display" data-i18n="settingsMenuDisplay" aria-expanded="false">图表显示</button>
+          <button class="settings-menu-item" id="interfaceSettingsBtn" type="button" data-settings-section="interface" data-i18n="interfaceTitle" aria-expanded="false" aria-controls="settingsSectionInterface" hidden>图表界面</button>
           <button class="settings-menu-item" type="button" data-settings-section="language" data-i18n="language" aria-expanded="false">语言</button>
           </div>
           <div class="settings-menu-group">
@@ -1374,6 +1372,16 @@
             <div class="settings-height-control"><span id="canvasHeightStatus" role="status">自适应窗口</span><button class="btn" id="canvasAutoHeightBtn" type="button" disabled>恢复自适应</button></div>
             <div class="settings-info-hint" id="canvasHeightHint">拖动图表底部横条可调整高度，双击横条可恢复自适应。</div>
           </div>
+        </section>
+        <section class="settings-section" id="settingsSectionInterface" aria-labelledby="interfaceSettingsBtn" hidden>
+          <p id="interfaceStatus" class="muted"></p>
+          <label class="interface-option"><input type="radio" name="interfaceMode" value="auto"><span><b data-i18n="interfaceAuto">自动（经典侧栏）</b><small data-i18n="interfaceAutoHelp">兼容旧设置；默认保留随时可用的经典 K 按钮。</small></span></label>
+          <label class="interface-option"><input type="radio" name="interfaceMode" value="classic"><span><b data-i18n="interfaceClassic">经典独立侧栏</b><small data-i18n="interfaceClassicHelp">保留右侧 K 按钮和宽度拖动体验。</small></span></label>
+          <label class="interface-option"><input type="radio" name="interfaceMode" value="better-sidebar"><span><b data-i18n="interfaceTab">工作台标签</b><small data-i18n="interfaceTabHelp">在新版工作台中以原生 Tab 打开 K 线助手。</small></span></label>
+          <p id="interfaceFallback" class="muted" hidden data-i18n="interfaceFallback">当前宿主没有可用的标签接口，暂时使用经典侧栏。</p>
+          <label class="interface-option"><input id="interfaceAutoOpen" type="checkbox"><span data-i18n="interfaceAutoOpen">分析完成后自动打开 K 线 Tab（保持面板的展开状态）</span></label>
+          <p id="interfaceSaveStatus" role="status"></p>
+          <div class="welcome-actions"><button class="btn" id="interfaceCancel" type="button" data-i18n="cancel">取消</button><button class="btn primary" id="interfaceSave" type="button" data-i18n="interfaceSave">保存并刷新</button></div>
         </section>
         <section class="settings-section" id="settingsSectionLanguage" hidden>
           <div class="settings-row"><label class="settings-row-label" for="languageToggle"><span data-i18n="languageCurrent">当前语言</span></label><select class="settings-language-select" id="languageToggle" aria-label="语言"><option value="host" data-i18n="followHost">跟随宿主（默认）</option><option value="zh">中文</option><option value="en">English</option></select></div>
@@ -1671,24 +1679,13 @@
     </div>
   </form>
 </div>
-<div class="interface-popover" id="interfacePopover" role="dialog" aria-modal="true" aria-labelledby="interfaceTitle" hidden>
-  <strong id="interfaceTitle" data-i18n="interfaceTitle">图表界面</strong>
-  <p id="interfaceStatus" class="muted"></p>
-  <label class="interface-option"><input type="radio" name="interfaceMode" value="auto"><span><b data-i18n="interfaceAuto">自动（经典侧栏）</b><small data-i18n="interfaceAutoHelp">兼容旧设置；默认保留随时可用的经典 K 按钮。</small></span></label>
-  <label class="interface-option"><input type="radio" name="interfaceMode" value="classic"><span><b data-i18n="interfaceClassic">经典独立侧栏</b><small data-i18n="interfaceClassicHelp">保留右侧 K 按钮和宽度拖动体验。</small></span></label>
-  <label class="interface-option"><input type="radio" name="interfaceMode" value="better-sidebar"><span><b data-i18n="interfaceTab">工作台标签</b><small data-i18n="interfaceTabHelp">在新版工作台中以原生 Tab 打开 K 线助手。</small></span></label>
-  <p id="interfaceFallback" class="muted" hidden data-i18n="interfaceFallback">当前宿主没有可用的标签接口，暂时使用经典侧栏。</p>
-  <label class="interface-option"><input id="interfaceAutoOpen" type="checkbox"><span data-i18n="interfaceAutoOpen">分析完成后自动打开 K 线 Tab（保持面板的展开状态）</span></label>
-  <p id="interfaceSaveStatus" role="status"></p>
-  <div class="welcome-actions"><button class="btn" id="interfaceCancel" type="button" data-i18n="cancel">取消</button><button class="btn primary" id="interfaceSave" type="button" data-i18n="interfaceSave">保存并刷新</button></div>
-</div>
 <div class="welcome-backdrop" id="uiUpgradeDialog" hidden>
   <section class="welcome-dialog" role="dialog" aria-modal="true" aria-labelledby="uiUpgradeTitle">
     <button class="welcome-close" id="uiUpgradeClose" type="button" aria-label="关闭 / Close">&times;</button>
     <h2 id="uiUpgradeTitle" data-i18n="interfaceUpgrade">K 线界面升级</h2>
     <p data-i18n="interfaceUpgradeHelp">现在可以继续使用经典独立侧栏，也可以在 Better Sidebar 中使用“超级K线助手”Tab。</p>
     <p id="uiUpgradeCurrent"></p>
-    <p data-i18n="interfaceWelcomeHint">随时通过右上角“UI”按钮切换显示方式。</p>
+    <p data-i18n="interfaceWelcomeHint">可在「设置 → 图表界面」切换显示方式。</p>
     <div class="welcome-actions"><button class="btn" id="uiUpgradeKeep" type="button" data-i18n="interfaceKeep">保持当前界面</button><button class="btn primary" id="uiUpgradeChoose" type="button" data-i18n="interfaceChoose">查看并选择界面</button></div>
   </section>
 </div>
@@ -2057,7 +2054,7 @@ const RANGE_PRESETS = {
 const UI_COPY = {
   zh: {
     removeAlert:"删除预警", inspectWatchlist:"巡检当前分组", drawingTemplates:"模板", boxLevels:"箱体＋上下沿",
-    interfaceLabel: "UI", interfaceTab: "工作台标签", interfaceTitle: "图表界面", interfaceAuto: "自动（经典侧栏）", interfaceClassic: "经典独立侧栏（推荐）", interfaceAutoHelp: "兼容旧设置；默认保留随时可用的经典 K 按钮。", interfaceClassicHelp: "新对话即可使用 K 按钮，保留右侧展开和宽度拖动体验。", interfaceTabHelp: "在新版工作台中以原生 Tab 打开 K 线助手。", interfaceFallback: "当前宿主没有可用的标签接口，暂时使用经典侧栏。", interfaceAutoOpen: "分析完成后自动打开 K 线界面", interfaceSave: "保存并刷新", interfaceSaveFailed: "无法保存偏好，请允许浏览器本地存储后重试。", interfaceUpgrade: "K 线界面", interfaceUpgradeHelp: "默认使用经典独立侧栏，也可选择工作台标签。", interfaceWelcomeHint: "随时通过右上角“UI”按钮切换显示方式。", interfaceKeep: "保持当前界面", interfaceChoose: "查看并选择界面", interfaceCurrent: "当前：{preference} · 正在使用 {mode}",
+    interfaceTab: "工作台标签", interfaceTitle: "图表界面", interfaceAuto: "自动（经典侧栏）", interfaceClassic: "经典独立侧栏（推荐）", interfaceAutoHelp: "兼容旧设置；默认保留随时可用的经典 K 按钮。", interfaceClassicHelp: "新对话即可使用 K 按钮，保留右侧展开和宽度拖动体验。", interfaceTabHelp: "在新版工作台中以原生 Tab 打开 K 线助手。", interfaceFallback: "当前宿主没有可用的标签接口，暂时使用经典侧栏。", interfaceAutoOpen: "分析完成后自动打开 K 线界面", interfaceSave: "保存并刷新", interfaceSaveFailed: "无法保存偏好，请允许浏览器本地存储后重试。", interfaceUpgrade: "K 线界面", interfaceUpgradeHelp: "默认使用经典独立侧栏，也可选择工作台标签。", interfaceWelcomeHint: "可在「设置 → 图表界面」切换显示方式。", interfaceKeep: "保持当前界面", interfaceChoose: "查看并选择界面", interfaceCurrent: "当前：{preference} · 正在使用 {mode}",
     toolbarHint: "单击 K 线 · 再点终点选择区间 · 可查看区间统计",
     capDaily: "日 K", capIndicators: "技术指标", capMinute: "分钟 K", capNews: "新闻", capMarket: "大盘", capCompany: "公司资料", capAvailable: "当前可用", capSourceDependent: "取决于数据源", capLocked: "当前套餐未提供", capNotTested: "尚未测试",
     range1d: "1D", range5d: "5D", range10d: "10日", range30d: "30日", rangeYtd: "今年", range1y: "1年", range5y: "5年",
@@ -2078,7 +2075,7 @@ const UI_COPY = {
   },
   en: {
     removeAlert:"Remove alert", inspectWatchlist:"Inspect this group", drawingTemplates:"Templates", boxLevels:"Box + boundary levels",
-    interfaceLabel: "UI", interfaceTab: "Workspace tab", interfaceTitle: "Chart interface", interfaceAuto: "Automatic (classic sidebar)", interfaceClassic: "Classic sidebar (recommended)", interfaceAutoHelp: "For legacy settings; the always-available classic K button remains the default.", interfaceClassicHelp: "Use the K button from a new conversation, with the familiar draggable right sidebar.", interfaceTabHelp: "Open K-line Assistant as a native tab in the updated workbench.", interfaceFallback: "Workspace tabs are unavailable in this host. Using the classic sidebar.", interfaceAutoOpen: "Open the K-line interface after analysis", interfaceSave: "Save and reload", interfaceSaveFailed: "Could not save preferences. Allow browser local storage and try again.", interfaceUpgrade: "K-line interface", interfaceUpgradeHelp: "Classic sidebar is the default; choose a workspace tab for a tabbed workflow.", interfaceWelcomeHint: "Change your display mode anytime using UI in the top-right corner.", interfaceKeep: "Keep this interface", interfaceChoose: "Choose an interface", interfaceCurrent: "Current: {preference} · Using {mode}",
+    interfaceTab: "Workspace tab", interfaceTitle: "Chart interface", interfaceAuto: "Automatic (classic sidebar)", interfaceClassic: "Classic sidebar (recommended)", interfaceAutoHelp: "For legacy settings; the always-available classic K button remains the default.", interfaceClassicHelp: "Use the K button from a new conversation, with the familiar draggable right sidebar.", interfaceTabHelp: "Open K-line Assistant as a native tab in the updated workbench.", interfaceFallback: "Workspace tabs are unavailable in this host. Using the classic sidebar.", interfaceAutoOpen: "Open the K-line interface after analysis", interfaceSave: "Save and reload", interfaceSaveFailed: "Could not save preferences. Allow browser local storage and try again.", interfaceUpgrade: "K-line interface", interfaceUpgradeHelp: "Classic sidebar is the default; choose a workspace tab for a tabbed workflow.", interfaceWelcomeHint: "Choose a display mode in Settings → Chart interface.", interfaceKeep: "Keep this interface", interfaceChoose: "Choose an interface", interfaceCurrent: "Current: {preference} · Using {mode}",
     toolbarHint: "Click a candle, then another one for a range. Click annotations to cite them.",
     capDaily: "Daily K-lines", capIndicators: "Technical indicators", capMinute: "Minute K-lines", capNews: "News", capMarket: "Market data", capCompany: "Company data", capAvailable: "Available now", capSourceDependent: "Source dependent", capLocked: "Not included in current plan", capNotTested: "Not tested",
     range1d: "1D", range5d: "5D", range10d: "10D", range30d: "30D", rangeYtd: "YTD", range1y: "1Y", range5y: "5Y",
@@ -2106,7 +2103,7 @@ Object.assign(UI_COPY.zh, {
   market: "市场",
   sector: "板块", marketPulse: "市场脉搏", marketPulseHint: "涨跌停、资金流与热门板块，按当前数据权限展示。", sectorLinkage: "板块与同类股", sectorLinkageHint: "行业归属、行业资金与可用的同类公司。", capitalEvents: "资金与事件", capitalEventsHint: "个股资金流与涨跌停等交易事件。", intelligenceLoading: "正在加载市场与标的情报…", intelligenceUnavailable: "当前数据源暂未返回板块、资金或事件信息。", intelligenceNotApplicable: "该类标的不适用个股板块与资金事件分析。",
   marketLoading: "正在加载全市场信息…", marketUnavailable: "当前数据源暂未返回全市场信息。", marketIndices: "主要指数", marketIndicesHint: "中国内地、香港与美国的核心市场指数；点击即可打开对应 K 线。", marketIndicesUnavailable: "主要指数暂未返回；请稍后使用顶部刷新重试。", marketCN: "中国内地", marketCNHint: "A股", marketHK: "香港", marketHKHint: "港股", marketUS: "美国", marketUSHint: "美股", marketIndustryHint: "按主力资金和涨跌表现排序的热门行业。", sectorLoading: "正在加载当前标的的板块信息…", peerStocksUnavailable: "当前数据源已返回行业，但暂未提供可用的同类公司名单。", industryFlowUnavailable: "当前数据源暂未返回该行业的资金记录。",
-  workspaceLoadFailed: "资料加载失败", workspacePartial: "部分资料暂未加载，已保留可用内容。", workspaceRefreshHint: "可使用底部刷新按钮重试。", workspaceRateLimitSummary: "部分资料正在重新加载，已保留可用内容。",
+  workspaceLoadFailed: "资料加载失败", workspacePartial: "部分资料暂未加载，已保留可用内容。", workspaceRefreshHint: "可点击右上角的刷新按钮重试。", workspaceRateLimitSummary: "部分资料正在重新加载，已保留可用内容。",
   workspaceUnsupported: "当前插件尚未接入此类资料，并非确认数据源没有数据。", workspaceNotApplicable: "指数不适用上市公司财报或股东资料。",
   workspaceRateLimited: "数据源请求限流，请稍后重新加载。", workspaceAuthRequired: "此项资料需要有效 API Key 及对应权限；不影响其他免费资料。",
   workspaceRequestFailed: "暂时无法取得资料，请重试；持续失败时请反馈错误详情。",
@@ -2154,7 +2151,7 @@ Object.assign(UI_COPY.en, {
   market: "Market",
   sector: "Sector", marketPulse: "Market pulse", marketPulseHint: "Breadth, capital flow and hot sectors, subject to the active data plan.", sectorLinkage: "Sector & peers", sectorLinkageHint: "Industry, industry flow and available peer companies.", capitalEvents: "Capital & events", capitalEventsHint: "Stock capital flow and trading-event context.", intelligenceLoading: "Loading market and security intelligence…", intelligenceUnavailable: "The current source has not returned sector, capital-flow or event data.", intelligenceNotApplicable: "This instrument does not use equity sector or event analysis.",
   marketLoading: "Loading market overview…", marketUnavailable: "The current source has not returned market-wide information.", marketIndices: "Major indices", marketIndicesHint: "Core mainland China, Hong Kong and US indices. Select one to open its chart.", marketIndicesUnavailable: "Major indices are temporarily unavailable. Use the refresh button above to retry.", marketCN: "Mainland China", marketCNHint: "A-shares", marketHK: "Hong Kong", marketHKHint: "HK equities", marketUS: "United States", marketUSHint: "US equities", marketIndustryHint: "Hot industries ranked by capital flow and price performance.", sectorLoading: "Loading this symbol's sector context…", peerStocksUnavailable: "The source returned the industry, but no usable peer-company list is available.", industryFlowUnavailable: "The source has not returned capital-flow records for this industry.",
-  workspaceLoadFailed: "Information could not be loaded", workspacePartial: "Some information could not be loaded. Available content is retained.", workspaceRefreshHint: "Use the refresh button below to retry.", workspaceRateLimitSummary: "Some information is retrying; available content is retained.",
+  workspaceLoadFailed: "Information could not be loaded", workspacePartial: "Some information could not be loaded. Available content is retained.", workspaceRefreshHint: "Use the refresh button in the top-right corner to retry.", workspaceRateLimitSummary: "Some information is retrying; available content is retained.",
   workspaceUnsupported: "This information is not integrated in the plugin yet; it may still be available from the provider.", workspaceNotApplicable: "Company financials and shareholders do not apply to an index.",
   workspaceRateLimited: "Provider rate limit reached. Please retry later.", workspaceAuthRequired: "This section requires a valid API key and appropriate access. Other free information is unaffected.",
   workspaceRequestFailed: "Information is temporarily unavailable. Retry, or report the error if it persists.",
@@ -11244,6 +11241,7 @@ function setSettingsOpen(open) {
   const nextOpen = Boolean(open);
   if (nextOpen) setWatchlistRail(false);
   popover.classList.toggle("open", nextOpen);
+  popover.inert = !nextOpen;
   popover.setAttribute("aria-hidden", String(!nextOpen));
   button.setAttribute("aria-expanded", String(nextOpen));
   if (nextOpen) showSettingsSection();
@@ -11253,7 +11251,7 @@ function closeWelcome() {
   if (dialog) dialog.hidden = true;
   try { window.localStorage?.setItem(WELCOME_STORAGE_KEY, "1"); } catch {}
   acknowledgeInterface();
-  document.getElementById("interfaceBtn")?.focus();
+  document.getElementById("settingsBtn")?.focus();
 }
 function showWelcomeIfFirstRun({ force = false } = {}) {
   if (!window.__FT_KLINE_APP__ && runtimeHealth?.ok !== true) return;
@@ -11295,16 +11293,11 @@ function acknowledgeInterface() {
 function closeInterfaceUpgrade() {
   document.getElementById("uiUpgradeDialog").hidden = true;
   acknowledgeInterface();
-  document.getElementById("interfaceBtn")?.focus();
+  document.getElementById("settingsBtn")?.focus();
 }
-function setInterfaceOpen(open) {
-  const panel = document.getElementById("interfacePopover");
-  panel.hidden = !open;
-  document.getElementById("interfaceBtn").setAttribute("aria-expanded", String(open));
-  if (!open) { document.getElementById("interfaceBtn").focus(); return; }
-  positionInterfacePopover();
-  setSettingsOpen(false);
-  setWatchlistRail(false);
+function loadInterfaceSettings() {
+  const panel = document.getElementById("settingsSectionInterface");
+  document.getElementById("interfaceSaveStatus").textContent = "";
   const state = window.__DSH_KLINE_INTERFACE__;
   document.getElementById("interfaceStatus").textContent = interfaceCurrentText();
   document.getElementById("interfaceFallback").hidden = !!state?.available;
@@ -11314,26 +11307,18 @@ function setInterfaceOpen(open) {
     document.getElementById("interfaceAutoOpen").checked = window.localStorage.getItem("dsh-kline:auto-open-after-analysis:v1") !== "false";
   } catch {}
   const selected = Array.from(panel.querySelectorAll('input[name="interfaceMode"]')).find(input => input.value === preference);
-  if (selected) { selected.checked = true; selected.focus(); }
-}
-function positionInterfacePopover() {
-  const shell = document.getElementById("viewShell").getBoundingClientRect();
-  const anchor = document.getElementById("interfaceBtn").getBoundingClientRect();
-  const panel = document.getElementById("interfacePopover");
-  const top = Math.max(8, Math.min(anchor.bottom - shell.top + 6, shell.height - 120));
-  panel.style.top = top + "px";
-  panel.style.right = Math.max(12, Math.min(shell.right - anchor.right, shell.width - panel.offsetWidth - 12)) + "px";
-  panel.style.maxHeight = Math.max(80, shell.height - top - 12) + "px";
+  if (selected) selected.checked = true;
 }
 function initInterfaceControls() {
   const state = window.__DSH_KLINE_INTERFACE__;
   if (!state) return;
-  const button = document.getElementById("interfaceBtn");
+  const button = document.getElementById("interfaceSettingsBtn");
   button.hidden = false;
   document.getElementById("interfaceFallbackBanner").hidden = state.preference !== "better-sidebar" || state.available;
-  button.addEventListener("click", () => setInterfaceOpen(document.getElementById("interfacePopover").hidden));
-  window.addEventListener("resize", () => { if (!document.getElementById("interfacePopover").hidden) positionInterfacePopover(); });
-  document.getElementById("interfaceCancel").addEventListener("click", () => setInterfaceOpen(false));
+  document.getElementById("interfaceCancel").addEventListener("click", () => {
+    showSettingsSection("interface");
+    button.focus();
+  });
   document.getElementById("interfaceSave").addEventListener("click", () => {
     const selection = document.querySelector('input[name="interfaceMode"]:checked')?.value;
     if (!["auto", "classic", "better-sidebar"].includes(selection)) return;
@@ -11346,16 +11331,21 @@ function initInterfaceControls() {
   });
   document.getElementById("uiUpgradeClose").addEventListener("click", closeInterfaceUpgrade);
   document.getElementById("uiUpgradeKeep").addEventListener("click", closeInterfaceUpgrade);
-  document.getElementById("uiUpgradeChoose").addEventListener("click", () => { closeInterfaceUpgrade(); setInterfaceOpen(true); });
+  document.getElementById("uiUpgradeChoose").addEventListener("click", event => {
+    event.stopPropagation();
+    closeInterfaceUpgrade();
+    setSettingsOpen(true);
+    showSettingsSection("interface");
+    button.focus();
+  });
   // Modal keyboard handling runs before chart shortcuts, and returns focus to
   // the persistent trigger when the user dismisses either surface.
   document.addEventListener("keydown", event => {
-    const panel = ["interfacePopover", "uiUpgradeDialog", "welcomeDialog"].map(id => document.getElementById(id)).find(node => node && !node.hidden);
+    const panel = ["uiUpgradeDialog", "welcomeDialog"].map(id => document.getElementById(id)).find(node => node && !node.hidden);
     if (!panel) return;
     if (event.key === "Escape") {
       event.preventDefault(); event.stopImmediatePropagation();
-      if (panel.id === "interfacePopover") setInterfaceOpen(false);
-      else if (panel.id === "uiUpgradeDialog") closeInterfaceUpgrade();
+      if (panel.id === "uiUpgradeDialog") closeInterfaceUpgrade();
       else closeWelcome();
     } else if (event.key === "Tab") {
       const focusable = Array.from(panel.querySelectorAll('button, input, a[href], select, [tabindex="0"]')).filter(node => !node.disabled && node.getClientRects().length);
@@ -11414,6 +11404,7 @@ function showSettingsSection(section = "") {
     el.setAttribute("aria-expanded", String(Boolean(target && el.dataset.settingsSection === section)));
     el.setAttribute("aria-controls", `settingsSection${el.dataset.settingsSection[0].toUpperCase()}${el.dataset.settingsSection.slice(1)}`);
   });
+  if (section === "interface" && target) loadInterfaceSettings();
   if (section === "source" && target) refreshDataSourceStatus().catch(console.warn);
   if (section === "environment" && target) monitorRuntimeEnvironment();
 }
@@ -11770,13 +11761,19 @@ async function refreshMarketData(isRetry = false) {
     if (!isRetry) window.setTimeout(() => setChartStatus(""), 900);
   }
 }
-function marketRefreshButtonMarkup() {
+function syncMarketRefreshButton() {
   const informationLoading = typeof activeSecurityTab !== "undefined" && ["news", "company"].includes(activeSecurityTab) && securityWorkspaceLoading;
   const loading = chartDataRefreshInFlight || informationLoading;
   const title = loading ? t("refreshing") : t("refresh");
-  return `<button class="btn icon-btn market-data-refresh ${loading ? "loading" : ""}" id="refreshMarketDataBtn" type="button" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}" aria-busy="${loading}" ${loading ? "disabled" : ""}>${reloadIconMarkup()}</button>`;
+  const button = document.getElementById("refreshMarketDataBtn");
+  button.title = title;
+  button.setAttribute("aria-label", title);
+  button.setAttribute("aria-busy", String(loading));
+  button.disabled = loading;
+  button.classList.toggle("loading", loading);
 }
 function renderMarketTicker() {
+  syncMarketRefreshButton();
   const bar = document.getElementById("marketTicker");
   const track = document.getElementById("marketTickerTrack");
   const meta = document.getElementById("marketTickerMeta");
@@ -11784,7 +11781,7 @@ function renderMarketTicker() {
   if (!bar || !track || !meta) return;
   if (!valid.length) {
     track.innerHTML = `<span class="ticker-placeholder">${escapeHtml(t("marketTickerUnavailable"))}</span>`;
-    meta.innerHTML = marketRefreshButtonMarkup();
+    meta.textContent = "";
     bar.classList.add("visible", "placeholder");
     document.getElementById("viewShell")?.classList.add("ticker-visible");
     reportSize();
@@ -11804,8 +11801,7 @@ function renderMarketTicker() {
   const indexTime = formatTickerUpdatedAt(marketTickerUpdatedAt);
   const timeTitle = `${t("marketIndices")} · ${t("marketUpdated")} ${t("beijingTime")} ${indexTime}`;
   meta.innerHTML = `<span title="${escapeHtml(timeTitle)}">${escapeHtml(t("marketIndices"))} · ${escapeHtml(indexTime)}</span>` +
-    (label ? `<span class="ticker-state ${marketTickerStale ? "stale" : escapeHtml(marketTickerStatus)}">${escapeHtml(label)}</span>` : "") +
-    marketRefreshButtonMarkup();
+    (label ? `<span class="ticker-state ${marketTickerStale ? "stale" : escapeHtml(marketTickerStatus)}">${escapeHtml(label)}</span>` : "");
   bar.classList.add("visible");
   bar.classList.remove("placeholder");
   document.getElementById("viewShell")?.classList.add("ticker-visible");
@@ -13111,6 +13107,12 @@ document.getElementById("settingsBtn").addEventListener("click", (event) => {
   const popover = document.getElementById("settingsPopover");
   setSettingsOpen(!popover.classList.contains("open"));
 });
+document.getElementById("settingsPopover").addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.defaultPrevented) {
+    event.preventDefault(); event.stopPropagation(); setSettingsOpen(false);
+    document.getElementById("settingsBtn")?.focus();
+  }
+});
 document.getElementById("settingsCloseBtn").addEventListener("click", () => {
   setSettingsOpen(false);
   document.getElementById("settingsBtn")?.focus();
@@ -13275,10 +13277,9 @@ document.getElementById("comparisonLegend").addEventListener("click", (event) =>
   if (button.hasAttribute("data-remove-compare-symbol")) removeComparison(button.getAttribute("data-remove-compare-symbol"));
   else if (button.hasAttribute("data-toggle-compare-symbol")) toggleComparison(button.getAttribute("data-toggle-compare-symbol"));
 });
-document.getElementById("marketTickerMeta").addEventListener("click", (event) => {
-  const button = event.target instanceof Element ? event.target.closest("#refreshMarketDataBtn") : null;
-  if (button) refreshMarketData().catch(console.warn);
-});
+const marketRefreshButton = document.getElementById("refreshMarketDataBtn");
+marketRefreshButton.innerHTML = reloadIconMarkup();
+marketRefreshButton.addEventListener("click", () => refreshMarketData().catch(console.warn));
 for (const panelId of ["newsWorkspacePanel", "companyWorkspacePanel"]) {
   document.getElementById(panelId).addEventListener("click", (event) => {
     if (event.target instanceof Element && event.target.closest("[data-workspace-retry]")) {

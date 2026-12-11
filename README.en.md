@@ -122,7 +122,7 @@ Browse major A-share, Hong Kong, and US indices, sector rankings, and unusual-tr
 
 [![Index overview with free data](docs/images/superkline/en/market.png)](docs/images/superkline/en/market.png)
 
-Market values reflect the local DSH Web session at capture time.
+Market values reflect the local DSH Desktop session at capture time.
 
 ## Levels, review, and research
 
@@ -133,7 +133,7 @@ Market values reflect the local DSH Web session at capture time.
 | **News and company information** | Read symbol news, company information, and research panels, subject to source coverage and permissions |
 | **Watchlists and groups** | Save, group, sort, import, and open symbols in batches; DSH retains these across conversations |
 
-[![Migrated DSH watchlist and group](docs/images/superkline/en/watchlist.png)](docs/images/superkline/en/watchlist.png)
+[![DSH watchlist and group](docs/images/superkline/en/watchlist.png)](docs/images/superkline/en/watchlist.png)
 
 ## Install
 
@@ -163,7 +163,7 @@ For the public stable release, version and download information depend on catalo
 
 [![Super K-Line name and supported hosts in Settings](docs/images/superkline/en/settings.png)](docs/images/superkline/en/settings.png)
 
-After enabling it, click **K** or request analysis in chat. Newer DSH versions provide native right-sidebar tabs without Better Sidebar. Choose **UI → Workspace tab**, or continue using the classic K sidebar. v0.6.10's native auto-open was tested on DSH 0.2.1-rc.5, a prerelease host.
+After enabling it, click **K** or request analysis in chat. Newer DSH versions provide native right-sidebar tabs without Better Sidebar. Choose **Settings → Chart interface → Workspace tab**, or continue using the classic K sidebar. v0.6.10's native auto-open was tested on DSH 0.2.1-rc.5, a prerelease host.
 
 **Financial workbench bundle:** [FT Financial Workbench](https://github.com/FTShare-Lab/dsh-plugin-fft-bundle?utm_source=dsh_kline&utm_medium=github&utm_campaign=ftshare-ecosystem&utm_content=readme-bundle-en) integrates this plugin as a dependency, alongside FTShare data tools, inline charts, and A-share/commodity-futures paper trading. Follow the bundle's component-management instructions and avoid adding a second copy of the plugin to the same DSH profile. See its repository for supported host and component versions.
 

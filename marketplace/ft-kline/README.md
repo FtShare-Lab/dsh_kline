@@ -122,7 +122,7 @@
 
 [![免 Key 模式的指数行情概览](docs/images/superkline/market.png)](docs/images/superkline/market.png)
 
-以上行情为本地 DSH Web 截图时的快照。
+以上行情为本地 DSH Desktop 截图时的快照。
 
 ## 点位、复盘与资讯
 
@@ -133,7 +133,7 @@
 | **资讯与公司资料** | 在行情旁查看新闻、公司资料与研究入口，覆盖取决于来源与权限 |
 | **自选与分组** | 收藏、分组、排序、导入和批量打开标的；DSH 支持跨对话保留 |
 
-[![迁移后的 DSH 自选分组与标的](docs/images/superkline/watchlist.png)](docs/images/superkline/watchlist.png)
+[![DSH 自选分组与标的](docs/images/superkline/watchlist.png)](docs/images/superkline/watchlist.png)
 
 ## 安装
 
@@ -163,7 +163,7 @@ dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 
 [![设置页中的产品名和宿主说明](docs/images/superkline/settings.png)](docs/images/superkline/settings.png)
 
-启用后点击右侧 **K**，或直接在对话中请求分析。新版 DSH 自带原生右侧标签，无需安装 Better Sidebar；在 **UI → 工作台标签** 中切换，经典 K 侧栏仍可使用。v0.6.10 已验证 DSH 0.2.1-rc.5 的原生自动开图；该宿主属于预发布版本。
+启用后点击右侧 **K**，或直接在对话中请求分析。新版 DSH 自带原生右侧标签，无需安装 Better Sidebar；在 **设置 → 图表界面 → 工作台标签** 中切换，经典 K 侧栏仍可使用。v0.6.10 已验证 DSH 0.2.1-rc.5 的原生自动开图；该宿主属于预发布版本。
 
 **金融工作台组合入口：** [FT 金融工作台](https://github.com/FTShare-Lab/dsh-plugin-fft-bundle?utm_source=dsh_kline&utm_medium=github&utm_campaign=ftshare-ecosystem&utm_content=readme-bundle-zh)已通过依赖集成本插件，并提供 FTShare 数据工具、内联出图及 A 股／商品期货模拟盘。使用组合包时，按其说明管理组件，避免在同一 DSH 配置中重复添加本插件；组合包的宿主与组件版本要求以其仓库说明为准。
 

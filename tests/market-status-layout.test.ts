@@ -30,27 +30,30 @@ test('normal chart source and its distinct update time live in settings, not a p
   assert.equal(status.textContent, '刷新失败')
 })
 
-test('footer identifies the index quote time and owns the single refresh action', () => {
+test('footer keeps the index quote time while the single stable refresh button lives next to Settings', () => {
   const track: any = { innerHTML: '', classList: { toggle() {} }, scrollWidth: 0 }
   const meta: any = { innerHTML: '', clientWidth: 100 }
   const bar: any = { clientWidth: 800, classList: { add() {}, remove() {} } }
   const shell: any = { classList: { add() {} } }
+  const refresh:any = {setAttribute(){},classList:{toggle(){}}}
   const context: any = {
-    document: { getElementById: (id: string) => ({ marketTickerTrack: track, marketTickerMeta: meta, marketTicker: bar, viewShell: shell })[id] },
+    document: { getElementById: (id: string) => ({ refreshMarketDataBtn:refresh, marketTickerTrack: track, marketTickerMeta: meta, marketTicker: bar, viewShell: shell })[id] },
     marketTickerItems: [{ symbol: '000001.XSHG', name: '上证指数', market: 'CN', close: 3658, change_pct: -1.5 }],
     marketTickerUpdatedAt: 456, marketTickerStatus: 'closed', marketTickerStale: false, chartDataRefreshInFlight: false,
     t: (key: string) => ({ marketIndices: '主要指数', marketUpdated: '更新', beijingTime: '北京时间', refresh: '刷新', closed: '收盘', openIndexChart: '查看 {name} K 线图' } as any)[key] || key,
     escapeHtml: (value: string) => value, formatTickerUpdatedAt: () => '18:36', formatTickerNumber: (value: number) => String(value),
     tickerStatusLabel: () => '收盘', reportSize() {}, window: { requestAnimationFrame(callback: () => void) { callback() } },
   }
-  const source = html.slice(html.indexOf('function marketRefreshButtonMarkup('), html.indexOf('async function loadMarketTicker('))
+  const source = html.slice(html.indexOf('function syncMarketRefreshButton('), html.indexOf('async function loadMarketTicker('))
   const icon = html.slice(html.indexOf('function reloadIconMarkup('), html.indexOf('function workspaceReloadButton('))
   const render: any = runInNewContext(icon + source + '; renderMarketTicker', context)
   render()
   assert.match(meta.innerHTML, /主要指数 · 18:36/)
-  assert.match(meta.innerHTML, /id="refreshMarketDataBtn"/)
+  assert.doesNotMatch(meta.innerHTML, /<button/)
+  assert.equal(refresh.title,"刷新")
+  assert.match(html,/id="watchlistRailToggle"[^\n]+\n[^\n]+id="refreshMarketDataBtn"[^\n]+\n\s*<div class="settings-menu-wrap">/)
   assert.doesNotMatch(meta.innerHTML, /FTShare|支持接入其他数据源/)
-  assert.equal((html.match(/id=\\?"refreshMarketDataBtn\\?"/g) || []).length, 1, 'refresh button is rendered only in the footer')
+  assert.equal((html.match(/id=\\?"refreshMarketDataBtn\\?"/g) || []).length, 1, 'refresh button is rendered once in the toolbar')
 })
 
 test('market footer deduplicates a shared provider and links FtShare with placement attribution', () => {

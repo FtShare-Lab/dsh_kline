@@ -119,11 +119,13 @@ Both entry points can operate on the same new drawing objects in the active char
 6. Select the star beside a symbol to add it to a watchlist.
 7. Under **Compare**, search for stocks, indices, or ETFs, or use an index shortcut to add lines to the main chart.
 
-Where a **UI** menu is available, choose Automatic, Classic sidebar, or workspace Tab. Automatic uses the best interface your current Harness supports; when Tabs are unavailable, the regular K-line sidebar continues to work.
+In **Settings → Chart interface**, choose Automatic, Classic sidebar, or Workspace tab and set whether to open the chart after analysis. Select **Save and reload** to apply. The refresh button beside the settings gear updates the current page’s data.
+
+[View the chart interface settings in DSH Desktop](images/superkline/en/interface.png)
 
 ### Sidebar compatibility
 
-Newer DeepSeek Harness versions provide native right-sidebar tabs: **Better Sidebar is not required**. Choose **Workspace tab** under **UI**; the classic K sidebar remains the default. Older hosts may use a compatible Better Sidebar integration, sharing the same chart content. Native auto-open was tested on DSH 0.2.1-rc.5, a prerelease host; this does not establish compatibility with every host version.
+Newer DeepSeek Harness versions provide native right-sidebar tabs: **Better Sidebar is not required**. Choose **Workspace tab** in **Settings → Chart interface**; the classic K sidebar remains the default. Older hosts may use a compatible Better Sidebar integration, sharing the same chart content. Native auto-open was tested on DSH 0.2.1-rc.5, a prerelease host; this does not establish compatibility with every host version.
 
 ## Quotes and data sources
 
