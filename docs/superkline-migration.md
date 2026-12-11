@@ -56,3 +56,10 @@ node scripts/smoke-superkline-migration.mjs "$TMPDIR/ftshare-lab-dsh-kline-0.7.1
 Existing users can stay on the published v0.7.1 package until the new package and catalog entry are live. For npm installations managed by the DSH market, confirm the source migration there and restart the same host profile. No manual uninstall or second installation is required. A plain npm update cannot switch package names. Codex keeps its existing installation identity, `ft-kline@ftshare`. Local checkouts and archive installs are outside the DSH market migration test.
 
 The smoke test above uses the released old package, a locally built candidate, an isolated DSH Web profile, and the real market migration handler. It compares watchlists and provider configuration across a restart. Its optional browser checks cover theme, price colors, onboarding and the watchlist panel at the same origin. A separate macOS Desktop 0.2.2-rc.5 test used the Installed tab in Plugin Market 1.86.1 to migrate v0.7.1 to the local candidate. After a full app restart, all three symbols, the default group and two custom groups, provider settings, theme and price colors were retained. Only the new package was enabled. The test used a synthetic key and an isolated catalog.
+
+
+## 推送测试分支前复核（2026-12-11）
+
+用官方 npm 完整性摘要核对旧包后，在临时 DSH Web 配置中运行市场迁移回归。候选包与日常 Desktop 安装的 `daea99e` 构建一致。旧包 v0.7.1 收到从 `@ftshare-lab/dsh-kline` 到 `superkline` 的改名提示，真实市场迁移接口完成更新。重启后只启用新版，自选、分组归属和持久化行情源配置均通过比对。
+
+本次使用本地测试目录与测试凭据，未改公开市场。原生 Desktop 市场界面和外观偏好的实测见上文。日常 Desktop 另行验证了本地包原位升级；该安装方式不经过市场。

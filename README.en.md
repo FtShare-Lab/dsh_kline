@@ -43,6 +43,8 @@ Ask for analysis to inspect a chart. Ask to draw when you want the agent to appl
 
 ## In development (unreleased)
 
+**Delete drawings by ID.** Ask your agent to preview a deletion and list the target drawings. The preview reports how many would be removed. If any ID is missing, unknown, or belongs to a read-only drawing, the entire batch is rejected. A preview leaves the chart unchanged.
+
 **Open the current chart in the workspace.** In the Desktop preview, select **Super K-Line** from the right sidebar’s new-tab menu. The current symbol, zoom and drawings stay with the chart. Switching away or closing the tab restores the previous classic sidebar state. Your default stays the same. [View the workspace screenshot at full resolution](docs/images/superkline/en/workbench.png).
 
 Inspect a watchlist group as a dated MA/RSI table without changing the chart. Save drawing recipes, recalculate them on another symbol, and undo a box plus its two boundary levels as one group. DeepSeek Harness can monitor one-shot price alerts while its local service runs, even with the chart closed; exit or sleep stops checks. Sampled public quotes may miss brief touches. Codex shares inspection and template calculations; templates last for the current MCP session and background alerts are unavailable after App closure.
@@ -107,8 +109,6 @@ Chat and the chart panel use the same drawing capabilities. Automatic drawing us
 ### Range formation, breakout, and failure states
 
 MSFT daily example: the range forms from August 28 to September 25, with an upward breakout confirmed on October 6. The chart shows its boundaries and actual confirmation date; subsequent prices do not enlarge the frozen range.
-
-[View the historical MSFT breakout example](docs/images/platform-breakout-msft-v0.6.9.png)
 
 Double tops/bottoms and head-and-shoulders patterns likewise show necklines and candidate, confirmation, or failure states. Nine Count displays individual counts; it does not include a full DeMARK 13 Countdown. See [pattern rules](docs/price-pattern-rules-v1.md).
 
