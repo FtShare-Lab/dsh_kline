@@ -1397,6 +1397,7 @@
     </div>
   </div>
 </div>
+<div class="runtime-notice" id="drawingNotice" role="status" aria-live="polite" hidden><span id="drawingNoticeText"></span><button class="btn" id="drawingNoticeClose" type="button">×</button></div>
 <div class="runtime-notice" id="runtimeNotice" role="status" aria-live="polite" hidden><span id="runtimeNoticeText"></span><button class="btn" id="runtimeNoticeBtn" type="button" data-i18n="runtimeMenu">运行环境</button></div>
 <div class="workspace-tabbar" id="workspaceTabbar" hidden>
   <div class="workspace-tabs" id="workspaceTabs" role="tablist" aria-label="Chart workspace tabs"></div>
@@ -2812,6 +2813,27 @@ Object.assign(UI_COPY.en, { channelExtendLatest: "Extend to latest bar", multiDr
   drawDoubleTop: "Double top", drawDoubleBottom: "Double bottom", drawHeadShouldersTop: "Head and shoulders top", drawHeadShouldersBottom: "Head and shoulders bottom", drawPlatformStatus: "Platform breakout / failure", drawNineCount: "Nine Count",
   observedDailyBars: "Daily bars to inspect", displayedDailyBars: "Recent daily bars to show", drawingName: "Name", drawingColor: "Color", drawingStyleOptional: "Name and color (optional)", colorBlue: "Blue", colorOrange: "Orange", colorRed: "Red", colorGreen: "Green",
   drawingPrice: "Price", drawingMoreSettings: "Settings", drawingRatios: "Fibonacci ratios (comma separated)", drawingFill: "Platform fill", drawingShow: "Show", drawingHide: "Hide", drawingUpdate: "Update", drawingDelete: "Delete" });
+function renderDrawingNotice(notice) {
+  const bar=document.getElementById("drawingNotice"), text=document.getElementById("drawingNoticeText"), close=document.getElementById("drawingNoticeClose");
+  if (!bar || !text || !close) return;
+  const copy={
+    wait_expired:["已等待 10 分钟，本次绘图未发送。请核对当前图后重新发起。","The 10-minute wait expired. No drawing was sent. Review the chart before requesting it again."],
+    expired:["绘图请求已超时，未发送。请核对当前图后重新发起。","The drawing request expired before delivery. Review the chart before requesting it again."],
+    released:["原对话的图表已释放，本次绘图未发送。请核对当前图后重新发起。","The original chart was closed before delivery. Review the chart before requesting the drawing again."],
+    changed:["原图表的版本或状态已变化，本次绘图未应用。请核对当前图后重新发起。","The original chart version or state changed. The drawing was not applied. Review the chart before requesting it again."],
+    unconfirmed:["绘图已送达，但结果未确认。请先核对原图，不要重复提交。","The drawing was sent, but its outcome is unconfirmed. Check the original chart before taking any further action."],
+    interrupted:["绘图未完成，请核对原图和操作回执。","The drawing did not complete. Check the original chart and the operation receipt."]
+  };
+  const label=copy[notice?.code]?.[viewLanguage==="en"?1:0], id=notice?.candidate_chart_session;
+  const key="superkline.dismissedDrawingNotice."+id+"."+notice?.code;
+  let dismissed=bar.dataset.dismissed===key;
+  try { dismissed ||= sessionStorage.getItem(key)==="1"; } catch {}
+  bar.hidden=!label || !id || dismissed;
+  if(bar.hidden)return;
+  if(text.textContent!==label)text.textContent=label;
+  close.setAttribute("aria-label", viewLanguage==="en"?"Dismiss drawing notice":"关闭绘图提示");
+  close.onclick=()=>{bar.dataset.dismissed=key;try{sessionStorage.setItem(key,"1")}catch{} bar.hidden=true;};
+}
 function syncLanguageControls() {
   syncCanvasHeightControls();
   const chartTitle = document.getElementById("klineStandaloneTitle");

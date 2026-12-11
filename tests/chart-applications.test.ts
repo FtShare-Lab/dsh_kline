@@ -542,3 +542,47 @@ test('a delivery in flight at a switch is consumed only after a fresh owner revi
     } finally {publisher.dispose()}
   }
 })
+
+test('only the foreground owner sees a rejection after expiry, a changed revision or disposal',async()=>{
+  for(const mode of ['wait_expired','changed','released']) {
+    const f=await fixture()
+    try {
+      const c=prepare(f.runtime,f.ref,f.revision),token=c.chart_session
+      queue(f.runtime,f.ref,token)
+      await f.broker.publish({...publication(2,null),conversation_parked:true})
+      if(mode==='wait_expired') {
+        const file=join(f.runtime,'edits',String(process.pid),f.ref,'applications',token+'.json')
+        const app=JSON.parse(await readFile(file,'utf8'))
+        await writeFile(file,JSON.stringify({...app,expires_at_ms:Date.now()-1}))
+      }
+      const next=mode==='changed'?{...f.state,range_key:'modified'}:null
+      const parked=await f.broker.publish({...publication(3,next),conversation_parked:true,
+        ...(mode==='released'?{active:false,view_released:true}:{})})
+      assert.equal(parked.application,undefined);assert.equal(parked.drawing_notice,undefined)
+      const other=await f.broker.publish({...publication(1,{...f.state,symbol:'OTHER.X'}),conversation_id:'B',view_id:'w'.repeat(32)})
+      assert.equal(other.application,undefined);assert.equal(other.drawing_notice,undefined)
+      const back=await f.broker.publish(mode==='released'?{...publication(1,f.state),view_id:'x'.repeat(32)}:publication(4,null))
+      assert.deepEqual(back.drawing_notice,{candidate_chart_session:token,code:mode})
+      assert.equal(back.application,undefined)
+      const r=status(f.runtime,f.ref,token)
+      assert.equal(r.apply_status,'rejected');assert.match(r.interaction.message, /未发送|未应用/)
+    } finally {await f.cleanup()}
+  }
+})
+
+test('release after delivery reports uncertainty, then a matching late receipt clears that notice',async()=>{
+  const f=await fixture()
+  try {
+    const c=prepare(f.runtime,f.ref,f.revision),token=c.chart_session
+    queue(f.runtime,f.ref,token)
+    const sent=await f.broker.publish(publication(2,null))
+    const closed=await f.broker.publish({...publication(3,null),active:false,view_released:true})
+    assert.equal(closed.application,undefined)
+    assert.equal(status(f.runtime,f.ref,token).apply_status,'outcome_unknown')
+    const before=await f.broker.publish(publication(4,null))
+    assert.equal(before.drawing_notice.code,'unconfirmed');assert.equal(before.application,undefined)
+    const newState={...f.state,source_chart_session:token,drawings:drawingInventory(sent.application.payload)}
+    const ack=await f.broker.publish(publication(5,newState,{candidate_chart_session:token,lease_id:sent.application.lease_id,status:'applied'}))
+    assert.equal(ack.receipt.apply_status,'applied');assert.equal(ack.drawing_notice,undefined);assert.equal(ack.application,undefined)
+  } finally {await f.cleanup()}
+})

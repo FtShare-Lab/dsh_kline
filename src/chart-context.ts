@@ -72,7 +72,7 @@ export class ChartContextBroker {
       if(receipt.new_receipt && previous && accepted.revision===previous.revision) accepted.revision++
     }
     let application:any,applicationError:any
-    try {application=await this.applications?.dispatch(accepted)}
+    try {application=await this.applications?.dispatch({...accepted,released:!accepted.active && raw.view_released===true})}
     catch {applicationError='chart_apply_unavailable'}
     let diagnostic=sourceStatus()
     if(this.sources && raw.source_protocol==='browser-source-v1') {
@@ -104,7 +104,8 @@ export class ChartContextBroker {
     for (const r of committed) this.records.set(r.conversation + ':' + r.view, r)
     return { ok: true, context_ref: accepted.ref, revision: accepted.revision, receipt, application,
       source_receipt:sourceReceipt,source_handoff:sourceHandoff,source_error:sourceError,
-      source_status:diagnostic,application_error:applicationError }
+      source_status:diagnostic,application_error:applicationError,
+      drawing_notice:accepted.active && !accepted.parked && !accepted.ambiguous ? this.applications?.notice(conversation) : undefined }
   }
   prompt(context: any): string {
     // Verified public host contract: AssembleContext.agent.session.id, scope === agent.

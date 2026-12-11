@@ -114,7 +114,7 @@ export function mountKlineView(root, payload, dependencies = {}) {
     bindSource: (token, previous) => bindLiveChartSource(token, previous),
     confirmSource: (token, confirmed) => confirmLiveChartSource(token, confirmed),
     onSourceStatus: status => renderLiveSourceStatus(status),
-    onPublished: publication => { window.__DSH_KLINE_OBSERVATION__ = publication; renderDrawingWorkbench?.(); renderDrawingInteraction?.() },
+    onPublished: publication => { window.__DSH_KLINE_OBSERVATION__ = publication; renderDrawingNotice(publication.drawing_notice); renderDrawingWorkbench?.(); renderDrawingInteraction?.() },
     feedback: () => collectDrawingFeedback(lastChartPayload, captureChartContext(lastChartPayload?._live_chart_session || dependencies.chartSession), kchart),
   })
   window.__DSH_KLINE_DRAWING_FEEDBACK__ = (next, previous, phase) => collectDrawingFeedback(next,

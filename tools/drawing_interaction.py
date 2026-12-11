@@ -25,6 +25,14 @@ def edit_interaction(data: dict, change: dict | None = None) -> dict:
         "outcome_unknown": ("unknown", "本次修改结果尚不确定，不要重复执行。", "check_original_candidate_status_do_not_resend"),
     }
     value = states.get(status, ("unknown", "本次修改状态无法确认。", "stop_and_inspect"))
+    if status == "rejected":
+        reason = data.get("reason")
+        if reason == "delivery_expired":
+            value = (value[0], "绘图请求已超时，未发送。请核对原图后重新发起。", value[2])
+        elif reason == "view_released":
+            value = (value[0], "原对话的图表已释放，本次绘图未发送。请核对原图后重新发起。", value[2])
+        elif reason in {"dispatch_state_changed", "local_state_changed"}:
+            value = (value[0], "原图表的版本或状态已变化，本次绘图未应用。请先核对原图。", value[2])
     token = data.get("candidate_chart_session")
     confirmed = (status == "applied" and isinstance(token, str) and re.fullmatch(r"[A-Za-z0-9_-]{32}", token) is not None
                  and data.get("confirmed_chart_session") == data["candidate_chart_session"]

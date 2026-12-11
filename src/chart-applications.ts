@@ -6,9 +6,26 @@ import { drawingInventory, observationKey } from './chart-observation.ts'
 import { sanitizeDrawingFeedback } from './drawing-feedback.ts'
 
 const TOKEN=/^[A-Za-z0-9_-]{32}$/
-export interface ApplicationView {ref:string; conversation:string; view:string; revision:number; active:boolean; parked?:boolean; ambiguous:boolean; applyCapable?:boolean; state:any}
+export interface ApplicationView {ref:string; conversation:string; view:string; revision:number; active:boolean; parked?:boolean; released?:boolean; ambiguous:boolean; applyCapable?:boolean; state:any}
 const TERMINAL=new Set(['applied','rejected','failed','outcome_unknown'])
 export class ChartApplications {
+  // Retain the latest interruption for the owning conversation across view replacement.
+  private notices=new Map<string,{candidate_chart_session:string, code:string}>()
+  notice(conversation:string) {return this.notices.get(conversation)}
+  private remember(app:any) {
+    const id=app.candidate_chart_session, owner=app.conversation_id
+    if(app.status==='applied') {
+      if(this.notice(owner)?.candidate_chart_session===id)this.notices.delete(owner)
+      return
+    }
+    const code=app.status==='outcome_unknown' ? 'unconfirmed'
+      : app.reason==='delivery_expired' ? (app.waiting_for_conversation ? 'wait_expired' : 'expired')
+      : app.reason==='view_released' ? 'released'
+      : ['local_state_changed','dispatch_state_changed'].includes(app.reason) ? 'changed' : 'interrupted'
+    this.notices.delete(owner)
+    this.notices.set(owner,{candidate_chart_session:id,code})
+    if(this.notices.size>128)this.notices.delete(this.notices.keys().next().value!)
+  }
   private runtime:string
   private now:()=>number
   constructor(runtime:string, now=()=>Date.now()) {this.runtime=runtime;this.now=now}
@@ -98,7 +115,7 @@ export class ChartApplications {
       app.reason=['local_state_changed','inactive','apply_failed','rollback_failed','invalid_delivery'].includes(receipt.reason)
         ? receipt.reason : 'view_reported_failure'
     }
-    app.acknowledged_at_ms=this.now();await this.write(path,app)
+    app.acknowledged_at_ms=this.now();await this.write(path,app);this.remember(app)
     if(app.status==='applied') {
       // Only a new successful receipt advances the per-conversation pointer.
       // A duplicate historical receipt cannot roll it back to an older chart.
@@ -114,12 +131,16 @@ export class ChartApplications {
     const token=index.candidate_chart_session, path=this.path(view.ref,token), app=await this.read(path)
     this.validate(app,view,token)
     if(!Number.isSafeInteger(app.expires_at_ms))throw Error('invalid_apply_deadline')
-    if(this.now()>app.expires_at_ms && ['queued','delivered'].includes(app.status)) {
-      app.status=app.status==='queued' ? 'rejected' : 'outcome_unknown';app.reason='delivery_expired';await this.write(path,app)
+    if(view.released && !view.active && app.status==='delivered') {
+      // The owner was destroyed after delivery. A late valid receipt can still resolve it.
+      app.status='outcome_unknown';app.reason='view_released';await this.write(path,app);this.remember(app)
+    }
+    if(this.now()>=app.expires_at_ms && ['queued','delivered'].includes(app.status)) {
+      app.status=app.status==='queued' ? 'rejected' : 'outcome_unknown';app.reason='delivery_expired';await this.write(path,app);this.remember(app)
     }
     if(app.status!=='queued')return undefined // Never resend a delivery whose reply may have been lost.
     if(view.applyCapable!==true || !view.active || view.ambiguous || view.revision!==app.expected_revision || observationKey(view.state)!==observationKey(app.base_state)) {
-      app.status='rejected';app.reason='dispatch_state_changed';await this.write(path,app);return undefined
+      app.status='rejected';app.reason=view.released && !view.active ? 'view_released' : 'dispatch_state_changed';await this.write(path,app);this.remember(app);return undefined
     }
     if(view.parked) {
       // Extend only an undelivered, fully aligned request. Limit the total wait
