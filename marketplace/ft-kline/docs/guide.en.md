@@ -14,7 +14,7 @@ The plugin displays as **Super K-Line** and keeps its Codex installation ID `ft-
 2. Run these commands. The first adds the source and follows CI-validated `main`; the second installs and enables the plugin:
 
 ```bash
-codex plugin marketplace add FTShare-Lab/dsh_kline --ref main
+codex plugin marketplace add FtShare-Lab/SuperKLine --ref main
 codex plugin add ft-kline@ftshare
 ```
 
@@ -40,7 +40,7 @@ If you previously installed `ft-kline@ftshare-local` from a ZIP, disable that ol
 
 ### Install a fixed release ZIP
 
-To stay on a fixed release, download `ft-kline-v0.6.8.zip` and its SHA-256 from the [v0.6.8 release](https://github.com/FTShare-Lab/dsh_kline/releases/tag/v0.6.8), verify the hash, and extract to a permanent folder. Replace the quoted path below with that absolute folder path:
+To stay on a fixed release, download `ft-kline-v0.6.8.zip` and its SHA-256 from the [v0.6.8 release](https://github.com/FtShare-Lab/SuperKLine/releases/tag/v0.6.8), verify the hash, and extract to a permanent folder. Replace the quoted path below with that absolute folder path:
 
 ```bash
 codex plugin marketplace add "/absolute/path/ft-kline-v0.6.8"
@@ -84,7 +84,7 @@ v0.6.5 adds an optional chart-panel mounting interface for host developers, with
 On Desktop, use the in-app plugin market. The public stable entry is still `dsh_kline`. Once Super K-Line is published, accept the rename on the existing entry. The following GitHub command applies only to standalone DSH Web:
 
 ```bash
-dsh plugin --profile web add github:FTShare-Lab/dsh_kline
+dsh plugin --profile web add github:FtShare-Lab/SuperKLine
 ```
 
 The first launch prepares its runtime automatically. Later, update from the marketplace or Settings when a new version is available.
@@ -231,11 +231,11 @@ For `ERR_PNPM_LOCKFILE_MISSING_DEPENDENCY`, `Broken lockfile`, or a subsequent p
 
 ## Updates and license
 
-See [Releases](https://github.com/FTShare-Lab/dsh_kline/releases) for version history. This project is released under the [MIT License](../LICENSE); frontend provenance is in [PROVENANCE.md](../PROVENANCE.md).
+See [Releases](https://github.com/FtShare-Lab/SuperKLine/releases) for version history. This project is released under the [MIT License](../LICENSE); frontend provenance is in [PROVENANCE.md](../PROVENANCE.md).
 
 Maintainers changing tools, annotations, resources or the App bridge must regenerate the packaged catalog with `python scripts/generate-codex-catalog.py`; `--check` and regression tests detect stale catalogs.
 
-The public `marketplace/ft-kline/` snapshot is generated from the same Codex package allowlist. After editing source, plugin manifests or README files, run `pnpm sync:codex-marketplace` and commit the generated files. CI runs `pnpm verify:codex-marketplace` and independently starts the directory in Desktop and CLI modes. Do not edit generated files directly; see [marketplace maintenance](https://github.com/FTShare-Lab/dsh_kline/blob/main/marketplace/README.md).
+The public `marketplace/ft-kline/` snapshot is generated from the same Codex package allowlist. After editing source, plugin manifests or README files, run `pnpm sync:codex-marketplace` and commit the generated files. CI runs `pnpm verify:codex-marketplace` and independently starts the directory in Desktop and CLI modes. Do not edit generated files directly; see [marketplace maintenance](https://github.com/FtShare-Lab/SuperKLine/blob/main/marketplace/README.md).
 
 ### DSH startup diagnostics
 
