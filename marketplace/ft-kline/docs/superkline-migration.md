@@ -1,6 +1,6 @@
 # Super K-Line 改名与旧用户迁移
 
-当前候选为 `superkline@0.8.0`，尚未发布。公开稳定版 v0.7.1 的 npm 安装名仍为 `@ftshare-lab/dsh-kline`。在新包和市场条目正式上线前，现有用户继续用原插件即可。
+`superkline@0.8.0` 已发布，官方源与镜像均已验证。公开市场迁移兼容正在上游 PR #22526 接入，尚未切换。旧包 `@ftshare-lab/dsh-kline@0.7.1` 用户继续保留原安装，等待迁移提示，无需现在卸载或另装。
 
 ## Desktop 老用户从 0.7.1 升级
 
@@ -62,7 +62,7 @@ node scripts/smoke-superkline-migration.mjs "$TMPDIR/ftshare-lab-dsh-kline-0.7.1
 
 ## English
 
-Existing users can stay on the published v0.7.1 package until the new package and catalog entry are live. For npm installations managed by the DSH market, confirm the source migration there and restart the same host profile. No manual uninstall or second installation is required. A plain npm update cannot switch package names. Codex keeps its existing installation identity, `ft-kline@ftshare`. Local checkouts and archive installs are outside the DSH market migration test.
+superkline@0.8.0 is published and verified on the official registry and mirror. Public catalog migration is pending upstream PR #22526. Existing users should keep their v0.7.1 installation until the migration offer is deployed. For npm installations managed by the DSH market, confirm the source migration there and restart the same host profile. No manual uninstall or second installation is required. A plain npm update cannot switch package names. Codex keeps its existing installation identity, `ft-kline@ftshare`. Local checkouts and archive installs are outside the DSH market migration test.
 
 The smoke test above uses the released old package, a locally built candidate, an isolated DSH Web profile, and the real market migration handler. It compares watchlists and provider configuration across a restart. Its optional browser checks cover theme, price colors, onboarding and the watchlist panel at the same origin. A separate macOS Desktop 0.2.2-rc.5 test used the Installed tab in Plugin Market 1.86.1 to migrate v0.7.1 to the local candidate. After a full app restart, all three symbols, the default group and two custom groups, provider settings, theme and price colors were retained. Only the new package was enabled. The test used a synthetic key and an isolated catalog.
 
