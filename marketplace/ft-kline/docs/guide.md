@@ -14,7 +14,7 @@ Codex 插件目录中的显示名为 **Super K-Line**，安装标识保留为 `f
 2. 在终端执行下面两条命令。第一条添加公开源并跟随经过 CI 验证的 `main`；第二条安装并启用插件：
 
 ```bash
-codex plugin marketplace add FTShare-Lab/dsh_kline --ref main
+codex plugin marketplace add FtShare-Lab/SuperKLine --ref main
 codex plugin add ft-kline@ftshare
 ```
 
@@ -40,7 +40,7 @@ codex plugin add ft-kline@ftshare
 
 ### 固定版本 ZIP 安装
 
-如需固定在发布版本，也可从 [v0.6.8 发布页](https://github.com/FTShare-Lab/dsh_kline/releases/tag/v0.6.8) 下载 `ft-kline-v0.6.8.zip` 和同名 SHA-256 文件，核对后解压到长期保留的目录。将下面路径换成实际解压目录；含空格时保留引号：
+如需固定在发布版本，也可从 [v0.6.8 发布页](https://github.com/FtShare-Lab/SuperKLine/releases/tag/v0.6.8) 下载 `ft-kline-v0.6.8.zip` 和同名 SHA-256 文件，核对后解压到长期保留的目录。将下面路径换成实际解压目录；含空格时保留引号：
 
 ```bash
 codex plugin marketplace add "/absolute/path/ft-kline-v0.6.8"
@@ -86,7 +86,7 @@ v0.6.5 为宿主开发者提供可选的图表面板挂载接口，支持外部�
 桌面版请在应用内插件市场安装。Super K-Line 开发预览尚未发布，公开稳定版仍以 `dsh_kline` 收录。改名上线后，请在原市场条目确认迁移，无需先卸载。以下 GitHub 安装命令仅用于独立 DSH Web：
 
 ```bash
-dsh plugin --profile web add github:FTShare-Lab/dsh_kline
+dsh plugin --profile web add github:FtShare-Lab/SuperKLine
 ```
 
 首次启动会自动准备所需运行环境。以后有新版本时，在插件市场或设置页更新即可。
@@ -247,11 +247,11 @@ FTShare 只是默认适配器，不是分析引擎的前提。调用方可以把
 
 ## 更新与许可
 
-更新记录见 [Releases](https://github.com/FTShare-Lab/dsh_kline/releases)。本项目采用 [MIT License](../LICENSE)，前端来源说明见 [PROVENANCE.md](../PROVENANCE.md)。
+更新记录见 [Releases](https://github.com/FtShare-Lab/SuperKLine/releases)。本项目采用 [MIT License](../LICENSE)，前端来源说明见 [PROVENANCE.md](../PROVENANCE.md)。
 
 维护者修改工具参数、注解、资源或 App 桥接代码后，运行 `python scripts/generate-codex-catalog.py` 更新随包目录；`--check` 与回归测试会阻止过期目录进入发布包。
 
-公开 GitHub 源中的 `marketplace/ft-kline/` 由同一 Codex 打包清单生成。修改源码、插件声明或 README 后，运行 `pnpm sync:codex-marketplace` 并提交生成结果；CI 通过 `pnpm verify:codex-marketplace` 检查文件一致性，并独立验证该目录的桌面及 CLI 启动。不要直接修改生成目录，维护说明见 [marketplace/README.md](https://github.com/FTShare-Lab/dsh_kline/blob/main/marketplace/README.md)。
+公开 GitHub 源中的 `marketplace/ft-kline/` 由同一 Codex 打包清单生成。修改源码、插件声明或 README 后，运行 `pnpm sync:codex-marketplace` 并提交生成结果；CI 通过 `pnpm verify:codex-marketplace` 检查文件一致性，并独立验证该目录的桌面及 CLI 启动。不要直接修改生成目录，维护说明见 [marketplace/README.md](https://github.com/FtShare-Lab/SuperKLine/blob/main/marketplace/README.md)。
 
 ### DSH 启动诊断
 

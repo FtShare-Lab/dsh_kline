@@ -6,7 +6,7 @@
 
 简体中文 · [English](README.en.md)
 
-[![跨平台测试](https://github.com/FTShare-Lab/dsh_kline/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/FTShare-Lab/dsh_kline/actions/workflows/install.yml) [![npm](https://img.shields.io/npm/v/%40ftshare-lab%2Fdsh-kline?label=npm)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![npm 月下载量](https://img.shields.io/npm/dm/%40ftshare-lab%2Fdsh-kline?label=downloads%2Fmonth)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![最新发布](https://img.shields.io/github/v/release/FTShare-Lab/dsh_kline?label=Release)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-zh) [![MIT](https://img.shields.io/github/license/FTShare-Lab/dsh_kline)](LICENSE)
+[![跨平台测试](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml) [![npm](https://img.shields.io/npm/v/%40ftshare-lab%2Fdsh-kline?label=npm)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![npm 月下载量](https://img.shields.io/npm/dm/%40ftshare-lab%2Fdsh-kline?label=downloads%2Fmonth)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![最新发布](https://img.shields.io/github/v/release/FtShare-Lab/SuperKLine?label=Release)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-zh) [![MIT](https://img.shields.io/github/license/FtShare-Lab/SuperKLine)](LICENSE)
 
 [自选巡检](#自选巡检开发中尚未发布) · [绘图清单](#支持哪些绘图) · [Agent 画线实测](#自然语言绘图实测) · [绘图工作台](#绘图工作台与价格形态) · [大盘与对比](#大盘与主图对比) · [安装](#安装) · [社群](#交流与反馈) · [文档](#文档)
 
@@ -162,7 +162,7 @@ dsh plugin --profile web add @ftshare-lab/dsh-kline@0.7.1
 GitHub 版本使用下方入口安装；npm 当前版本见上方徽章：
 
 ```bash
-dsh plugin --profile web add github:FTShare-Lab/dsh_kline
+dsh plugin --profile web add github:FtShare-Lab/SuperKLine
 ```
 
 市场中的公开版本和下载数据随目录同步。npm 当前版本见[包页面](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh)，下载量不代表独立安装人数。
@@ -180,7 +180,7 @@ dsh plugin --profile web add github:FTShare-Lab/dsh_kline
 先安装支持插件的 Codex、Git、**Node.js 22.19+** 和 **Python 3.11+**：
 
 ```bash
-codex plugin marketplace add FTShare-Lab/dsh_kline --ref main
+codex plugin marketplace add FtShare-Lab/SuperKLine --ref main
 codex plugin add ft-kline@ftshare
 ```
 
@@ -205,7 +205,7 @@ codex plugin add ft-kline@ftshare
 
 ## 交流与反馈
 
-**微信群：DSH 金融工作台插件讨论三群。** 交流 K-Line 绘图、金融工作台安装与使用体验；问题追踪和功能建议请提交 [GitHub Issues](https://github.com/FTShare-Lab/dsh_kline/issues?utm_source=dsh_kline&utm_medium=github&utm_campaign=community&utm_content=readme-issues-zh)。
+**微信群：DSH 金融工作台插件讨论三群。** 交流 K-Line 绘图、金融工作台安装与使用体验；问题追踪和功能建议请提交 [GitHub Issues](https://github.com/FtShare-Lab/SuperKLine/issues?utm_source=dsh_kline&utm_medium=github&utm_campaign=community&utm_content=readme-issues-zh)。
 
 二维码提供方说明有效期至 **2026-12-14**，实际入群与有效期以微信提示为准。过期或无法入群时，请通过 Issues 提醒更新。点击二维码可查看原图。
 

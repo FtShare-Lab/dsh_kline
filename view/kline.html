@@ -1331,7 +1331,7 @@
             <dl class="runtime-checks"><div><dt>Python</dt><dd id="runtimePythonState"></dd></div><div><dt data-i18n="runtimeDependencies">运行依赖</dt><dd id="runtimeDependenciesState"></dd></div><div><dt data-i18n="runtimeService">行情服务</dt><dd id="runtimeServiceState"></dd></div></dl>
             <p id="runtimeEnvironmentHint"></p>
             <div class="settings-provider-actions"><a class="btn primary" id="runtimeInstallLink" href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer" data-i18n="welcomePythonDownload" hidden>安装 Python</a><button class="btn" id="runtimeCheckBtn" type="button" data-i18n="runtimeCheck">重新检查</button></div>
-            <div class="settings-link-row"><a id="runtimeHelpLink" href="https://github.com/FTShare-Lab/dsh_kline/blob/main/docs/installation-troubleshooting.md" target="_blank" rel="noopener noreferrer" data-i18n="runtimeHelp">查看启动排障</a></div>
+            <div class="settings-link-row"><a id="runtimeHelpLink" href="https://github.com/FtShare-Lab/SuperKLine/blob/main/docs/installation-troubleshooting.md" target="_blank" rel="noopener noreferrer" data-i18n="runtimeHelp">查看启动排障</a></div>
           </div>
         </section>
         <section class="settings-section" id="settingsSectionSource" hidden>
@@ -1362,13 +1362,13 @@
           </div>
         </section>
         <section class="settings-section" id="settingsSectionUpdates" hidden>
-          <div class="settings-info"><div class="settings-info-title" data-i18n="helpVersion">当前版本</div><div class="settings-version-value">v<span id="settingsVersionValue">__DSH_KLINE_VERSION__</span></div><div class="settings-info-hint" data-i18n="updateDescription" data-settings-copy="updateDescription">在应用内插件页更新，重启 DeepSeek Harness 后生效。</div><div class="settings-link-row"><a href="https://github.com/FTShare-Lab/dsh_kline/releases" target="_blank" rel="noopener noreferrer" data-i18n="helpRelease">发布说明</a><a href="https://github.com/FTShare-Lab/dsh_kline/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-i18n="settingsChangelog">更新日志</a></div></div>
+          <div class="settings-info"><div class="settings-info-title" data-i18n="helpVersion">当前版本</div><div class="settings-version-value">v<span id="settingsVersionValue">__DSH_KLINE_VERSION__</span></div><div class="settings-info-hint" data-i18n="updateDescription" data-settings-copy="updateDescription">在应用内插件页更新，重启 DeepSeek Harness 后生效。</div><div class="settings-link-row"><a href="https://github.com/FtShare-Lab/SuperKLine/releases" target="_blank" rel="noopener noreferrer" data-i18n="helpRelease">发布说明</a><a href="https://github.com/FtShare-Lab/SuperKLine/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" data-i18n="settingsChangelog">更新日志</a></div></div>
         </section>
         <section class="settings-section" id="settingsSectionHelp" hidden>
           <div class="settings-help"><div class="help-popover" id="helpPopover" role="document" aria-label="使用帮助"></div></div>
         </section>
         <section class="settings-section" id="settingsSectionFeedback" hidden>
-          <div class="settings-info"><p class="settings-info-hint" data-i18n="feedbackChecklist">附上版本、复现步骤和截图，请隐去 API Key。</p><div class="settings-link-row"><a href="https://github.com/FTShare-Lab/dsh_kline/issues/new" target="_blank" rel="noopener noreferrer" data-i18n="feedbackOpen">提交反馈</a></div><div class="settings-info-hint" data-i18n="feedbackPrivacy">在 GitHub 提交，不会自动上传本机数据。</div></div>
+          <div class="settings-info"><p class="settings-info-hint" data-i18n="feedbackChecklist">附上版本、复现步骤和截图，请隐去 API Key。</p><div class="settings-link-row"><a href="https://github.com/FtShare-Lab/SuperKLine/issues/new" target="_blank" rel="noopener noreferrer" data-i18n="feedbackOpen">提交反馈</a></div><div class="settings-info-hint" data-i18n="feedbackPrivacy">在 GitHub 提交，不会自动上传本机数据。</div></div>
         </section>
         <section class="settings-section" id="settingsSectionTheme" hidden>
           <div class="settings-row"><label class="settings-row-label" for="themeToggle"><span data-i18n="themeCurrent">当前主题</span></label><select class="settings-language-select" id="themeToggle" aria-label="主题"><option value="host" data-i18n="followHost">跟随宿主（默认）</option><option value="light" data-i18n="themeLight">浅色</option><option value="dark" data-i18n="themeDark">深色</option></select></div>
@@ -11382,7 +11382,7 @@ function renderRuntimeEnvironment() {
   const text = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = value; };
   text("runtimeEnvironmentTitle", t(model.title));
   const help = document.getElementById("runtimeHelpLink");
-  if (help) help.href = `https://github.com/FTShare-Lab/dsh_kline/blob/main/docs/installation-troubleshooting${viewLanguage === "en" ? ".en" : ""}.md`;
+  if (help) help.href = `https://github.com/FtShare-Lab/SuperKLine/blob/main/docs/installation-troubleshooting${viewLanguage === "en" ? ".en" : ""}.md`;
   text("runtimeEnvironmentHint", t(model.hint));
   text("runtimePythonState", `${model.version ? `Python ${model.version} · ` : ""}${t(model.python)}`);
   text("runtimeDependenciesState", t(model.dependencies));
@@ -11581,7 +11581,7 @@ function renderSettingsPresentation() {
   document.getElementById("settingsHarnessHost")?.setAttribute("aria-current", String(!app));
   document.getElementById("settingsCodexHost")?.setAttribute("aria-current", String(app));
   const guide = document.getElementById("settingsGuideLink");
-  if (guide) guide.href = `https://github.com/FTShare-Lab/dsh_kline/blob/main/docs/guide${viewLanguage === "en" ? ".en" : ""}.md`;
+  if (guide) guide.href = `https://github.com/FtShare-Lab/SuperKLine/blob/main/docs/guide${viewLanguage === "en" ? ".en" : ""}.md`;
 }
 window.__FT_KLINE_SYNC_SETTINGS__ = renderSettingsPresentation;
 function renderHelpPopover() {
@@ -11594,7 +11594,7 @@ function renderHelpPopover() {
     `<li>${escapeHtml(settingsText("helpStepFour"))}</li>` +
     `</ol>` +
     `<div class="help-examples"><div class="settings-info-title">${escapeHtml(t("helpExamplesTitle"))}</div><code>${escapeHtml(t("helpExampleOne"))}</code><code>${escapeHtml(t("helpExampleTwo"))}</code><code>${escapeHtml(t("helpExampleThree"))}</code><code>${escapeHtml(t("helpExampleFour"))}</code></div>` +
-    `<p class="settings-link-row"><a id="settingsGuideLink" href="https://github.com/FTShare-Lab/dsh_kline/blob/main/docs/guide${viewLanguage === "en" ? ".en" : ""}.md" target="_blank" rel="noopener noreferrer">${escapeHtml(t("settingsGuide"))}</a><a href="${escapeHtml(ftshareWebsiteUrl("help"))}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("ftshareWebsite"))}</a></p>`;
+    `<p class="settings-link-row"><a id="settingsGuideLink" href="https://github.com/FtShare-Lab/SuperKLine/blob/main/docs/guide${viewLanguage === "en" ? ".en" : ""}.md" target="_blank" rel="noopener noreferrer">${escapeHtml(t("settingsGuide"))}</a><a href="${escapeHtml(ftshareWebsiteUrl("help"))}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("ftshareWebsite"))}</a></p>`;
 }
 function showSettingsSection(section = "") {
   const menu = document.getElementById("settingsMenuList");
@@ -11702,7 +11702,7 @@ function renderFtshareRecovery(prefix, state, result) {
   if (plan.action === "docs" || plan.action === "help") {
     const link = document.createElement("a"); link.className = "btn";
     link.href = plan.action === "docs" ? ftshareReferralUrl(FTSHARE_DOCS_URL, "settings-docs")
-      : `https://github.com/FTShare-Lab/dsh_kline/blob/main/docs/installation-troubleshooting${viewLanguage === "en" ? ".en" : ""}.md`;
+      : `https://github.com/FtShare-Lab/SuperKLine/blob/main/docs/installation-troubleshooting${viewLanguage === "en" ? ".en" : ""}.md`;
     link.target = "_blank"; link.rel = "noopener noreferrer";
     link.textContent = t(plan.action === "docs" ? "ftshareDocs" : "runtimeHelp"); actions.appendChild(link);
   } else {

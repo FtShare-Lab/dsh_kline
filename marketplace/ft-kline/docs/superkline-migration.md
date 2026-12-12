@@ -72,3 +72,15 @@ The smoke test above uses the released old package, a locally built candidate, a
 用官方 npm 完整性摘要核对旧包后，在临时 DSH Web 配置中运行市场迁移回归。候选包与日常 Desktop 安装的 `daea99e` 构建一致。旧包 v0.7.1 收到从 `@ftshare-lab/dsh-kline` 到 `superkline` 的改名提示，真实市场迁移接口完成更新。重启后只启用新版，自选、分组归属和持久化行情源配置均通过比对。
 
 本次使用本地测试目录与测试凭据，未改公开市场。原生 Desktop 市场界面和外观偏好的实测见上文。日常 Desktop 另行验证了本地包原位升级；该安装方式不经过市场。
+
+## 仓库改名后核对（2026-12-12）
+
+GitHub 已将仓库更名为 FtShare-Lab/SuperKLine，旧网页返回 301，旧 API 与 Git 地址均可定位到新仓库。核对时 main 和 test 均指向 172681b。维护者本地 origin 已改为新地址。
+
+使用两个临时 CODEX_HOME，分别通过旧地址和新地址添加 main 上的市场源，再执行真实插件安装。两者均安装 ft-kline@ftshare、版本 0.8.0。保留旧地址配置的临时市场源执行 upgrade，成功刷新且 errors 为空。没有更改日常 Codex 或 Desktop 配置。此结果验证当前 Codex CLI 的市场读取、安装与刷新，不替代各客户端版本的 GUI 自动更新验收。
+
+Release packages 和 Cross-platform install 两条 workflow 在新仓库保持 active。发行脚本使用当前仓库及 origin，没有旧仓库名的固定引用。新仓库的 latest release 仍为 v0.7.1，原 TGZ、ZIP 和两份校验附件的记录都能读取。改名没有触发新版本发布，未执行发行 workflow，故未来标签触发的完整发行仍须在授权后验收。
+
+README、使用指南、图表帮助入口和最新版本查询地址改为新仓库。旧存储键、环境变量、安装标识和 utm_source=dsh_kline 保留。公开 npm 安装说明继续使用稳定版旧包，市场迁移尚未切换。
+
+链接调整后的完整回归通过，Node 552 项，Python 776 项及 372 子测试，1 项跳过。构建、市场副本、DSH 临时 Web profile 安装和 Codex ZIP 全新安装检查通过。本轮未执行新 tag、npm 上传或公开市场切换。

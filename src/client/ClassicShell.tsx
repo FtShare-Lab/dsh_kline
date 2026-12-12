@@ -16,7 +16,7 @@ const PANEL_DEFAULT = 680
 const SESSION_ENDPOINT = '/dsh-kline/session'
 const STORAGE_KEY = 'dsh-kline:sidebar:v1'
 const CURRENT_VERSION = PACKAGE_VERSION
-const LATEST_RELEASE_URL = 'https://api.github.com/repos/FTShare-Lab/dsh_kline/releases/latest'
+const LATEST_RELEASE_URL = 'https://api.github.com/repos/FtShare-Lab/SuperKLine/releases/latest'
 
 
 interface SidebarState {
