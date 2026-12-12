@@ -6,11 +6,11 @@ Without a key, public sources cover selected A-share, Hong Kong and US historica
 
 [简体中文](README.md) · English
 
-[![Cross-platform tests](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml) [![npm](https://img.shields.io/npm/v/%40ftshare-lab%2Fdsh-kline?label=npm)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) [![npm monthly downloads](https://img.shields.io/npm/dm/%40ftshare-lab%2Fdsh-kline?label=downloads%2Fmonth)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) [![Latest release](https://img.shields.io/github/v/release/FtShare-Lab/SuperKLine?label=Release)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-en) [![MIT](https://img.shields.io/github/license/FtShare-Lab/SuperKLine)](LICENSE)
+[![Cross-platform tests](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml) [![npm](https://img.shields.io/npm/v/superkline?label=npm)](https://www.npmjs.com/package/superkline?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) [![npm monthly downloads](https://img.shields.io/npm/dm/superkline?label=downloads%2Fmonth)](https://www.npmjs.com/package/superkline?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) [![Latest release](https://img.shields.io/github/v/release/FtShare-Lab/SuperKLine?label=Release)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-en) [![MIT](https://img.shields.io/github/license/FtShare-Lab/SuperKLine)](LICENSE)
 
-[Watchlist scans](#watchlist-scans-in-development-not-released) · [Drawing tools](#supported-drawing-tools) · [Agent drawing examples](#natural-language-drawing-in-action) · [Drawing workbench](#drawing-workbench-and-price-patterns) · [Market and comparison](#market-overview-and-chart-comparison) · [Install](#install) · [Community](#community-and-feedback) · [Documentation](#documentation)
+[Watchlist scans](#watchlist-scans) · [Drawing tools](#supported-drawing-tools) · [Agent drawing examples](#natural-language-drawing-in-action) · [Drawing workbench](#drawing-workbench-and-price-patterns) · [Market and comparison](#market-overview-and-chart-comparison) · [Install](#install) · [Community](#community-and-feedback) · [Documentation](#documentation)
 
-**0.8.0 release candidate (unpublished).** The new package name is `superkline`. The public v0.7.1 release still uses `@ftshare-lab/dsh-kline`. Keep your existing installation and avoid adding a second copy. See the [upgrade procedure and test coverage](docs/superkline-migration.md#english).
+**0.8.0 is published on npm as `superkline`.** Public market migration is pending rollout. Existing `@ftshare-lab/dsh-kline` users should keep their installation and wait for the migration offer, without adding a second copy. See the [upgrade procedure and test coverage](docs/superkline-migration.md#english).
 
 [Installation and downloads](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-en) · For DSH and Codex.
 
@@ -41,7 +41,7 @@ Make “Key support” blue and move it to 30.8.
 
 Ask for analysis to inspect a chart. Ask to draw when you want the agent to apply and verify a drawing. Specified anchors and candidate choices take priority.
 
-## In development (unreleased)
+## New in 0.8.0
 
 **Delete drawings by ID.** Ask your agent to preview a deletion and list the target drawings. The preview reports how many would be removed. If any ID is missing, unknown, or belongs to a read-only drawing, the entire batch is rejected. A preview leaves the chart unchanged.
 
@@ -66,7 +66,7 @@ Refreshing while first-run dependencies are preparing no longer skips the welcom
 
 DSH acceptance covered a qualifying four-point SLV ABC, a single-point edit and undo, plus QQQ multi-drawing and batch undo/redo. Codex shares the drawing rules and passed runtime and package checks; its App UI was not exercised in this round. See [release acceptance](docs/release-acceptance-v0.6.12.md).
 
-## Watchlist scans (in development, not released)
+## Watchlist scans
 
 In DeepSeek Harness, ask to scan a watchlist group for MA and RSI without changing the chart. The model reads the watchlist, then calls read-only `scan_kline` in batches of up to 50 symbols. Repeated symbols are calculated once with input mappings retained; each result includes its data date, source, effective adjustment and any failure. Open a chart only for selected symbols. Codex also accepts an explicit symbol list for scanning.
 
@@ -151,12 +151,12 @@ Supports macOS, Linux, and native Windows. First launch downloads dependencies a
 
 Supports DSH `>=0.1.5-rc.2 <0.3.0-0`, with **Node.js 22.19+** and **Python 3.11+**. Continuous installation checks cover `0.1.5-rc.2`, `0.2.2-rc.5`, and `0.2.3-alpha.3`; other versions within the range have not each been tested.
 
-**Local DeepSeek Harness Desktop.** To install stable v0.7.1, open **Plugins → Add plugin**, enter `@ftshare-lab/dsh-kline@0.7.1`, and enable it. The new npm name `superkline` is still in development. Once the renamed entry is live, existing market-managed npm installs can confirm the migration in the market and restart. Bundle users should update through their bundle.
+**New installations in DeepSeek Harness Desktop.** Open **Plugins → Add plugin**, enter `superkline@0.8.0`, and enable it. **Existing old-package users should wait for public market migration**, keeping their current installation. Once the migration offer is live, confirm it on the existing entry and restart without uninstalling. Bundle users should update through their bundle.
 
 **Standalone DSH Web (current public release):** Install DSH Web, then run:
 
 ```bash
-dsh plugin --profile web add @ftshare-lab/dsh-kline@0.7.1
+dsh plugin --profile web add superkline@0.8.0
 ```
 
 GitHub installation is also available:
@@ -165,11 +165,11 @@ GitHub installation is also available:
 dsh plugin --profile web add github:FtShare-Lab/SuperKLine
 ```
 
-For the public stable release, version and download information depend on catalog synchronization. See the [npm package](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) for the published version; downloads are not unique installations.
+For the public stable release, version and download information depend on catalog synchronization. See the [npm package](https://www.npmjs.com/package/superkline?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-en) for the published version; downloads are not unique installations.
 
 [![Super K-Line name and supported hosts in Settings](docs/images/superkline/en/settings.png)](docs/images/superkline/en/settings.png)
 
-After enabling the plugin, use the **candlestick button** or ask for a chart in chat. In the development build, the right sidebar’s **+ → Super K-Line** opens the same chart directly. To make the workspace tab your default, choose **Settings → Chart interface → Workspace tab**. Recent Desktop versions provide native tabs without Better Sidebar.
+After enabling the plugin, use the **candlestick button** or ask for a chart in chat. In 0.8.0, the right sidebar’s **+ → Super K-Line** opens the same chart directly. To make the workspace tab your default, choose **Settings → Chart interface → Workspace tab**. Recent Desktop versions provide native tabs without Better Sidebar.
 
 [![Super K-Line with the Shanghai Composite open in a DSH Desktop workspace tab](docs/images/superkline/en/workbench.png)](docs/images/superkline/en/workbench.png)
 

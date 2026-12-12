@@ -1,6 +1,6 @@
 # npm 发布与安装
 
-本次候选为 `superkline@0.8.0`，目前尚未发布。已发布的稳定版为 `@ftshare-lab/dsh-kline@0.7.1`。老用户迁移和兼容范围见[迁移说明](superkline-migration.md)。
+`superkline@0.8.0` 已发布，官方 npm 与国内镜像的目录及安装包校验通过。公开市场改名迁移仍待上游兼容合入与部署，旧用户请保留原安装。老用户迁移和兼容范围见[迁移说明](superkline-migration.md)。
 
 npm 安装包与 DSH GitHub 发行资产使用同一份已验证的 TGZ，避免发布时重新取到不同内容。统一使用仓库中的 `publish:npm` 命令：官方发布成功后自动同步国内镜像并验证下载；不能把 npm 上传成功单独当作发布验收通过。上传需在跨平台 CI、发行资产核对及 npm 登录验证后执行。
 

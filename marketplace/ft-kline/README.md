@@ -6,11 +6,11 @@
 
 简体中文 · [English](README.en.md)
 
-[![跨平台测试](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml) [![npm](https://img.shields.io/npm/v/%40ftshare-lab%2Fdsh-kline?label=npm)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![npm 月下载量](https://img.shields.io/npm/dm/%40ftshare-lab%2Fdsh-kline?label=downloads%2Fmonth)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![最新发布](https://img.shields.io/github/v/release/FtShare-Lab/SuperKLine?label=Release)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-zh) [![MIT](https://img.shields.io/github/license/FtShare-Lab/SuperKLine)](LICENSE)
+[![跨平台测试](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/FtShare-Lab/SuperKLine/actions/workflows/install.yml) [![npm](https://img.shields.io/npm/v/superkline?label=npm)](https://www.npmjs.com/package/superkline?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![npm 月下载量](https://img.shields.io/npm/dm/superkline?label=downloads%2Fmonth)](https://www.npmjs.com/package/superkline?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh) [![最新发布](https://img.shields.io/github/v/release/FtShare-Lab/SuperKLine?label=Release)](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/release?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-release-badge-zh) [![MIT](https://img.shields.io/github/license/FtShare-Lab/SuperKLine)](LICENSE)
 
-[自选巡检](#自选巡检开发中尚未发布) · [绘图清单](#支持哪些绘图) · [Agent 画线实测](#自然语言绘图实测) · [绘图工作台](#绘图工作台与价格形态) · [大盘与对比](#大盘与主图对比) · [安装](#安装) · [社群](#交流与反馈) · [文档](#文档)
+[自选巡检](#自选巡检) · [绘图清单](#支持哪些绘图) · [Agent 画线实测](#自然语言绘图实测) · [绘图工作台](#绘图工作台与价格形态) · [大盘与对比](#大盘与主图对比) · [安装](#安装) · [社群](#交流与反馈) · [文档](#文档)
 
-**0.8.0 发布候选，尚未上线。** 新包名为 `superkline`。当前公开稳定版 v0.7.1 仍使用 `@ftshare-lab/dsh-kline`。已安装用户请保留原插件，不要安装第二份。可查看[旧用户迁移说明与验收步骤](docs/superkline-migration.md)。
+**0.8.0 已发布，npm 包名为 `superkline`。** 公开市场迁移仍待上线，已经安装 `@ftshare-lab/dsh-kline` 的用户请保留原插件，等待原条目的迁移提示，不要安装第二份。可查看[旧用户迁移说明与验收步骤](docs/superkline-migration.md)。
 
 [安装入口与下载](https://ft-kline-links.zippymarshmallow.chatgpt.site/?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-install-zh) · 支持 DSH 与 Codex。
 
@@ -41,17 +41,17 @@
 
 只想看依据时可以说“先分析”。要把结果放到图上，可以说“画出来并核对”。用户指定点位或候选时，优先使用其选择。
 
-## 开发中（尚未发布）
+## 0.8.0 新增与改进
 
 **按 ID 批量删除图形。** 可以让 Agent 先列出要删除的对象。全部通过校验时，预检会说明将删除几项。只要有一项缺少 ID、找不到或不可编辑，整批就不会生成候选。只做预检不会改图。
 
-**从工作台打开当前图表。** 在 Desktop 开发版的右侧边栏点「＋」，选择「超级K线助手」，就能接着看当前图表。标的、缩放和绘图都保留。切走或关闭标签后，经典侧栏恢复原来的状态，默认偏好不变。[查看工作台高清原图](docs/images/superkline/workbench.png)。
+**从工作台打开当前图表。** 在支持工作台的 Desktop 右侧边栏点「＋」，选择「超级K线助手」，就能接着看当前图表。标的、缩放和绘图都保留。切走或关闭标签后，经典侧栏恢复原来的状态，默认偏好不变。[查看工作台高清原图](docs/images/superkline/workbench.png)。
 
 自选侧栏新增「巡检当前分组」，按趋势、MA60位置、RSI温度出表，点开标的才切换图表；绘图面板支持保存规则模板与「箱体＋上下沿」整组应用、撤销。DeepSeek Harness 行情服务运行时可后台检查价格预警，关闭图表仍监测；退出或休眠停止，公开报价采样不能保证捕捉瞬时触价。Codex 共用巡检与模板计算，模板限当前 MCP 会话，暂不提供关闭后的后台预警。
 
-详情与旧图形升级边界见[自选工作流说明](docs/watchlist-workflows.md)。参见 [0.8.0 候选版本更新说明](docs/release-notes-v0.8.0.md)。
+详情与旧图形升级边界见[自选工作流说明](docs/watchlist-workflows.md)。参见 [0.8.0 更新说明](docs/release-notes-v0.8.0.md)。
 
-## 稳定版 v0.7.1 的设置
+## 设置与连接
 
 设置按使用与连接、界面偏好、帮助与更新分组，简介和帮助使用简短说明，明确区分 **DeepSeek Harness** 与 **Codex**。Codex 显示会话 Key 与数据保留方式，切换中英文后提示仍保持准确；DeepSeek Harness 保留运行环境检测及本机 Key 保存选项。
 
@@ -66,7 +66,7 @@
 
 已在 DSH 中实测 SLV 合格四点 ABC、局部修改及撤销，并用 QQQ 验证多图与整组撤销／重做。Codex 共用绘图规则并通过运行时及安装包检查；本轮未做 Codex App 图形界面实测。详见[发布验收](docs/release-acceptance-v0.6.12.md)。
 
-## 自选巡检（开发中，尚未发布）
+## 自选巡检
 
 在 DeepSeek Harness 中可要求“查看某组自选，只返回 MA 和 RSI 表格，不切换图表”。模型先读取自选明细，再调用只读 `scan_kline`（每批最多 50 个标的）。同票跨组只计算一次，保留输入映射；结果列出数据日期、来源、复权口径及单票失败。选定标的后再打开 K 线。Codex 也支持传入标的列表扫描。
 
@@ -151,12 +151,12 @@
 
 支持 DSH `>=0.1.5-rc.2 <0.3.0-0`，需要 **Node.js 22.19+** 和 **Python 3.11+**。持续安装验收覆盖 `0.1.5-rc.2`、`0.2.2-rc.5` 和 `0.2.3-alpha.3`；范围内其他版本不代表逐一实测。
 
-**本地 DeepSeek Harness Desktop** 安装稳定版时，打开「插件 → 添加插件」，输入 `@ftshare-lab/dsh-kline@0.7.1` 并启用。新包名 `superkline` 目前仍在开发中。新条目上线后，通过市场安装旧 npm 包的用户可在原条目确认迁移并重启；组合包用户跟随组合包更新。
+**首次安装 Super K-Line 的本地 DeepSeek Harness Desktop 用户**，打开「插件 → 添加插件」，输入 `superkline@0.8.0` 并启用。**已安装旧包的用户请等待公开市场迁移**，不要另装第二份。迁移条目上线后在原条目确认并重启，无需手动卸载。组合包用户跟随组合包更新。
 
 **独立 DSH Web（当前公开稳定版）：** 安装 DSH Web 后执行：
 
 ```bash
-dsh plugin --profile web add @ftshare-lab/dsh-kline@0.7.1
+dsh plugin --profile web add superkline@0.8.0
 ```
 
 GitHub 版本使用下方入口安装；npm 当前版本见上方徽章：
@@ -165,11 +165,11 @@ GitHub 版本使用下方入口安装；npm 当前版本见上方徽章：
 dsh plugin --profile web add github:FtShare-Lab/SuperKLine
 ```
 
-市场中的公开版本和下载数据随目录同步。npm 当前版本见[包页面](https://ft-kline-links.zippymarshmallow.chatgpt.site/go/npm?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh)，下载量不代表独立安装人数。
+市场中的公开版本和下载数据随目录同步。npm 当前版本见[包页面](https://www.npmjs.com/package/superkline?utm_source=dsh_kline&utm_medium=github&utm_campaign=evergreen&utm_content=readme-npm-badge-zh)，下载量不代表独立安装人数。
 
 [![设置页中的产品名和宿主说明](docs/images/superkline/settings.png)](docs/images/superkline/settings.png)
 
-启用插件后，可点右侧的**蜡烛图按钮**，也可在对话中请求分析。开发版还支持从右侧工作台的 **＋ → 超级K线助手** 直接打开同一张图。若希望默认使用工作台，再到 **设置 → 图表界面** 选择 **工作台标签**。新版 Desktop 自带原生标签，无需安装 Better Sidebar。
+启用插件后，可点右侧的**蜡烛图按钮**，也可在对话中请求分析。0.8.0 支持从右侧工作台的 **＋ → 超级K线助手** 直接打开同一张图。若希望默认使用工作台，再到 **设置 → 图表界面** 选择 **工作台标签**。新版 Desktop 自带原生标签，无需安装 Better Sidebar。
 
 [![在 DSH Desktop 工作台标签中打开上证指数日 K](docs/images/superkline/workbench.png)](docs/images/superkline/workbench.png)
 

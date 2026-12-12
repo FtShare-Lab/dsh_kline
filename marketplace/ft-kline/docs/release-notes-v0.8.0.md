@@ -4,7 +4,7 @@
 
 这一版带来了新的名字 **Super K-Line · 超级K线助手**，也围绕日常使用做了一轮改进。你可以让 Agent 巡检一组自选，在图上解释和修改关键点位，切到另一个对话处理事情，再回来继续看结果。界面更简洁，画不出来、数据不可用或操作没有完成时，原因也更清楚。
 
-当前为发布候选，尚未上线。公开稳定版仍为 0.7.1。以下介绍从 0.7.1 到 0.8.0 的整轮变化。
+0.8.0 已发布至 npm，官方源与国内镜像已通过下载校验。公开市场迁移正在接入，旧版市场用户请保留现有插件，等待原条目的迁移提示。以下介绍从 0.7.1 到 0.8.0 的整轮变化。
 
 ## 自选多了，可以按组看
 
@@ -88,7 +88,7 @@ Codex 继续更新原插件 `ft-kline@ftshare`，安装标识保留。详见[升
 
 ## English
 
-**Free market data, natural-language drawing and batch watchlist management in one charting workflow.** Super K-Line 0.8.0 is an unpublished release candidate. These notes cover the full update from 0.7.1.
+**Free market data, natural-language drawing and batch watchlist management in one charting workflow.** Super K-Line 0.8.0 is available on npm. The public market migration is pending rollout. These notes cover the full update from 0.7.1.
 
 - **Review a group of symbols together.** Watchlist scans compare trends, moving-average positions and RSI without switching your current chart. Agents can scan up to 50 symbols per batch, with dates, sources and individual failures retained.
 - **Keep working on a drawing.** Edit named objects or individual polyline points, submit several drawings together, and delete selected objects with a count preview. Undo and redo help you review changes. Overlapping geometry produces a warning.
